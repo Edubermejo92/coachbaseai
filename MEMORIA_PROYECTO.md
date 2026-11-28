@@ -135,6 +135,29 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## El rival, en la imagen, el texto y el vídeo del once (v3.7.0)
+- «En el vídeo y envío de alineación, importante añadir el rival; el rival se puede seleccionar
+  pero importante que venga predeterminado por el calendario aunque sea editable» (Edu, 19 nov
+  2026).
+- La alineación que se comparte decía el club, el equipo y el sistema, pero **no contra quién se
+  juega**, que es lo primero que mira quien la recibe. Ahora sale en los tres sitios: la cabecera
+  de la imagen («Infantil B · 4-3-3 · vs C.D. RUPE SAHAGUN "A"»), el texto de WhatsApp (una línea
+  «⚽ vs …» debajo del título) y la **portada del vídeo**, que es el fotograma que WhatsApp
+  enseña como miniatura.
+- **Viene puesto del calendario** -el rival de la próxima jornada- y se puede cambiar: el
+  desplegable lista los rivales de la liga y «Otro rival» abre un campo libre, igual que en
+  Convocatoria. En cuanto se toca, manda lo elegido, y aparece un «↺ Del calendario» para
+  volver.
+- `lnRival` vale `null` mientras no se toque, y eso significa «el del calendario»: así, al pasar
+  la jornada, el rival se actualiza solo. **No se guarda** a propósito: un rival escrito hace
+  tres semanas sería peor que el que dice el calendario.
+- En el vídeo, el sistema **baja 24px cuando hay rival**: a su altura de siempre, el «4-3-3» en
+  60px se montaba encima del nombre. Se vio sacando una foto al lienzo del vídeo mientras
+  grababa (no está en el DOM: hay que engancharse a `document.createElement`).
+- Comprobado de verdad, no leyendo el código: la imagen generada se interceptó al compartir y se
+  miró; el texto de WhatsApp se leyó del enlace `wa.me`; y la portada del vídeo se capturó del
+  lienzo durante la grabación.
+
 ## Botones en escalera: Inicio, los partidos y el resumen de entreno (v3.6.2)
 - «Ordena los botones de la home para que queden ordenados en móvil. De paso revisa el orden del
   resto de botones de la app» (Edu, 19 nov 2026, con captura).

@@ -119,7 +119,7 @@ const DICT = {
     "ln.secAttack": "Estructura de ataque",
     "ln.secDefense": "Estructura de defensa",
     "ln.secFav": "Favoritas y partido",
-    "ln.secShare": "Compartir y vídeo",
+    "ln.vs": "vs", "ln.rival": "Rival", "ln.rivalCal": "Del calendario", "ln.secShare": "Compartir y vídeo",
     "ln.abpTitle": "ABP · Balón parado",
     "ln.abpShort": "ABP",
     "ln.abpAtaque": "a favor",
@@ -792,7 +792,7 @@ const DICT = {
     "ln.secAttack": "Attacking set-ups",
     "ln.secDefense": "Defending set-ups",
     "ln.secFav": "Favourites and match",
-    "ln.secShare": "Share and video",
+    "ln.vs": "vs", "ln.rival": "Opponent", "ln.rivalCal": "From the calendar", "ln.secShare": "Share and video",
     "ln.abpTitle": "Set pieces",
     "ln.abpShort": "Set piece",
     "ln.abpAtaque": "for us",
@@ -1477,7 +1477,7 @@ const DICT = {
     "ln.secAttack": "Structure offensive",
     "ln.secDefense": "Structure défensive",
     "ln.secFav": "Favoris et match",
-    "ln.secShare": "Partager et vidéo",
+    "ln.vs": "vs", "ln.rival": "Adversaire", "ln.rivalCal": "Du calendrier", "ln.secShare": "Partager et vidéo",
     "ln.abpTitle": "Coups de pied arrêtés",
     "ln.abpShort": "CPA",
     "ln.abpAtaque": "pour nous",
@@ -2242,7 +2242,7 @@ const DICT = {
     "ln.secAttack": "Angriffsstruktur",
     "ln.secDefense": "Abwehrstruktur",
     "ln.secFav": "Favoriten und Spiel",
-    "ln.secShare": "Teilen und Video",
+    "ln.vs": "gegen", "ln.rival": "Gegner", "ln.rivalCal": "Aus dem Kalender", "ln.secShare": "Teilen und Video",
     "ln.abpTitle": "Standardsituationen",
     "ln.abpShort": "Standard",
     "ln.abpAtaque": "für uns",
@@ -3006,7 +3006,7 @@ const DICT = {
     "ln.secAttack": "Estrutura de ataque",
     "ln.secDefense": "Estrutura de defesa",
     "ln.secFav": "Favoritas e jogo",
-    "ln.secShare": "Partilhar e vídeo",
+    "ln.vs": "vs", "ln.rival": "Adversário", "ln.rivalCal": "Do calendário", "ln.secShare": "Partilhar e vídeo",
     "ln.abpTitle": "Bola parada",
     "ln.abpShort": "Bola parada",
     "ln.abpAtaque": "a favor",
@@ -10822,7 +10822,7 @@ async function makePresentationVideo(player, club, teamName, accent, pos, { musi
    sin eso el canvas queda "manchado" y captureStream falla ENTERO, no solo esa
    foto. La que aun así no cargue no rompe el vídeo -esa ficha sale con el
    dorsal a lo grande, como en el campo cuando falta la foto-. */
-async function makeLineupVideo({ titulares, club, teamName, accent, sysCode, capitanes = [], escudo = null, onPaso, musica = null, logo = null }) {
+async function makeLineupVideo({ titulares, club, teamName, accent, sysCode, vs = "", capitanes = [], escudo = null, onPaso, musica = null, logo = null }) {
   /* Guion: escudo del club → el once en el campo (se enfoca) → cada titular:
      su foto se enfoca y su dorsal se enciende en el campo → escudo de cierre. */
   /* Alto PAR: el MP4 (H.264) no admite medidas impares y la grabación fallaría. */
@@ -10947,9 +10947,17 @@ async function makeLineupVideo({ titulares, club, teamName, accent, sysCode, cap
       ctx.fillText(club.toUpperCase(), W / 2, H / 2 + 70);
       ctx.font = "500 24px 'Barlow Condensed', sans-serif"; ctx.fillStyle = TENUE;
       ctx.fillText(teamName.toUpperCase(), W / 2, H / 2 + 104);
+      /* Contra quién, en la portada: es el fotograma que WhatsApp enseña como
+         miniatura, así que es donde tiene que verse de quién es el partido. */
+      if (vs) {
+        fuenteQueQuepa(vs.toUpperCase(), 26, W - 48, "600");
+        ctx.fillStyle = CLARO; ctx.fillText(vs.toUpperCase(), W / 2, H / 2 + 140);
+      }
       const a3 = ease((t - 1.2) / 0.7);
+      /* El sistema baja cuando hay rival: a la altura de antes, el 4-3-3 en
+         60px se montaba encima del nombre del rival. */
       ctx.globalAlpha = a3; ctx.font = "700 60px 'Barlow Condensed', sans-serif"; ctx.fillStyle = acento;
-      ctx.fillText(sysCode, W / 2, H / 2 + 172);
+      ctx.fillText(sysCode, W / 2, H / 2 + (vs ? 196 : 172));
       ctx.globalAlpha = 1;
       pintarLogo(ctx, logo, W / 2, H - 62, 240, a3);
       return;
@@ -13195,6 +13203,13 @@ export default function App() {
   /* Qué jugador tiene abierto el selector de estado en la lista de
      Alineación, igual que `convMenu` con la convocatoria. */
   const [estMenu, setEstMenu] = useState(null);
+  /* Contra quién es el partido, para la imagen, el texto y el vídeo del once.
+     `null` quiere decir "el del calendario": así, cuando pasa la jornada, el
+     rival se actualiza solo sin que nadie lo toque. En cuanto se elige uno a
+     mano manda ese, y se vuelve al del calendario con su botón.
+     Se queda en memoria a propósito -no se guarda-: un rival escrito hace
+     tres semanas sería peor que el que dice el calendario. */
+  const [lnRival, setLnRival] = useState(null);
   /* Cuál de las secciones de Alineación está abierta -o ninguna-. La tarjeta
      tenía todo a la vez: los sistemas, las favoritas, el once de cada
      partido, compartir, el vídeo y la música, y había que pasar por delante
@@ -23176,6 +23191,10 @@ export default function App() {
        lados -convocatoria, estadísticas...-, sin verse afectados por un
        borrador que todavía no se ha aprobado. */
     const propone = canProposeChanges();
+    /* El rival que va en la imagen, en el texto y en el vídeo. Sale del
+       calendario mientras nadie lo toque. */
+    const rivalOnce = String((lnRival == null ? rivalProx : lnRival) || "").trim();
+    const vsOnce = rivalOnce ? `${t("ln.vs")} ${rivalOnce}` : "";
     const lineupView = propone ? (lineupDraft || lineup) : lineup;
     const startersView = new Set(Object.values(lineupView));
     const bench = players.filter((p) => !startersView.has(p.id));
@@ -23226,7 +23245,7 @@ export default function App() {
       ctx.fillStyle = "#E8EDE6"; ctx.font = "700 26px 'Barlow Condensed', sans-serif";
       ctx.fillText(String(session.club || "").toUpperCase(), 18, 30);
       ctx.fillStyle = AC; ctx.font = "500 17px 'Barlow Condensed', sans-serif";
-      ctx.fillText(`${session.team?.name || ""} · ${sysCode}`, 18, 54);
+      ctx.fillText(`${session.team?.name || ""} · ${sysCode}${vsOnce ? ` · ${vsOnce}` : ""}`, 18, 54);
       /* Campo: rayas, líneas y áreas, con las mismas proporciones que el
          campo interactivo de arriba (en tanto por ciento del ancho/alto). */
       const py = headerH;
@@ -23436,6 +23455,7 @@ export default function App() {
       const staff = staffTecnico.filter((m) => (m.n || "").trim()).map((m) => (m.rol ? `${m.n} · ${m.rol}` : m.n));
       return [
         `⬡ *${t("nav.alineacion").toUpperCase()} — ${session.club || ""} ${session.team?.name || ""}*`,
+        ...(vsOnce ? [`⚽ ${vsOnce}`] : []),
         `📐 ${sysCode}`,
         "",
         ...titulares,
@@ -23473,7 +23493,7 @@ export default function App() {
         const [musica, logo] = await Promise.all([prepararMusica(ac, opcionMusica), cargarLogo()]);
         const { url, ext } = await makeLineupVideo({
           titulares, club: session.club || "", teamName: session.team?.name || "", accent: AC,
-          sysCode, capitanes, escudo: clubInfo.crest || escudoDe(session.club) || crest,
+          sysCode, vs: vsOnce, capitanes, escudo: clubInfo.crest || escudoDe(session.club) || crest,
           onPaso: (a, b) => setLnVidMsg(`${t("ln.videoRec")} ${a}/${b}`),
           musica, logo,
         });
@@ -23799,6 +23819,39 @@ export default function App() {
           {filaSec("compartir", t("ln.secShare"), "")}
           {lnSec === "compartir" && (
             <div className="mb-2">
+          {/* ---- Contra quién ----
+               La imagen, el texto y el vídeo decían el equipo y el sistema
+               pero no contra quién se juega, que es lo primero que mira
+               quien lo recibe. Viene puesto del calendario -la próxima
+               jornada- y se puede cambiar: un amistoso no está en el
+               calendario, y a veces se prepara el once de dos jornadas más
+               adelante. */}
+          {can("editLineup") && (
+            <div className="mb-3">
+              <div className="text-[11px] font-display uppercase tracking-widest mb-1" style={{ color: C.dim }}>{t("ln.rival")}</div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <select value={rivalesDelCalendario.includes(rivalOnce) ? rivalOnce : "__otro__"}
+                  aria-label={t("ln.rival")}
+                  onChange={(e) => setLnRival(e.target.value === "__otro__" ? "" : e.target.value)}
+                  className="flex-1 min-w-0 rounded-lg px-2.5 py-1.5 text-sm outline-none border"
+                  style={{ background: C.panel2, borderColor: C.line, color: C.chalk }}>
+                  {rivalesDelCalendario.map((r) => <option key={r} value={r}>{r}</option>)}
+                  <option value="__otro__">{t("cl.otherRival")}</option>
+                </select>
+                {lnRival != null && rivalProx && (
+                  <button onClick={() => setLnRival(null)} title={t("ln.rivalCal")}
+                    className="shrink-0 text-xs px-2.5 py-1.5 rounded-lg border font-display uppercase tracking-wide"
+                    style={{ borderColor: C.line, color: C.dim }}>↺ {t("ln.rivalCal")}</button>
+                )}
+              </div>
+              {!rivalesDelCalendario.includes(rivalOnce) && (
+                <input value={rivalOnce} onChange={(e) => setLnRival(e.target.value)}
+                  placeholder={t("cl.rivalNamePh")} aria-label={t("ln.rival")}
+                  className="w-full mt-1.5 rounded-lg px-2.5 py-1.5 text-sm outline-none border"
+                  style={{ background: C.panel2, borderColor: C.line, color: C.chalk }} />
+              )}
+            </div>
+          )}
           {/* `min-w-0`: un hijo de un flex no encoge por debajo de su
               contenido salvo que se le diga. Sin esto, el nombre largo de
               una canción propia («Wiz Khalifa - Black And Yellow [G-Mix]
