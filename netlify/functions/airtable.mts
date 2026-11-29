@@ -3366,6 +3366,10 @@ const atender = async (req: Request) => {
       }
 
       if (b.action === "register") {
+        /* La misma regla que al cambiarla o al elegir una nueva desde el
+           correo (6 caracteres): el registro era la única puerta que no la
+           miraba, y una cuenta podía nacer con contraseña "1". */
+        if (String(b.password || "").length < 6) return j({ ok: false, reason: "pass_corta" }, 400);
         const email = norm(b.email);
         const recs = await allUsers();
         const previo = recs.find((r) => norm(r.fields[U.email]) === email);

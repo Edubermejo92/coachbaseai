@@ -135,6 +135,44 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## Revisión de conversión y de código (v3.8.0)
+- «Revisa la app a nivel CRO y de código para encontrar fallos y solucionarlo» (Edu, 29 nov 2026).
+- Cómo se revisó: un robot entra en la demo con **los siete roles** y abre **todas** las pantallas
+  de cada uno a 390px, apuntando errores de consola y desbordes; se recorrió el embudo entero
+  (portada → demo → crear cuenta → Premium → registro) mirando capturas; y se pasó ESLint con
+  reglas de fallos (variables sin definir, claves repetidas, hooks, expresiones constantes…).
+- **La demo perdía la intención de compra.** Todas sus salidas —«Crear mi cuenta», «Elegir» el
+  PRO de 9,99 € y «Contratar» un plan de club— caían en el registro con «Somos un club» y el Club M
+  marcados: quien elegía el PRO de entrenador se encontraba planes de 249 € con tarjeta, y quien
+  elegía el Club S, el M. Ahora `salirDemoARegistro(intencion)` lleva el tipo de cuenta (por el
+  rol que probaba: club/director → club; familia/jugador → familia; el resto → por su cuenta) y
+  el plan. Con un PRO elegido, el registro lo dice («Plan elegido: PRO Temporada · 79 € al año»),
+  el botón pasa a «Crear cuenta y continuar al pago» y al entrar se le manda a Stripe con ese plan
+  (`cb_checkout_pendiente`, como ya hacía el club). «Prefiero empezar gratis» lo quita.
+- **Contraseña de 1 carácter.** El registro no miraba la longitud ni en la app ni en el servidor
+  (cambiarla o elegir una nueva sí exigían 6). Ahora la app lo dice antes de enviar, el campo
+  avisa «Mínimo 6 caracteres» desde el principio, y `register` responde `pass_corta` (prueba en
+  pruebas6).
+- **Autorrelleno.** Los campos de acceso y registro no llevaban `autocomplete`: el móvil no
+  ofrecía el nombre ni el correo guardados, y el gestor de contraseñas no casaba usuario y clave.
+  Acceso: `username` + `current-password`; registro: `name`, `email`, `new-password`.
+- **Ejercicios se salía 38px de lado** en móvil: la rejilla de una sola columna se estiraba hasta
+  lo que medía su contenido. `grid-cols-1` + `min-w-0`. `herramientas/medir-ancho.cjs` no lo veía
+  porque solo pasaba por seis pantallas: ahora recorre las veinte del entrenador (comprobado que
+  con el código viejo marca Ejercicios en los tres anchos).
+- **Textos en español fijo** en la portada y el registro, salieran en el idioma que salieran:
+  «viajan cifrados», «Política de privacidad», «Modo claro/oscuro» y los cuatro errores del
+  registro (sin invitación, club ocupado, falta el club, fallo genérico). Pasan por `t()` en los
+  cinco idiomas.
+- **Clave repetida en la sesión.** `setSession` llevaba `userId` dos veces y la segunda (sin
+  `|| ""`) pisaba a la primera: sin respuesta del servidor quedaba `undefined`.
+- **Vista previa al compartir.** `index.html` no tenía etiquetas Open Graph: el enlace de la app
+  salía en WhatsApp como una dirección pelada. Ahora título, texto e icono.
+- Visto y **no tocado**, pendiente de que Edu decida: el código «ilimitado» de Premium da 100 % para siempre y
+  está escrito en `stripe.mts`, que es público en GitHub. Si se quiere cerrar, que el código
+  salga de una variable de entorno de Netlify.
+- Total 704 ✓ / 811 ✓.
+
 ## El rival, en la imagen, el texto y el vídeo del once (v3.7.0)
 - «En el vídeo y envío de alineación, importante añadir el rival; el rival se puede seleccionar
   pero importante que venga predeterminado por el calendario aunque sea editable» (Edu, 19 nov
@@ -1103,7 +1141,7 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
 
 ## Pruebas
 - `npm test` = `pruebas/todas.mjs`: todas las pruebas en modo Airtable (fakeair) y en modo Supabase
-  (PGlite = Postgres real + `pruebas/fakesupabase.mjs`). 2026-11-18: 702 ✓ / 809 ✓, 0 fallos.
+  (PGlite = Postgres real + `pruebas/fakesupabase.mjs`). 2026-11-29: 704 ✓ / 811 ✓, 0 fallos.
 - Desde la sesión de Claude NO hay red hacia airtable.com ni supabase.co (proxy 403): la prueba
   real contra Supabase la hace la propia app en Netlify.
 

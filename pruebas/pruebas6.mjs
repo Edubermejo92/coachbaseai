@@ -23,7 +23,11 @@ dice("con el nombre y el dorsal exactos de la plantilla sí se registra", r.body
 dice("nace Pendiente, no Activa", F(T.USUARIOS, r.body.rec).fldEkbPe6UgCx0Lfy === "Pendiente", F(T.USUARIOS, r.body.rec).fldEkbPe6UgCx0Lfy);
 const tFamiliaPendiente = r.body.token;
 
-r = await call("", { method: "POST", body: { action: "register", plan: "familia", name: "Otra vez", email: "marta@familia.com", password: "x", teamRec: "recSEN", hijoNombre: "jugador 5", hijoDorsal: 5 } });
+r = await call("", { method: "POST", body: { action: "register", plan: "familia", name: "Otra vez", email: "otra@familia.com", password: "x", teamRec: "recSEN", hijoNombre: "jugador 5", hijoDorsal: 5 } });
+dice("una contraseña de menos de 6 caracteres no vale para registrarse", r.status === 400 && r.body.reason === "pass_corta", JSON.stringify(r.body));
+dice("y no deja ninguna cuenta a medias", !fake.db[T.USUARIOS].some(u => u.fields.fldJWlJ17YuZNe4Jx === "otra@familia.com"), "");
+
+r = await call("", { method: "POST", body: { action: "register", plan: "familia", name: "Otra vez", email: "marta@familia.com", password: "otra123456", teamRec: "recSEN", hijoNombre: "jugador 5", hijoDorsal: 5 } });
 dice("el mismo correo no se puede registrar dos veces", r.body.reason === "exists", JSON.stringify(r.body));
 
 /* ---- Mientras está Pendiente, ?res=hijo no enseña nada ---- */

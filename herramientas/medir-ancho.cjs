@@ -18,7 +18,13 @@ const { chromium } = require("playwright");
 
 const URL_BASE = process.env.URL_BASE || "http://localhost:4173/";
 const ANCHOS = [360, 390, 412]; // los móviles más comunes
-const PESTANAS = [/^Inicio$/, /^Jugadores$/, /^Alineación$/, /^Convocatoria$/, /^Entrenamiento$/, /^Calendario$/];
+/* Ejercicios y el resto se añadieron el 29 nov 2026: Ejercicios se iba 38px
+   de lado en un móvil de 390 (la rejilla de una columna se estiraba hasta
+   la lista de categorías) y este script no lo veía porque no pasaba por
+   ahí. Ahora recorre todas las pantallas del entrenador. */
+const PESTANAS = [/^Inicio$/, /^Jugadores$/, /^Alineación$/, /^Convocatoria$/, /^Entrenamiento$/, /^Calendario$/,
+  /^Ejercicios$/, /^Estadísticas$/, /^Premium$/, /^Disciplina$/, /^Asistencia$/, /^Lesiones$/, /^Liga$/,
+  /^Temporada$/, /^Pizarra$/, /^Modo partido$/, /^Material$/, /^Normativa$/, /^Usuarios$/, /^Tienda$/];
 const CANCION = "Wiz Khalifa - Black And Yellow [G-Mix] ft. Snoop Dogg, Juicy J & T-Pain.mp3";
 
 const irA = async (p, re) => {
