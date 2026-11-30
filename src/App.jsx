@@ -24226,7 +24226,12 @@ export default function App() {
               const linea = lineaHabitual(p);
               return (
                 <div key={p.id} className="rounded-lg border" style={{ borderColor: fueraConv && enElOnce ? C.warn : C.line, background: fueraConv ? "transparent" : C.panel2 }}>
-                <div className="w-full flex items-center gap-1.5 py-2 px-3">
+                {/* Con foto y dorsal, los cuatro botones dejaban al nombre unos
+                    cien píxeles y se partía letra a letra ("Lorenz / o",
+                    "Besnar / d"; Edu, 30 nov 2026). Ahora el nombre pide un
+                    mínimo de 13rem y, si no caben él y los botones, los
+                    botones bajan a un segundo renglón, a la derecha. */}
+                <div className="w-full flex flex-wrap items-center gap-x-1.5 gap-y-2 py-2 px-3">
                   {/* Sin sitio donde meterlo -el once lleno y ningún puesto
                       elegido- el toque no hace nada, así que se enseña apagado
                       en vez de fingir que responde. */}
@@ -24246,7 +24251,7 @@ export default function App() {
                        pequeño, que además es donde se lee mejor. */}
                   <button onClick={() => colocarOAnadir(p.id, primerHuecoLibre)}
                     disabled={!can("editLineup") || (!selSlot && !primerHuecoLibre)}
-                    className="flex items-center gap-2 text-sm flex-1 min-w-0 text-left hover:opacity-80 disabled:cursor-default" style={{ color: C.chalk }}>
+                    className="flex items-center gap-2 text-sm flex-1 basis-[13rem] min-w-0 text-left hover:opacity-80 disabled:cursor-default" style={{ color: C.chalk }}>
                     {/* La foto, del tamaño en el que se reconoce una cara: a
                         26px era un botón gris. Y el dorsal en texto solo
                         cuando hay foto — sin ella el avatar YA enseña el
@@ -24305,6 +24310,7 @@ export default function App() {
                       lesionado ("se puede cambiar desde jugadores y desde
                       alineación", Edu, 17 nov 2026), y marcarlo lesionado lo
                       saca de la convocatoria en el acto. */}
+                  <div className="flex items-center gap-1.5 ml-auto shrink-0">
                   {can("editSquad") && (
                     <button onClick={() => { setEstMenu(estMenu === p.id ? null : p.id); setConvMenu(null); }}
                       title={t("st.label")} aria-label={`${t("st.label")} — ${p.n}: ${t(`st.${p.st}`)}`}
@@ -24338,6 +24344,7 @@ export default function App() {
                       en esta pantalla tocar al jugador significa alinearlo. */}
                   <button onClick={() => setProfileId(p.id)} title={t("ln.openProfile")} aria-label={`${t("ln.openProfile")} — ${p.n}`}
                     className="shrink-0 text-xs w-7 h-7 min-[380px]:w-8 min-[380px]:h-8 rounded-lg border flex items-center justify-center" style={{ borderColor: C.line, color: C.dim }}>☰</button>
+                  </div>
                 </div>
                 {estMenu === p.id && can("editSquad") && (
                   <div className="flex flex-wrap gap-1.5 px-3 pb-2.5">

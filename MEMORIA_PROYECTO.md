@@ -135,6 +135,15 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## Los nombres de Alineación, otra vez (v3.8.2)
+- «Los nombres no entran» (Edu, 30 nov 2026, captura de un móvil con fotos de verdad): con foto,
+  dorsal y los cuatro botones (estado, convocado, capitán, ficha), al nombre le quedaban ~100 px y
+  se partía letra a letra («Lorenz / o», «Besnar / d»). La demo no lo enseñaba: es de solo lectura
+  (sin botones) y sin fotos.
+- La fila ahora envuelve: el nombre pide `basis-[13rem]` y, si no caben él y los botones, los
+  botones bajan a un segundo renglón alineados a la derecha. En pantallas anchas sigue en una línea.
+- Probado con la edición activada a mano y fotos falsas (`PRUEBA-TEMPORAL`, quitado después).
+
 ## La Pizarra en el móvil (v3.8.1)
 - «Ahora arregla la categoría pizarra» (Edu, 30 nov 2026). Se probó a mano en un Pixel 7 (en
   vertical y tumbado) y en escritorio: colocar sistemas, poner la alineación, arrastrar, dibujar,
