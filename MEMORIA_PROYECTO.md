@@ -135,6 +135,37 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## La Pizarra en el móvil (v3.8.1)
+- «Ahora arregla la categoría pizarra» (Edu, 30 nov 2026). Se probó a mano en un Pixel 7 (en
+  vertical y tumbado) y en escritorio: colocar sistemas, poner la alineación, arrastrar, dibujar,
+  texto, pantalla completa, menús, exportar PNG y tema oscuro.
+- **Pantalla completa con el móvil en vertical, rota.** Giraba el contenedor entero 90° por CSS
+  para «ponerlo en horizontal»: el campo no cabía (527 px de ancho en una pantalla de 412: se veía
+  menos de la mitad) y los desplegables, que se abren por portal fuera del contenedor, salían sin
+  girar, cruzados sobre todo lo demás. Ya no se gira nada por CSS:
+  · móvil en vertical: barra arriba y el campo de pie en todo lo que queda (391×611 en un Pixel 7);
+  · móvil tumbado (alto < 560): el campo a la izquierda con todo el alto y la barra en una columna
+    a la derecha cuyas filas se envuelven (`.wb-lateral` en index.css);
+  · tableta y ordenador: barra arriba y el campo en el resto, medido.
+  El hueco se mide con un ResizeObserver y el campo se ajusta entero («contain»).
+- **El campo de pie ahora gira al otro lado**: el equipo propio abajo atacando hacia arriba, como
+  en Alineación. Antes el once salía con el portero arriba. Cambian el `transform` del grupo
+  (`translate(-y, x+w) rotate(-90)`), el giro que endereza los dorsales y la cuenta a mano de
+  `toSvg` para navegadores sin DOMPoint. El PNG y el vídeo no cambian: se exportan apaisados
+  quitando el giro.
+- **Botones flotantes en su sitio.** La caja que manda es la del campo, no un `div` a todo el ancho:
+  el ⛶ y el zoom quedaban montados a medias sobre la banda. En el móvil en vertical el zoom solo
+  sale cuando ya se ha acercado con los dedos o con «Vista» (para volver al 100 %), arriba a la
+  izquierda: abajo tapaba al portero y en la banda al extremo. Llevan colores fijos claros: con el
+  tema claro el texto era casi negro sobre su fondo oscuro.
+- **Colores**: el blanco era un círculo blanco sin borde sobre la tarjeta blanca y el elegido se
+  marcaba con un borde blanco: no se veía ni el color ni cuál estaba puesto. Ahora todos llevan
+  borde y el elegido un anillo del color de la app. Los botones de grosor pintan la raya sobre el
+  verde del campo (blanca sobre gris no se veía).
+- En el móvil, bajo la barra, el nombre de la herramienta puesta («✋ Mover»): la barra es solo
+  iconos y «〰», «⊓» o «№» no dicen nada solos.
+- Traducidos «Plantilla», «Pantalla completa», «Sin resultados» y «Grosor».
+
 ## Revisión de conversión y de código (v3.8.0)
 - «Revisa la app a nivel CRO y de código para encontrar fallos y solucionarlo» (Edu, 29 nov 2026).
 - Cómo se revisó: un robot entra en la demo con **los siete roles** y abre **todas** las pantallas

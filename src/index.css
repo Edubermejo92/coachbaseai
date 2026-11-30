@@ -72,3 +72,8 @@ body {
   .cb-anim { animation: none !important; }
   .cb-fantasma { display: none; }
 }
+
+/* Pizarra a pantalla completa con el móvil tumbado: la barra va en una
+   columna al lado del campo, y ahí sus filas se envuelven en lugar de
+   deslizarse de lado (en una columna estrecha, deslizar escondía casi todo). */
+.wb-lateral .wb-scroll { flex-wrap: wrap; overflow-x: visible; }
