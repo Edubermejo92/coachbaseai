@@ -1,6 +1,7 @@
 import { contarLlamadas, leerUso } from "../lib/uso-airtable.mts";
 import { instalarSupabase, supabaseActivo } from "../lib/supabase-airtable.mts";
-import { clavePublica, suscribir, desuscribir, programarReloj, programarPrueba, avisarPropuesta } from "../lib/avisos.mts";
+import { clavePublica, suscribir, desuscribir, programarReloj, programarPrueba, avisarPropuesta, ROLES_AVISO, PESTANAS_AVISO } from "../lib/avisos.mts";
+import { rest as sbRest } from "../lib/supabase-airtable.mts";
 import { CODIGO_OK, crearOReusar, actualizar as actualizarVivo, desactivar as desactivarVivo, equipoDe as equipoDeVivo,
   activaDeEquipo as vivoDeEquipo, leerPublico as leerVivo, suscribirPublico as suscribirVivo, desuscribirPublico as desuscribirVivo } from "../lib/vivo.mts";
 // Proxy serverless entre la app y Airtable.
@@ -1747,6 +1748,71 @@ const atender = async (req: Request) => {
       /* Aviso de prueba a este móvil (Mi cuenta → Avisos): ver programarPrueba. */
       if (res === "push-prueba" && req.method === "POST") {
         return j(await programarPrueba(String(sesion.id), String(b.endpoint || ""), { titulo: b.titulo, cuerpo: b.cuerpo }));
+      }
+      return j({ error: "Petición no soportada" }, 400);
+    }
+
+    /* ================= AVISOS PROPIOS =================
+       Los que se añaden a mano ("Hacer convocatoria" dos días antes de cada
+       partido) y a qué perfiles llegan; los manda avisos-reglas (ver
+       revisarPropios en netlify/lib/avisos.mts).
+       ?res=avisos-propios  GET los del club (la dirección, todos; el cuerpo
+                            técnico, los del club y los de su categoría)
+                            POST {titulo, cuerpo, roles, cuando, dias_antes,
+                            dia_semana, hora, pestana, equipo}
+                            PATCH ?id= {activo} · DELETE ?id=
+       Crean y cambian: el club y la dirección (para todo el club o una
+       categoría) y el entrenador principal (solo para su categoría). */
+    if (res === "avisos-propios") {
+      if (!supabaseActivo()) return j({ ok: false, reason: "sin_supabase" }, 503);
+      if (!sesion?.id || !ES_REC.test(String(sesion.id))) return j({ ok: false, reason: "no_autorizado" }, 401);
+      const rk = rolKey(sesion.rol);
+      if (["familia", "jugador"].includes(rk)) return j({ ok: false, reason: "no_autorizado" }, 403);
+      const club = await miClub();
+      if (!club || !ES_REC.test(club)) return j({ ok: false, reason: "sin_club" }, 400);
+      const miEquipo = sesion.equipo ? String(sesion.equipo) : "";
+      const veTodo = dirigeClub;
+      const puedeEditar = (a: any) => veTodo ? a.club === club : (rk === "entrenador" && !!miEquipo && a.equipo === miEquipo);
+      if (req.method === "GET") {
+        const filas = await sbRest(`avisos_propios?select=*&club=eq.${encodeURIComponent(club)}&order=id.asc`);
+        const visibles = (filas || []).filter((a: any) => veTodo || !a.equipo || a.equipo === miEquipo);
+        return j({ ok: true, avisos: visibles.map((a: any) => ({ ...a, editable: puedeEditar(a) })) });
+      }
+      const b = await req.json().catch(() => ({}));
+      if (req.method === "POST") {
+        if (!veTodo && rk !== "entrenador") return j({ ok: false, reason: "no_autorizado" }, 403);
+        const titulo = String(b.titulo || "").trim().slice(0, 80);
+        if (!titulo) return j({ ok: false, reason: "falta_titulo" }, 400);
+        const roles = (Array.isArray(b.roles) ? b.roles : []).map(String).filter((r: string) => ROLES_AVISO.includes(r));
+        if (!roles.length) return j({ ok: false, reason: "faltan_roles" }, 400);
+        const cuando = b.cuando === "semanal" ? "semanal" : "antes_partido";
+        const hora = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(b.hora || "")) ? String(b.hora) : "";
+        if (!hora) return j({ ok: false, reason: "hora_no_valida" }, 400);
+        let equipo: string | null = b.equipo ? String(b.equipo) : null;
+        if (!veTodo) equipo = miEquipo || null;
+        if (equipo && (!ES_REC.test(equipo) || !(await puedeEquipo(equipo)))) return j({ ok: false, reason: "no_autorizado" }, 403);
+        if (!veTodo && !equipo) return j({ ok: false, reason: "no_autorizado" }, 403);
+        const fila = {
+          club, equipo, titulo, cuerpo: String(b.cuerpo || "").trim().slice(0, 200), roles, cuando,
+          dias_antes: Math.max(0, Math.min(14, Math.round(Number(b.dias_antes) || 0))),
+          dia_semana: cuando === "semanal" ? Math.max(0, Math.min(6, Math.round(Number(b.dia_semana) || 0))) : null,
+          hora, pestana: PESTANAS_AVISO.includes(String(b.pestana)) ? String(b.pestana) : "inicio",
+          activo: true, creado_por: String(sesion.id),
+        };
+        const [nuevo] = await sbRest("avisos_propios", { method: "POST", body: fila, prefer: "return=representation" });
+        return j({ ok: !!nuevo, aviso: nuevo ? { ...nuevo, editable: true } : null }, nuevo ? 200 : 400);
+      }
+      const id = String(url.searchParams.get("id") || "");
+      if (!/^\d+$/.test(id)) return j({ ok: false, reason: "falta_id" }, 400);
+      const [actual] = await sbRest(`avisos_propios?select=*&id=eq.${id}`);
+      if (!actual || !puedeEditar(actual)) return j({ ok: false, reason: "no_autorizado" }, 403);
+      if (req.method === "PATCH") {
+        await sbRest(`avisos_propios?id=eq.${id}`, { method: "PATCH", body: { activo: !!b.activo } });
+        return j({ ok: true });
+      }
+      if (req.method === "DELETE") {
+        await sbRest(`avisos_propios?id=eq.${id}`, { method: "DELETE" });
+        return j({ ok: true });
       }
       return j({ error: "Petición no soportada" }, 400);
     }

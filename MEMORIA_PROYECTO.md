@@ -135,6 +135,26 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## Qué avisos llegan y avisos propios por perfil (v3.9.0)
+- «No veo los avisos ni una opción de añadir avisos por cada perfil, por ejemplo, Hacer
+  convocatoria» (Edu, 30 nov 2026).
+- Mi cuenta → **Qué avisos llegan** (`PanelAvisos` en App.jsx), para todos menos familia, jugador
+  y Master:
+  · los cinco automáticos (convocatoria pendiente, día de partido, parte de material, partes sin
+    mandar, propuesta pendiente) con cuándo suenan y a qué perfiles van; «Te llega» marca los
+    del que mira;
+  · **avisos propios**: título, texto, perfiles (entrenador, segundo, delegado, director, club),
+    cuándo (X días antes de cada partido o cada semana tal día) a una hora, y qué pestaña abre.
+    Se apagan o se borran.
+- Crean: el club y la dirección (para todo el club o la categoría en la que están) y el
+  entrenador principal (solo su categoría). El resto los ve sin poder tocarlos.
+- Tabla Supabase `avisos_propios` (migración 20261130120000, aplicada). Endpoint
+  `?res=avisos-propios` (GET/POST/PATCH/DELETE). Los manda `revisarPropios` en
+  netlify/lib/avisos.mts dentro de la pasada de avisos-reglas (cada 5 min): suenan a su hora y
+  hasta tres horas después, una sola vez (clave `propio|id|…`). Los «antes del partido» añaden el
+  partido al texto («El sábado a las 11:30: Chamartín – Rival FC.»).
+- Pruebas: pruebas31 (23, solo Supabase).
+
 ## Los nombres de Alineación, otra vez (v3.8.2)
 - «Los nombres no entran» (Edu, 30 nov 2026, captura de un móvil con fotos de verdad): con foto,
   dorsal y los cuatro botones (estado, convocado, capitán, ficha), al nombre le quedaban ~100 px y
@@ -1181,7 +1201,7 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
 
 ## Pruebas
 - `npm test` = `pruebas/todas.mjs`: todas las pruebas en modo Airtable (fakeair) y en modo Supabase
-  (PGlite = Postgres real + `pruebas/fakesupabase.mjs`). 2026-11-29: 704 ✓ / 811 ✓, 0 fallos.
+  (PGlite = Postgres real + `pruebas/fakesupabase.mjs`). 2026-11-30: 704 ✓ / 834 ✓, 0 fallos.
 - Desde la sesión de Claude NO hay red hacia airtable.com ni supabase.co (proxy 403): la prueba
   real contra Supabase la hace la propia app en Netlify.
 

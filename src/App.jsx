@@ -247,6 +247,7 @@ const DICT = {
     "mt.pushNoSupport": "Con la app cerrada no llegarán: este navegador no lo permite (en iPhone, añade la app a la pantalla de inicio y actívalos desde ahí).",
     "mt.pushNoServer": "Ahora mismo solo suenan con la app abierta o en segundo plano: el servidor de avisos no está disponible.",
     "p.noti": "Avisos en este móvil",
+    "av.title": "Qué avisos llegan", "av.auto": "Automáticos", "av.forYou": "Te llega", "av.a.conv.t": "Convocatoria pendiente", "av.a.conv.d": "Jueves desde las 18:00 y viernes desde las 12:00, si hay partido el fin de semana y no se ha mandado la convocatoria.", "av.a.dia.t": "Día de partido", "av.a.dia.d": "3 horas antes del partido (a las 9:00 si no tiene hora).", "av.a.parte.t": "Parte de material", "av.a.parte.d": "A las 21:30 de cada día de entreno, si no se ha mandado el parte.", "av.a.resumen.t": "Partes sin mandar", "av.a.resumen.d": "Cada mañana a las 9:00: las categorías que no mandaron el parte el día anterior.", "av.a.prop.t": "Propuesta pendiente", "av.a.prop.d": "Al momento, cuando el segundo entrenador propone un cambio.", "av.own": "Avisos propios", "av.ownHint": "Recordatorios que añadís vosotros, para los perfiles que elijáis. Llegan con la app cerrada, como los automáticos.", "av.none": "Todavía no hay avisos propios.", "av.add": "+ Añadir aviso", "av.titlePh": "Hacer convocatoria", "av.bodyPh": "Texto (opcional)", "av.to": "Para", "av.when": "Cuándo", "av.beforeMatch": "Antes de cada partido", "av.weekly": "Cada semana", "av.daysBefore": "días antes", "av.at": "a las", "av.opens": "Al tocarlo abre", "av.scope": "Para qué categorías", "av.allClub": "Todo el club", "av.save": "Guardar aviso", "av.cancel": "Cancelar", "av.on": "Activo", "av.off": "Apagado", "av.del": "Borrar", "av.delAsk": "¿Borrar este aviso?", "av.err": "No se ha podido guardar. Revisa la conexión.", "av.demo": "En la demo no se guardan avisos: con tu cuenta, añades los tuyos aquí.", "av.needTitle": "Ponle un título.", "av.needRoles": "Elige al menos un perfil.", "av.sumBefore": "{n} días antes de cada partido, a las {h}", "av.sumSame": "El día de cada partido, a las {h}", "av.sumWeek": "Cada {d}, a las {h}", "av.ofClub": "Del club", "av.ofTeam": "De la categoría", "av.exTitle": "Hacer convocatoria", "av.exBody": "Mándala al grupo antes del viernes.",
     "p.notiHint": "Al cuerpo técnico: convocatoria sin mandar (jueves y viernes), el día de partido, parte de material olvidado y propuestas por aprobar. En Modo partido, además, el final de cada parte. Llegan aunque la app esté cerrada.", "p.notiHintClub": "A la dirección del club: cada mañana, las categorías que no mandaron el parte de material el día anterior, y las propuestas de cambio de las categorías sin entrenador principal. Los de convocatoria, partido y material le llegan al cuerpo técnico de cada categoría en sus propios móviles. Llegan aunque la app esté cerrada.", "p.pushOk": "Este móvil está apuntado en el servidor: te llegarán aunque cierres la app.", "p.pushTest": "Enviar aviso de prueba", "p.pushTestSent": "Enviado. Cierra la app o bloquea el móvil: en menos de un minuto te llegará «✅ Los avisos funcionan». Si no llega, revisa que Chrome tenga permitidas las notificaciones de esta web y que el ahorro de batería no lo bloquee.", "p.pushTestFail": "No se pudo enviar la prueba. Desactiva y vuelve a activar los avisos, y vuelve a probar.", "p.pushTestTitle": "✅ Los avisos funcionan", "p.pushTestBody": "Este móvil recibe los avisos de CoachBase aunque la app esté cerrada.", "up.new": "Hay una versión nueva", "up.reload": "Actualizar", "up.later": "Ahora no", "gu.open": "Guía", "gu.account": "Guía de la app", "gu.cardTitle": "Primeros pasos", "gu.progress": "{a} de {b} hechos", "gu.next": "Siguiente:", "gu.cardHint": "Deja la app lista en unos minutos. La guía completa está siempre en el menú (Guía).", "gu.see": "Ver la guía", "gu.hide": "Ocultar", "gu.family": "¿Cómo funciona la app? Ver la guía", "vg.title": "Ver la app como gratis", "vg.hint": "Apaga tu PRO solo en este dispositivo, para ver el muro de pago y la pantalla Premium. No cambia tu cuenta ni afecta a nadie más.", "vg.on": "Estás viendo la app como alguien que no paga.", "vg.off": "Recuperar mi PRO",
     "p.notiTestBody": "Te avisaremos de la convocatoria, el día de partido, el material y las propuestas.",
     "mt.notiBlocked": "Has bloqueado las notificaciones para este sitio. Actívalas en los ajustes del navegador y vuelve aquí.",
@@ -920,6 +921,7 @@ const DICT = {
     "mt.pushNoSupport": "They won't arrive with the app closed: this browser doesn't allow it (on iPhone, add the app to your home screen and turn them on from there).",
     "mt.pushNoServer": "For now they only go off with the app open or in the background: the alerts server isn't available.",
     "p.noti": "Alerts on this phone",
+    "av.title": "Which alerts you get", "av.auto": "Automatic", "av.forYou": "You get it", "av.a.conv.t": "Squad list pending", "av.a.conv.d": "Thursday from 18:00 and Friday from 12:00, if there's a weekend match and the squad list hasn't been sent.", "av.a.dia.t": "Match day", "av.a.dia.d": "3 hours before kick-off (9:00 if there's no time).", "av.a.parte.t": "Equipment report", "av.a.parte.d": "At 21:30 on each training day, if the report hasn't been sent.", "av.a.resumen.t": "Reports not sent", "av.a.resumen.d": "Every morning at 9:00: the teams that didn't send the report the day before.", "av.a.prop.t": "Pending proposal", "av.a.prop.d": "Right away, when the assistant coach proposes a change.", "av.own": "Your own alerts", "av.ownHint": "Reminders you add yourselves, for the profiles you choose. They arrive with the app closed, like the automatic ones.", "av.none": "No custom alerts yet.", "av.add": "+ Add alert", "av.titlePh": "Send the squad list", "av.bodyPh": "Text (optional)", "av.to": "For", "av.when": "When", "av.beforeMatch": "Before each match", "av.weekly": "Every week", "av.daysBefore": "days before", "av.at": "at", "av.opens": "Tapping it opens", "av.scope": "For which teams", "av.allClub": "Whole club", "av.save": "Save alert", "av.cancel": "Cancel", "av.on": "On", "av.off": "Off", "av.del": "Delete", "av.delAsk": "Delete this alert?", "av.err": "Couldn't save it. Check your connection.", "av.demo": "Alerts aren't saved in the demo: with your account, you add yours here.", "av.needTitle": "Give it a title.", "av.needRoles": "Choose at least one profile.", "av.sumBefore": "{n} days before each match, at {h}", "av.sumSame": "On each match day, at {h}", "av.sumWeek": "Every {d}, at {h}", "av.ofClub": "Club", "av.ofTeam": "Team", "av.exTitle": "Send the squad list", "av.exBody": "Send it to the group before Friday.",
     "p.notiHint": "For the coaching staff: squad call not sent (Thursday and Friday), match day, missing kit report and proposals to approve. In Match mode, also the end of each half. They arrive even with the app closed.", "p.notiHintClub": "For club management: every morning, the teams that didn't send the equipment report the day before, and change proposals from teams without a head coach. Squad call, match day and equipment alerts go to each team's coaching staff on their own phones. They arrive even with the app closed.", "p.pushOk": "This phone is registered on the server: alerts will reach you even if you close the app.", "p.pushTest": "Send a test alert", "p.pushTestSent": "Sent. Close the app or lock the phone: within a minute you'll get «✅ Alerts are working». If it doesn't arrive, check that Chrome allows notifications for this site and that battery saver isn't blocking it.", "p.pushTestFail": "Couldn't send the test. Turn alerts off and on again, then try once more.", "p.pushTestTitle": "✅ Alerts are working", "p.pushTestBody": "This phone receives CoachBase alerts even with the app closed.", "up.new": "There's a new version", "up.reload": "Update", "up.later": "Not now", "gu.open": "Guide", "gu.account": "App guide", "gu.cardTitle": "First steps", "gu.progress": "{a} of {b} done", "gu.next": "Next:", "gu.cardHint": "Get the app ready in a few minutes. The full guide is always in the menu (Guide).", "gu.see": "Open the guide", "gu.hide": "Hide", "gu.family": "How does the app work? Open the guide", "vg.title": "View the app as a free user", "vg.hint": "Turns your PRO off on this device only, so you can see the paywall and the Premium screen. It doesn't change your account or affect anyone else.", "vg.on": "You're seeing the app as someone who doesn't pay.", "vg.off": "Get my PRO back",
     "p.notiTestBody": "We'll let you know about the squad call, match day, kit and proposals.",
     "mt.notiBlocked": "You've blocked notifications for this site. Turn them on in your browser settings and come back.",
@@ -1605,6 +1607,7 @@ const DICT = {
     "mt.pushNoSupport": "Application fermée, elles n'arriveront pas : ce navigateur ne le permet pas (sur iPhone, ajoutez l'appli à l'écran d'accueil et activez-les depuis là).",
     "mt.pushNoServer": "Pour l'instant elles ne sonnent qu'avec l'appli ouverte ou en arrière-plan : le serveur d'alertes n'est pas disponible.",
     "p.noti": "Alertes sur ce téléphone",
+    "av.title": "Quelles alertes arrivent", "av.auto": "Automatiques", "av.forYou": "Vous la recevez", "av.a.conv.t": "Convocation en attente", "av.a.conv.d": "Jeudi à partir de 18h00 et vendredi à partir de 12h00, s'il y a un match le week-end et que la convocation n'est pas envoyée.", "av.a.dia.t": "Jour de match", "av.a.dia.d": "3 heures avant le match (à 9h00 s'il n'a pas d'heure).", "av.a.parte.t": "Rapport de matériel", "av.a.parte.d": "À 21h30 chaque jour d'entraînement, si le rapport n'est pas envoyé.", "av.a.resumen.t": "Rapports non envoyés", "av.a.resumen.d": "Chaque matin à 9h00 : les catégories qui n'ont pas envoyé le rapport la veille.", "av.a.prop.t": "Proposition en attente", "av.a.prop.d": "Immédiatement, quand l'entraîneur adjoint propose un changement.", "av.own": "Alertes personnalisées", "av.ownHint": "Des rappels que vous ajoutez, pour les profils choisis. Ils arrivent app fermée, comme les automatiques.", "av.none": "Pas encore d'alertes personnalisées.", "av.add": "+ Ajouter une alerte", "av.titlePh": "Faire la convocation", "av.bodyPh": "Texte (facultatif)", "av.to": "Pour", "av.when": "Quand", "av.beforeMatch": "Avant chaque match", "av.weekly": "Chaque semaine", "av.daysBefore": "jours avant", "av.at": "à", "av.opens": "Ouvre", "av.scope": "Pour quelles catégories", "av.allClub": "Tout le club", "av.save": "Enregistrer", "av.cancel": "Annuler", "av.on": "Active", "av.off": "Désactivée", "av.del": "Supprimer", "av.delAsk": "Supprimer cette alerte ?", "av.err": "Impossible d'enregistrer. Vérifiez la connexion.", "av.demo": "Les alertes ne sont pas enregistrées dans la démo : avec votre compte, vous ajoutez les vôtres ici.", "av.needTitle": "Donnez-lui un titre.", "av.needRoles": "Choisissez au moins un profil.", "av.sumBefore": "{n} jours avant chaque match, à {h}", "av.sumSame": "Le jour de chaque match, à {h}", "av.sumWeek": "Chaque {d}, à {h}", "av.ofClub": "Du club", "av.ofTeam": "De la catégorie", "av.exTitle": "Faire la convocation", "av.exBody": "Envoyez-la au groupe avant vendredi.",
     "p.notiHint": "Pour le staff : convocation non envoyée (jeudi et vendredi), jour de match, rapport de matériel oublié et propositions à valider. En mode match, aussi la fin de chaque période. Elles arrivent même application fermée.", "p.notiHintClub": "Pour la direction du club : chaque matin, les équipes qui n'ont pas envoyé le rapport de matériel la veille, et les propositions de changement des équipes sans entraîneur principal. Les alertes de convocation, de match et de matériel vont au staff de chaque équipe, sur leurs propres téléphones. Elles arrivent même app fermée.", "p.pushOk": "Ce téléphone est enregistré sur le serveur : les alertes arriveront même app fermée.", "p.pushTest": "Envoyer une alerte de test", "p.pushTestSent": "Envoyée. Fermez l'app ou verrouillez le téléphone : dans moins d'une minute vous recevrez « ✅ Les alertes fonctionnent ». Sinon, vérifiez que Chrome autorise les notifications de ce site et que l'économiseur de batterie ne les bloque pas.", "p.pushTestFail": "Impossible d'envoyer le test. Désactivez puis réactivez les alertes et réessayez.", "p.pushTestTitle": "✅ Les alertes fonctionnent", "p.pushTestBody": "Ce téléphone reçoit les alertes CoachBase même app fermée.", "up.new": "Une nouvelle version est disponible", "up.reload": "Mettre à jour", "up.later": "Plus tard", "gu.open": "Guide", "gu.account": "Guide de l'app", "gu.cardTitle": "Premiers pas", "gu.progress": "{a} sur {b} faits", "gu.next": "Prochaine étape :", "gu.cardHint": "Préparez l'app en quelques minutes. Le guide complet est toujours dans le menu (Guide).", "gu.see": "Voir le guide", "gu.hide": "Masquer", "gu.family": "Comment fonctionne l'app ? Voir le guide", "vg.title": "Voir l'app en version gratuite", "vg.hint": "Désactive votre PRO sur cet appareil uniquement, pour voir le mur de paiement et l'écran Premium. Cela ne change pas votre compte et n'affecte personne d'autre.", "vg.on": "Vous voyez l'app comme quelqu'un qui ne paie pas.", "vg.off": "Récupérer mon PRO",
     "p.notiTestBody": "Nous vous préviendrons pour la convocation, le jour de match, le matériel et les propositions.",
     "mt.notiBlocked": "Vous avez bloqué les notifications pour ce site. Activez-les dans les réglages du navigateur et revenez.",
@@ -2370,6 +2373,7 @@ const DICT = {
     "mt.pushNoSupport": "Bei geschlossener App kommen sie nicht an: Dieser Browser erlaubt es nicht (auf dem iPhone die App zum Home-Bildschirm hinzufügen und dort aktivieren).",
     "mt.pushNoServer": "Im Moment kommen sie nur bei offener App oder im Hintergrund: Der Benachrichtigungsserver ist nicht verfügbar.",
     "p.noti": "Benachrichtigungen auf diesem Handy",
+    "av.title": "Welche Benachrichtigungen kommen", "av.auto": "Automatisch", "av.forYou": "Bekommst du", "av.a.conv.t": "Kader ausstehend", "av.a.conv.d": "Donnerstag ab 18:00 und Freitag ab 12:00, wenn am Wochenende ein Spiel ist und der Kader nicht verschickt wurde.", "av.a.dia.t": "Spieltag", "av.a.dia.d": "3 Stunden vor Anpfiff (um 9:00, wenn keine Uhrzeit angegeben ist).", "av.a.parte.t": "Materialbericht", "av.a.parte.d": "Um 21:30 an jedem Trainingstag, wenn der Bericht nicht verschickt wurde.", "av.a.resumen.t": "Fehlende Berichte", "av.a.resumen.d": "Jeden Morgen um 9:00: die Teams, die am Vortag keinen Bericht geschickt haben.", "av.a.prop.t": "Offener Vorschlag", "av.a.prop.d": "Sofort, wenn der Co-Trainer eine Änderung vorschlägt.", "av.own": "Eigene Benachrichtigungen", "av.ownHint": "Erinnerungen, die ihr selbst anlegt, für die gewählten Profile. Sie kommen auch bei geschlossener App, wie die automatischen.", "av.none": "Noch keine eigenen Benachrichtigungen.", "av.add": "+ Hinzufügen", "av.titlePh": "Kader verschicken", "av.bodyPh": "Text (optional)", "av.to": "Für", "av.when": "Wann", "av.beforeMatch": "Vor jedem Spiel", "av.weekly": "Jede Woche", "av.daysBefore": "Tage vorher", "av.at": "um", "av.opens": "Öffnet", "av.scope": "Für welche Teams", "av.allClub": "Ganzer Verein", "av.save": "Speichern", "av.cancel": "Abbrechen", "av.on": "Aktiv", "av.off": "Aus", "av.del": "Löschen", "av.delAsk": "Diese Benachrichtigung löschen?", "av.err": "Konnte nicht gespeichert werden. Prüfe die Verbindung.", "av.demo": "In der Demo wird nichts gespeichert: mit deinem Konto legst du hier deine eigenen an.", "av.needTitle": "Gib ihr einen Titel.", "av.needRoles": "Wähle mindestens ein Profil.", "av.sumBefore": "{n} Tage vor jedem Spiel, um {h}", "av.sumSame": "Am Spieltag, um {h}", "av.sumWeek": "Jeden {d}, um {h}", "av.ofClub": "Verein", "av.ofTeam": "Team", "av.exTitle": "Kader verschicken", "av.exBody": "Vor Freitag an die Gruppe schicken.",
     "p.notiHint": "Für das Trainerteam: Nominierung nicht verschickt (Donnerstag und Freitag), Spieltag, fehlender Materialbericht und offene Vorschläge. Im Spielmodus außerdem das Ende jeder Halbzeit. Sie kommen auch bei geschlossener App an.", "p.notiHintClub": "Für die Vereinsleitung: jeden Morgen die Mannschaften, die am Vortag keinen Materialbericht geschickt haben, und Änderungsvorschläge von Mannschaften ohne Cheftrainer. Hinweise zu Nominierung, Spieltag und Material gehen an das Trainerteam jeder Mannschaft auf deren eigene Handys. Sie kommen auch bei geschlossener App an.", "p.pushOk": "Dieses Handy ist auf dem Server angemeldet: Hinweise kommen auch an, wenn du die App schließt.", "p.pushTest": "Testhinweis senden", "p.pushTestSent": "Gesendet. Schließe die App oder sperre das Handy: In weniger als einer Minute kommt „✅ Hinweise funktionieren“. Falls nicht, prüfe, ob Chrome Benachrichtigungen für diese Seite erlaubt und der Energiesparmodus sie nicht blockiert.", "p.pushTestFail": "Der Test konnte nicht gesendet werden. Schalte die Hinweise aus und wieder ein und versuche es erneut.", "p.pushTestTitle": "✅ Hinweise funktionieren", "p.pushTestBody": "Dieses Handy bekommt CoachBase-Hinweise auch bei geschlossener App.", "up.new": "Es gibt eine neue Version", "up.reload": "Aktualisieren", "up.later": "Später", "gu.open": "Anleitung", "gu.account": "App-Anleitung", "gu.cardTitle": "Erste Schritte", "gu.progress": "{a} von {b} erledigt", "gu.next": "Als Nächstes:", "gu.cardHint": "Richte die App in wenigen Minuten ein. Die ganze Anleitung findest du immer im Menü (Anleitung).", "gu.see": "Anleitung öffnen", "gu.hide": "Ausblenden", "gu.family": "Wie funktioniert die App? Anleitung öffnen", "vg.title": "App als Gratis-Nutzer ansehen", "vg.hint": "Schaltet dein PRO nur auf diesem Gerät ab, damit du die Bezahlschranke und die Premium-Seite siehst. Dein Konto ändert sich nicht und sonst merkt es niemand.", "vg.on": "Du siehst die App wie jemand, der nicht zahlt.", "vg.off": "PRO zurückholen",
     "p.notiTestBody": "Wir benachrichtigen dich zu Nominierung, Spieltag, Material und Vorschlägen.",
     "mt.notiBlocked": "Du hast Benachrichtigungen für diese Seite blockiert. Schalte sie in den Browser-Einstellungen ein und komm zurück.",
@@ -3134,6 +3138,7 @@ const DICT = {
     "mt.pushNoSupport": "Com a app fechada não vão chegar: este navegador não permite (no iPhone, adicione a app ao ecrã principal e ative-os a partir daí).",
     "mt.pushNoServer": "Por agora só tocam com a app aberta ou em segundo plano: o servidor de avisos não está disponível.",
     "p.noti": "Avisos neste telemóvel",
+    "av.title": "Que avisos chegam", "av.auto": "Automáticos", "av.forYou": "Recebes", "av.a.conv.t": "Convocatória pendente", "av.a.conv.d": "Quinta a partir das 18:00 e sexta a partir das 12:00, se houver jogo no fim de semana e a convocatória não tiver sido enviada.", "av.a.dia.t": "Dia de jogo", "av.a.dia.d": "3 horas antes do jogo (às 9:00 se não tiver hora).", "av.a.parte.t": "Relatório de material", "av.a.parte.d": "Às 21:30 de cada dia de treino, se o relatório não tiver sido enviado.", "av.a.resumen.t": "Relatórios por enviar", "av.a.resumen.d": "Todas as manhãs às 9:00: os escalões que não enviaram o relatório no dia anterior.", "av.a.prop.t": "Proposta pendente", "av.a.prop.d": "No momento, quando o treinador adjunto propõe uma alteração.", "av.own": "Avisos próprios", "av.ownHint": "Lembretes que vocês acrescentam, para os perfis que escolherem. Chegam com a app fechada, como os automáticos.", "av.none": "Ainda não há avisos próprios.", "av.add": "+ Adicionar aviso", "av.titlePh": "Fazer a convocatória", "av.bodyPh": "Texto (opcional)", "av.to": "Para", "av.when": "Quando", "av.beforeMatch": "Antes de cada jogo", "av.weekly": "Todas as semanas", "av.daysBefore": "dias antes", "av.at": "às", "av.opens": "Ao tocar abre", "av.scope": "Para que escalões", "av.allClub": "Todo o clube", "av.save": "Guardar aviso", "av.cancel": "Cancelar", "av.on": "Ativo", "av.off": "Desligado", "av.del": "Apagar", "av.delAsk": "Apagar este aviso?", "av.err": "Não foi possível guardar. Verifica a ligação.", "av.demo": "Na demo os avisos não ficam guardados: com a tua conta, acrescentas os teus aqui.", "av.needTitle": "Dá-lhe um título.", "av.needRoles": "Escolhe pelo menos um perfil.", "av.sumBefore": "{n} dias antes de cada jogo, às {h}", "av.sumSame": "No dia de cada jogo, às {h}", "av.sumWeek": "Todas as {d}, às {h}", "av.ofClub": "Do clube", "av.ofTeam": "Do escalão", "av.exTitle": "Fazer a convocatória", "av.exBody": "Envia-a ao grupo antes de sexta.",
     "p.notiHint": "Para a equipa técnica: convocatória por enviar (quinta e sexta), dia de jogo, relatório de material esquecido e propostas por aprovar. No Modo jogo, também o fim de cada parte. Chegam mesmo com a app fechada.", "p.notiHintClub": "Para a direção do clube: todas as manhãs, as equipas que não enviaram o relatório de material no dia anterior, e as propostas de alteração das equipas sem treinador principal. Os avisos de convocatória, jogo e material chegam à equipa técnica de cada equipa nos seus próprios telemóveis. Chegam mesmo com a app fechada.", "p.pushOk": "Este telemóvel está registado no servidor: os avisos chegam mesmo que feches a app.", "p.pushTest": "Enviar aviso de teste", "p.pushTestSent": "Enviado. Fecha a app ou bloqueia o telemóvel: em menos de um minuto vais receber «✅ Os avisos funcionam». Se não chegar, verifica se o Chrome permite notificações deste site e se a poupança de bateria não o bloqueia.", "p.pushTestFail": "Não foi possível enviar o teste. Desativa e volta a ativar os avisos e tenta outra vez.", "p.pushTestTitle": "✅ Os avisos funcionam", "p.pushTestBody": "Este telemóvel recebe os avisos do CoachBase mesmo com a app fechada.", "up.new": "Há uma versão nova", "up.reload": "Atualizar", "up.later": "Agora não", "gu.open": "Guia", "gu.account": "Guia da app", "gu.cardTitle": "Primeiros passos", "gu.progress": "{a} de {b} feitos", "gu.next": "Próximo:", "gu.cardHint": "Deixe a app pronta em poucos minutos. O guia completo está sempre no menu (Guia).", "gu.see": "Ver o guia", "gu.hide": "Ocultar", "gu.family": "Como funciona a app? Ver o guia", "vg.title": "Ver a app como gratuita", "vg.hint": "Desliga o teu PRO só neste dispositivo, para veres o muro de pagamento e o ecrã Premium. Não muda a tua conta nem afeta mais ninguém.", "vg.on": "Estás a ver a app como alguém que não paga.", "vg.off": "Recuperar o meu PRO",
     "p.notiTestBody": "Vamos avisar-te da convocatória, do dia de jogo, do material e das propostas.",
     "mt.notiBlocked": "Bloqueaste as notificações para este site. Ativa-as nas definições do navegador e volta aqui.",
@@ -6886,6 +6891,179 @@ function WbMenu({ label, icon, count, AC, wide = false, children }) {
         </div>,
         document.body
       )}
+    </div>
+  );
+}
+
+/* ================= QUÉ AVISOS LLEGAN =================
+   "No veo los avisos ni una opción de añadir avisos por cada perfil, por
+   ejemplo, Hacer convocatoria" (Edu, 30 nov 2026). Dos cosas en un panel de
+   Mi cuenta: la lista de los automáticos -qué son, cuándo suenan y a qué
+   perfiles llegan, marcando los que le llegan a quien mira- y los avisos
+   propios, que añade el club, la dirección o el entrenador para los perfiles
+   que elijan (ver ?res=avisos-propios y revisarPropios en avisos.mts). */
+const AV_ROLES = [["Entrenador principal", "entrenador"], ["Segundo entrenador", "segundo"], ["Delegado", "delegado"], ["Director deportivo", "director"], ["Club", "club"]];
+const AV_AUTO = [
+  { k: "conv", roles: ["entrenador", "segundo", "delegado"] },
+  { k: "dia", roles: ["entrenador", "segundo", "delegado"] },
+  { k: "parte", roles: ["entrenador", "segundo", "delegado"] },
+  { k: "resumen", roles: ["director", "club"] },
+  { k: "prop", roles: ["entrenador"] },
+];
+const AV_PESTANAS = ["inicio", "convocatoria", "alineacion", "entrenamiento", "calendario", "partido", "parte", "jugadores"];
+const diaSemana = (lang, d) => new Date(Date.UTC(2026, 0, 4 + d, 12)).toLocaleDateString(lang, { weekday: "long", timeZone: "UTC" });
+function PanelAvisos({ t, lang, AC, session, esDemo, misRoles, dirige }) {
+  const [avisos, setAvisos] = useState(esDemo ? [{ id: "demo", titulo: t("av.exTitle"), cuerpo: t("av.exBody"), roles: ["Entrenador principal", "Delegado"], cuando: "antes_partido", dias_antes: 2, hora: "18:00", pestana: "convocatoria", activo: true, equipo: null, editable: false }] : null);
+  const [abierto, setAbierto] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const vacio = { titulo: "", cuerpo: "", roles: ["Entrenador principal"], cuando: "antes_partido", dias_antes: 2, dia_semana: 4, hora: "18:00", pestana: "convocatoria", equipo: "" };
+  const [f, setF] = useState(vacio);
+  const puedeCrear = !esDemo && (dirige || misRoles.includes("entrenador"));
+  useEffect(() => {
+    if (esDemo) return;
+    let vivo = true;
+    cbFetch(`${AIR}?res=avisos-propios`).then((r) => r.json()).then((d) => { if (vivo) setAvisos(Array.isArray(d?.avisos) ? d.avisos : []); })
+      .catch(() => { if (vivo) setAvisos([]); });
+    return () => { vivo = false; };
+  }, [esDemo]);
+  const resumen = (a) => a.cuando === "semanal"
+    ? t("av.sumWeek").replace("{d}", diaSemana(lang, Number(a.dia_semana) || 0)).replace("{h}", a.hora)
+    : Number(a.dias_antes) > 0 ? t("av.sumBefore").replace("{n}", a.dias_antes).replace("{h}", a.hora) : t("av.sumSame").replace("{h}", a.hora);
+  const nombreRol = (label) => rLabel(lang, (AV_ROLES.find(([l]) => l === label) || [])[1] || "entrenador");
+  const guardar = async () => {
+    setMsg("");
+    if (!f.titulo.trim()) { setMsg(t("av.needTitle")); return; }
+    if (!f.roles.length) { setMsg(t("av.needRoles")); return; }
+    setBusy(true);
+    try {
+      const r = await cbFetch(`${AIR}?res=avisos-propios`, { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...f, equipo: dirige ? (f.equipo || null) : session?.team?.rec }) });
+      const d = await r.json();
+      if (!d?.ok) throw new Error(d?.reason || "x");
+      setAvisos((xs) => [...(xs || []), d.aviso]); setF(vacio); setAbierto(false);
+    } catch { setMsg(t("av.err")); }
+    setBusy(false);
+  };
+  const alternar = async (a) => {
+    setAvisos((xs) => xs.map((x) => (x.id === a.id ? { ...x, activo: !a.activo } : x)));
+    const r = await cbFetch(`${AIR}?res=avisos-propios&id=${a.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ activo: !a.activo }) }).catch(() => null);
+    if (!r?.ok) { setAvisos((xs) => xs.map((x) => (x.id === a.id ? { ...x, activo: a.activo } : x))); setMsg(t("av.err")); }
+  };
+  const borrar = async (a) => {
+    if (!window.confirm(t("av.delAsk"))) return;
+    const r = await cbFetch(`${AIR}?res=avisos-propios&id=${a.id}`, { method: "DELETE" }).catch(() => null);
+    if (r?.ok) setAvisos((xs) => xs.filter((x) => x.id !== a.id)); else setMsg(t("av.err"));
+  };
+  const chip = (on) => ({ borderColor: on ? AC : C.line, background: on ? AC : "transparent", color: on ? C.sobre : C.chalk });
+  const inp = "w-full rounded-lg px-3 py-2 text-sm outline-none border";
+  const inpSt = { background: C.panel2, borderColor: C.line, color: C.chalk };
+  return (
+    <div className="pt-4 mt-4 border-t" style={{ borderColor: C.line }}>
+      <div className="font-display text-sm uppercase tracking-widest mb-3" style={{ color: C.dim }}>{t("av.title")}</div>
+      <div className="text-[10px] font-display uppercase tracking-widest mb-1.5" style={{ color: C.dim }}>{t("av.auto")}</div>
+      <div className="space-y-1.5 mb-4">
+        {AV_AUTO.map((a) => {
+          const mio = a.roles.some((r) => misRoles.includes(r));
+          return (
+            <div key={a.k} className="rounded-lg border px-3 py-2" style={{ borderColor: mio ? AC : C.line }}>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-semibold flex-1 min-w-0" style={{ color: C.chalk }}>{t(`av.a.${a.k}.t`)}</span>
+                {mio && <span className="shrink-0 text-[10px] font-display uppercase tracking-wide px-1.5 py-0.5 rounded" style={{ background: AC, color: C.sobre }}>{t("av.forYou")}</span>}
+              </div>
+              <div className="text-[11px] mt-0.5 leading-snug" style={{ color: C.dim }}>{t(`av.a.${a.k}.d`)}</div>
+              <div className="text-[11px] mt-1" style={{ color: C.chalk }}>{t("av.to")}: {a.roles.map((r) => rLabel(lang, r)).join(", ")}</div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="text-[10px] font-display uppercase tracking-widest mb-1" style={{ color: C.dim }}>{t("av.own")}</div>
+      <div className="text-[11px] mb-2 leading-snug" style={{ color: C.dim }}>{t("av.ownHint")}</div>
+      {avisos === null ? <div className="text-xs" style={{ color: C.dim }}>…</div> : (
+        <div className="space-y-1.5">
+          {!avisos.length && <div className="text-xs" style={{ color: C.dim }}>{t("av.none")}</div>}
+          {avisos.map((a) => (
+            <div key={a.id} className="rounded-lg border px-3 py-2" style={{ borderColor: C.line, opacity: a.activo ? 1 : 0.55 }}>
+              <div className="flex items-start gap-2">
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-semibold break-words" style={{ color: C.chalk }}>🔔 {a.titulo}</div>
+                  {a.cuerpo && <div className="text-[11px] mt-0.5 break-words" style={{ color: C.dim }}>{a.cuerpo}</div>}
+                  <div className="text-[11px] mt-1" style={{ color: C.chalk }}>{resumen(a)}</div>
+                  <div className="text-[11px]" style={{ color: C.dim }}>{t("av.to")}: {(a.roles || []).map(nombreRol).join(", ")} · {a.equipo ? t("av.ofTeam") : t("av.ofClub")}</div>
+                </div>
+                {a.editable && (
+                  <div className="flex flex-col gap-1 shrink-0">
+                    <button onClick={() => alternar(a)} role="switch" aria-checked={!!a.activo} className="text-[11px] px-2 py-1 rounded-lg border" style={chip(!!a.activo)}>{a.activo ? t("av.on") : t("av.off")}</button>
+                    <button onClick={() => borrar(a)} className="text-[11px] px-2 py-1 rounded-lg border" style={{ borderColor: C.line, color: C.red }}>{t("av.del")}</button>
+                  </div>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {esDemo && <div className="text-[11px] mt-2" style={{ color: C.dim }}>{t("av.demo")}</div>}
+      {puedeCrear && !abierto && (
+        <button onClick={() => { setAbierto(true); setMsg(""); }} className="mt-2 text-xs px-3 py-2 rounded-lg border font-display uppercase tracking-wide" style={{ borderColor: AC, color: AC }}>{t("av.add")}</button>
+      )}
+      {puedeCrear && abierto && (
+        <div className="mt-2 rounded-lg border p-3 space-y-3" style={{ borderColor: AC }}>
+          <input value={f.titulo} onChange={(e) => setF({ ...f, titulo: e.target.value })} placeholder={t("av.titlePh")} maxLength={80} className={inp} style={inpSt} />
+          <input value={f.cuerpo} onChange={(e) => setF({ ...f, cuerpo: e.target.value })} placeholder={t("av.bodyPh")} maxLength={200} className={inp} style={inpSt} />
+          <div>
+            <div className="text-[10px] font-display uppercase tracking-widest mb-1" style={{ color: C.dim }}>{t("av.to")}</div>
+            <div className="flex flex-wrap gap-1.5">
+              {AV_ROLES.map(([label, k]) => {
+                const on = f.roles.includes(label);
+                return <button key={k} type="button" aria-pressed={on} onClick={() => setF({ ...f, roles: on ? f.roles.filter((x) => x !== label) : [...f.roles, label] })}
+                  className="text-xs px-2.5 py-1.5 rounded-lg border" style={chip(on)}>{rLabel(lang, k)}</button>;
+              })}
+            </div>
+          </div>
+          <div>
+            <div className="text-[10px] font-display uppercase tracking-widest mb-1" style={{ color: C.dim }}>{t("av.when")}</div>
+            <div className="flex flex-wrap gap-1.5 mb-2">
+              {[["antes_partido", t("av.beforeMatch")], ["semanal", t("av.weekly")]].map(([k, l]) => (
+                <button key={k} type="button" aria-pressed={f.cuando === k} onClick={() => setF({ ...f, cuando: k })} className="text-xs px-2.5 py-1.5 rounded-lg border" style={chip(f.cuando === k)}>{l}</button>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-xs" style={{ color: C.chalk }}>
+              {f.cuando === "antes_partido" ? (
+                <><select value={f.dias_antes} onChange={(e) => setF({ ...f, dias_antes: Number(e.target.value) })} className="rounded-lg px-2 py-1.5 border text-sm" style={inpSt}>
+                  {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => <option key={n} value={n}>{n}</option>)}
+                </select><span>{t("av.daysBefore")}</span></>
+              ) : (
+                <select value={f.dia_semana} onChange={(e) => setF({ ...f, dia_semana: Number(e.target.value) })} className="rounded-lg px-2 py-1.5 border text-sm" style={inpSt}>
+                  {[1, 2, 3, 4, 5, 6, 0].map((d) => <option key={d} value={d}>{diaSemana(lang, d)}</option>)}
+                </select>
+              )}
+              <span>{t("av.at")}</span>
+              <input type="time" value={f.hora} onChange={(e) => setF({ ...f, hora: e.target.value })} className="rounded-lg px-2 py-1.5 border text-sm" style={inpSt} />
+            </div>
+          </div>
+          {dirige && session?.team?.rec && (
+            <div>
+              <div className="text-[10px] font-display uppercase tracking-widest mb-1" style={{ color: C.dim }}>{t("av.scope")}</div>
+              <div className="flex flex-wrap gap-1.5">
+                {[["", t("av.allClub")], [session.team.rec, session.team.name]].map(([k, l]) => (
+                  <button key={k || "club"} type="button" aria-pressed={f.equipo === k} onClick={() => setF({ ...f, equipo: k })} className="text-xs px-2.5 py-1.5 rounded-lg border" style={chip(f.equipo === k)}>{l}</button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div>
+            <div className="text-[10px] font-display uppercase tracking-widest mb-1" style={{ color: C.dim }}>{t("av.opens")}</div>
+            <select value={f.pestana} onChange={(e) => setF({ ...f, pestana: e.target.value })} className="rounded-lg px-2 py-1.5 border text-sm" style={inpSt}>
+              {AV_PESTANAS.map((k) => <option key={k} value={k}>{t(`nav.${k}`)}</option>)}
+            </select>
+          </div>
+          <div className="flex gap-2">
+            <button disabled={busy} onClick={guardar} className="flex-1 text-xs px-3 py-2 rounded-lg font-display uppercase tracking-wide font-semibold disabled:opacity-50" style={{ background: AC, color: C.sobre }}>{busy ? "…" : t("av.save")}</button>
+            <button onClick={() => { setAbierto(false); setMsg(""); }} className="text-xs px-3 py-2 rounded-lg border" style={{ borderColor: C.line, color: C.dim }}>{t("av.cancel")}</button>
+          </div>
+        </div>
+      )}
+      {msg && <div className="text-[11px] mt-2" style={{ color: C.red }} role="alert">{msg}</div>}
     </div>
   );
 }
@@ -16113,6 +16291,12 @@ export default function App() {
               </div>
             )}
           </div>
+        )}
+
+        {/* ---- Qué avisos llegan y los propios (ver PanelAvisos) ---- */}
+        {session && !["familia", "jugador", "master"].includes(session.role) && (
+          <PanelAvisos t={t} lang={lang} AC={AC} session={session} esDemo={esDemo} dirige={dirigeElClub(session.role)}
+            misRoles={["entrenador", "segundo", "delegado", "director", "club"].filter((r) => tieneRolFront(session, r))} />
         )}
 
         {/* ---- Ver la app como quien no paga ----

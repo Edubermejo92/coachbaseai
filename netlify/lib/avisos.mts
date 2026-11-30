@@ -15,6 +15,10 @@
       aunque el sistema haya cerrado la app.
    3. Avisos al momento: una propuesta nueva del segundo entrenador avisa a
       quien tiene que aprobarla.
+   4. Avisos propios (tabla avisos_propios): los que añade el club, la
+      dirección o el entrenador -"Hacer convocatoria" dos días antes de cada
+      partido, "Preparar el entreno" cada lunes- y a qué perfiles llegan.
+      Se revisan en la misma pasada que las reglas (revisarPropios).
 
    Convocatoria, partido y parte de material van al cuerpo técnico del equipo
    (entrenador, segundo y delegado, también como rol adicional); nunca a
@@ -181,7 +185,7 @@ const partidoTxt = (p: any) => `${p.local || "?"} – ${p.visitante || "?"}`;
 /* ---------- 1. reglas ---------- */
 export async function revisarReglas(ahora = new Date()) {
   const m = enMadrid(ahora);
-  const hechos = { convocatoria: 0, partido: 0, parte: 0, resumenClub: 0 };
+  const hechos: Record<string, number> = { convocatoria: 0, partido: 0, parte: 0, resumenClub: 0, propios: 0 };
   const P = "id,fecha,hora,local,visitante,lugar,equipo";
 
   /* Convocatoria pendiente: jueves desde las 18:00 y viernes desde las 12:00. */
@@ -257,9 +261,72 @@ export async function revisarReglas(ahora = new Date()) {
     }
   }
 
+  hechos.propios = await revisarPropios(ahora, m);
+
   /* Las marcas de más de 40 días ya no evitan ninguna repetición. */
   await rest(`push_enviados?enviado_en=lt.${enc(new Date(ahora.getTime() - 40 * 86400000).toISOString())}`, { method: "DELETE" }).catch(() => {});
   return hechos;
+}
+
+/* ---------- 4. avisos propios ----------
+   Cada uno suena a su hora y durante las tres horas siguientes (la función
+   pasa cada 5 minutos y puede saltarse alguna pasada); la clave evita que
+   llegue dos veces. Los perfiles de categoría (entrenador, segundo,
+   delegado) se buscan en la categoría -o en todo el club si el aviso es del
+   club-; la dirección y la cuenta del club, siempre en el club. */
+export const ROLES_EQUIPO = STAFF;
+export const ROLES_CLUB = ["Director deportivo", "Club"];
+export const ROLES_AVISO = [...STAFF, ...ROLES_CLUB];
+export const PESTANAS_AVISO = ["inicio", "convocatoria", "alineacion", "entrenamiento", "calendario", "partido", "parte", "jugadores"];
+async function destinatarios(a: any, equipo: string | null): Promise<string[]> {
+  const roles: string[] = Array.isArray(a.roles) ? a.roles : [];
+  const deEq = roles.filter((r) => ROLES_EQUIPO.includes(r)), deClub = roles.filter((r) => ROLES_CLUB.includes(r));
+  const out = new Set<string>();
+  if (deEq.length) for (const u of await (equipo ? personasDe("equipo", equipo, deEq) : personasDe("club", a.club, deEq))) out.add(u);
+  if (deClub.length) for (const u of await personasDe("club", a.club, deClub)) out.add(u);
+  return [...out];
+}
+export async function revisarPropios(ahora: Date, m = enMadrid(ahora)): Promise<number> {
+  let n = 0;
+  const propios = await rest(`avisos_propios?select=*&activo=eq.true`).catch(() => []);
+  if (!Array.isArray(propios) || !propios.length) return 0;
+  let equipos: any[] | null = null;
+  const partidosDe = new Map<string, any[]>();
+  for (const a of propios) {
+    const h = horaDe(a.hora) || "18:00";
+    const desde = Number(h.slice(0, 2)) * 60 + Number(h.slice(3));
+    if (m.min < desde || m.min >= desde + 180) continue;
+    const url = `/?tab=${PESTANAS_AVISO.includes(a.pestana) ? a.pestana : "inicio"}`;
+    if (a.cuando === "semanal") {
+      if (Number(a.dia_semana) !== m.dow) continue;
+      n += await avisarUsuarios(await destinatarios(a, a.equipo || null), {
+        titulo: String(a.titulo || "Aviso"), cuerpo: String(a.cuerpo || ""),
+        tag: `propio-${a.id}`, url, clave: `propio|${a.id}|${m.fecha}`,
+      });
+      continue;
+    }
+    /* Antes de cada partido: los partidos de dentro de `dias_antes` días de
+       las categorías del aviso. */
+    const fecha = sumarDias(m.fecha, Math.max(0, Math.min(14, Number(a.dias_antes) || 0)));
+    if (!partidosDe.has(fecha)) partidosDe.set(fecha, await rest(`partidos?select=id,fecha,hora,local,visitante,lugar,equipo&fecha=eq.${fecha}`).catch(() => []));
+    let alcance: string[];
+    if (a.equipo) alcance = [a.equipo];
+    else {
+      if (!equipos) equipos = await rest(`equipos?select=id,club`).catch(() => []);
+      alcance = (equipos || []).filter((e: any) => (e.club || []).includes(a.club)).map((e: any) => e.id);
+    }
+    for (const p of partidosDe.get(fecha) || []) for (const eq of p.equipo || []) {
+      if (!alcance.includes(eq)) continue;
+      const hp = horaDe(p.hora);
+      const queDia = fecha === m.fecha ? "Hoy" : `El ${diaDe(fecha)}`;
+      const partido = `${queDia}${hp ? ` a las ${hp}` : ""}: ${partidoTxt(p)}.`;
+      n += await avisarUsuarios(await destinatarios(a, eq), {
+        titulo: String(a.titulo || "Aviso"), cuerpo: [String(a.cuerpo || "").trim(), partido].filter(Boolean).join(" "),
+        tag: `propio-${a.id}-${p.id}`, url, clave: `propio|${a.id}|${p.id}|${eq}`,
+      });
+    }
+  }
+  return n;
 }
 
 /* ---------- 2. avisos a hora fija (reloj del Modo partido) ---------- */

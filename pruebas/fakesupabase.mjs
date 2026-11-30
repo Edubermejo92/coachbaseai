@@ -22,7 +22,7 @@ fs.rmSync(tmp);
 
 export const SB = "https://sb.test";
 /* Tablas que no vienen de Airtable (supabase/migrations/…_avisos.sql). */
-const EXTRA = ["push_suscripciones", "push_programados", "push_enviados", "retransmisiones", "vivo_avisos"];
+const EXTRA = ["push_suscripciones", "push_programados", "push_enviados", "retransmisiones", "vivo_avisos", "avisos_propios"];
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json" } });
 const ident = (s) => {
   if (!/^[a-z_][a-z0-9_]*$/.test(s)) throw new Error(`identificador raro: ${s}`);
@@ -57,7 +57,7 @@ export async function crearFakeSupabase(datos) {
   };
   const jsonDe = async (sql, params) => {
     /* Las tablas de avisos no tienen _orden: se respeta el orden de la consulta. */
-    const orden = /public\."(push_\w+|retransmisiones|vivo_avisos)"/.test(sql) ? "" : " order by x._orden";
+    const orden = /public\."(push_\w+|retransmisiones|vivo_avisos|avisos_propios)"/.test(sql) ? "" : " order by x._orden";
     const [r] = await filas(`with x as (${sql}) select coalesce(json_agg(x${orden}), '[]'::json)::text as j from x`, params);
     return JSON.parse(r.j);
   };
