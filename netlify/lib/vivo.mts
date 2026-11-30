@@ -67,8 +67,16 @@ export function limpiarDatos(d: any) {
     score: { us: num(d?.score?.us, 0, 99), them: num(d?.score?.them, 0, 99) },
     pen: d?.pen ? { us: num(d.pen.us, 0, 30), them: num(d.pen.them, 0, 30) } : null,
     goles,
+    /* Las tarjetas de los nuestros (y del banquillo): minuto, a quién y cuál. */
+    tarjetas: (Array.isArray(d?.tarjetas) ? d.tarjetas : []).slice(0, 40).map((c: any, i: number) => ({
+      id: txt(c?.id, 40) || `t${i}`,
+      min: txt(c?.min, 8),
+      nombre: txt(c?.nombre, 60),
+      card: ["amarilla", "roja", "azul"].includes(c?.card) ? c.card : "amarilla",
+    })),
     /* Los cambios: minuto, quién entra y quién sale (con el formato de
-       nombre que eligió el entrenador). Sin avisos push: serían demasiados. */
+       nombre que eligió el entrenador). Desde v3.9.2 también avisan: lo pidió
+       Edu ("gol, gol en contra, tarjeta o cambio"). */
     cambios: (Array.isArray(d?.cambios) ? d.cambios : []).slice(0, 30).map((c: any, i: number) => ({
       id: txt(c?.id, 40) || `c${i}`,
       min: txt(c?.min, 8),
@@ -85,8 +93,8 @@ const marcadorDe = (d: any) => {
   return `${a} ${ga}-${gb} ${b}`;
 };
 
-/* Qué ha pasado entre lo que había y lo nuevo que merece aviso: goles nuevos,
-   el descanso y el final. */
+/* Qué ha pasado entre lo que había y lo nuevo que merece aviso: goles nuevos
+   (a favor y en contra), tarjetas, cambios, el descanso y el final. */
 export function avisosNuevos(codigo: string, viejo: any, nuevo: any) {
   const out: { titulo: string; cuerpo: string; tag: string; url: string; clave: string }[] = [];
   const base = { tag: `vivo-${codigo}`, url: `/vivo/?c=${codigo}` };
@@ -98,9 +106,29 @@ export function avisosNuevos(codigo: string, viejo: any, nuevo: any) {
     const nuestro = g.lado === "us";
     out.push({
       ...base,
-      titulo: nuestro ? `⚽ ¡GOL de ${nuevo.nos.nombre}!` : `Gol de ${nuevo.rival.nombre}`,
+      titulo: nuestro ? `⚽ ¡GOL de ${nuevo.nos.nombre}!` : `Gol en contra · ${nuevo.rival.nombre}`,
       cuerpo: `${marcadorDe(nuevo)}${nuestro && g.nombre ? ` · ${g.nombre}` : ""}${g.min ? `, ${g.min}′` : ""}`,
       clave: `vivo|${codigo}|${p}|gol|${g.id}`,
+    });
+  }
+  const vistasT = new Set(mismoPartido ? (viejo?.tarjetas || []).map((x: any) => x.id) : []);
+  for (const c of nuevo.tarjetas || []) {
+    if (vistasT.has(c.id)) continue;
+    out.push({
+      ...base,
+      titulo: `${c.card === "roja" ? "🟥 Tarjeta roja" : c.card === "azul" ? "🟦 Tarjeta azul" : "🟨 Tarjeta amarilla"}${c.nombre ? ` · ${c.nombre}` : ""}`,
+      cuerpo: `${marcadorDe(nuevo)}${c.min ? `, ${c.min}′` : ""}`,
+      clave: `vivo|${codigo}|${p}|tarjeta|${c.id}`,
+    });
+  }
+  const vistosC = new Set(mismoPartido ? (viejo?.cambios || []).map((x: any) => x.id) : []);
+  for (const c of nuevo.cambios || []) {
+    if (vistosC.has(c.id)) continue;
+    out.push({
+      ...base,
+      titulo: `🔄 Cambio${c.min ? ` (${c.min}′)` : ""}`,
+      cuerpo: [c.entra && `Entra ${c.entra}`, c.sale && `sale ${c.sale}`].filter(Boolean).join(", ") || marcadorDe(nuevo),
+      clave: `vivo|${codigo}|${p}|cambio|${c.id}`,
     });
   }
   if (nuevo.estado !== (mismoPartido ? viejo?.estado : "")) {

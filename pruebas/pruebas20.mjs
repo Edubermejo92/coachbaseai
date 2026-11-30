@@ -73,15 +73,21 @@ dice("mandar lo mismo otra vez no repite el aviso", enviados.length === 0);
 r = await call(`?res=vivo&c=${codigo}`);
 dice("el público ve el gol con su asistente", r.body.datos.goles[0]?.nombre === "Hugo M." && r.body.datos.goles[0]?.asist === "Pablo R.");
 
-/* Los cambios: se ven en el directo con quién entra y quién sale, pero no
-   mandan aviso (serían demasiados). */
+/* Los cambios: se ven en el directo con quién entra y quién sale, y desde
+   v3.9.2 avisan (gol, gol en contra, tarjeta y cambio, lo pidió Edu). */
 enviados = [];
 await call("?res=retransmision-datos", { method: "POST", token: tEnt, body: { codigo, datos: { ...gol1, cambios: [{ id: "c1", min: "40", entra: "Leo B.", sale: "Bruno S.", telefono: "600000000" }] } } });
 r = await call(`?res=vivo&c=${codigo}`);
 const c0 = r.body.datos.cambios?.[0] || {};
 dice("el público ve el cambio: quién entra y quién sale", c0.entra === "Leo B." && c0.sale === "Bruno S." && c0.min === "40", JSON.stringify(r.body.datos.cambios));
 dice("y nada más del cambio", !("telefono" in c0));
-dice("un cambio no manda aviso push", enviados.length === 0, JSON.stringify(enviados.map((e) => e.titulo)));
+dice("un cambio avisa: quién entra y quién sale", enviados.length === 1 && enviados[0].titulo === "🔄 Cambio (40′)" && enviados[0].cuerpo === "Entra Leo B., sale Bruno S.", JSON.stringify(enviados.map((e) => [e.titulo, e.cuerpo])));
+enviados = [];
+await call("?res=retransmision-datos", { method: "POST", token: tEnt, body: { codigo, datos: { ...gol1, cambios: [{ id: "c1", min: "40", entra: "Leo B.", sale: "Bruno S." }],
+  tarjetas: [{ id: "t1", min: "42", nombre: "Hugo M.", card: "amarilla" }, { id: "t2", min: "44", nombre: "Pablo R.", card: "inventada" }] } } });
+dice("las tarjetas avisan, y el cambio no se repite", enviados.length === 2 && enviados.every((e) => e.titulo.startsWith("🟨 Tarjeta amarilla")) && enviados[0].titulo.endsWith("Hugo M."), JSON.stringify(enviados.map((e) => e.titulo)));
+r = await call(`?res=vivo&c=${codigo}`);
+dice("el público ve las tarjetas, solo con colores que existen", r.body.datos.tarjetas?.length === 2 && r.body.datos.tarjetas[1].card === "amarilla", JSON.stringify(r.body.datos.tarjetas));
 
 /* ---- dentro de la app: el directo del equipo, sin enlace ---- */
 r = await call("?res=retransmision&team=recSEN", { token: tEnt });
@@ -96,7 +102,7 @@ dice("sin sesión no", r.status === 401);
 const descanso = { ...gol1, estado: "descanso", score: { us: 1, them: 1 }, goles: [...gol1.goles, { id: "g2", lado: "them", min: "30", nombre: "Alguien" }] };
 enviados = [];
 await call("?res=retransmision-datos", { method: "POST", token: tEnt, body: { codigo, datos: descanso } });
-dice("gol del rival y descanso, dos avisos", enviados.length === 2 && enviados.some((e) => e.titulo === "Gol de Rival FC") && enviados.some((e) => e.titulo === "⏸ Descanso"), JSON.stringify(enviados.map((e) => e.titulo)));
+dice("gol del rival y descanso, dos avisos", enviados.length === 2 && enviados.some((e) => e.titulo === "Gol en contra · Rival FC") && enviados.some((e) => e.titulo === "⏸ Descanso"), JSON.stringify(enviados.map((e) => e.titulo)));
 r = await call(`?res=vivo&c=${codigo}`);
 dice("del rival no sale el nombre de nadie", r.body.datos.goles[1]?.nombre === "");
 enviados = [];

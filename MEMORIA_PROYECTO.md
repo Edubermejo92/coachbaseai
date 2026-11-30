@@ -135,6 +135,23 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## Partido con la app cerrada, avisos de la retransmisión y nombres largos (v3.9.2)
+- «El nombre del rival tiene que entrar y verse» (captura del Modo partido: «CDE CHAMARTI…»): los
+  nombres del marcador van en hasta dos renglones (`line-clamp-2`) y con letra más pequeña a partir
+  de 26 caracteres, en vez de cortarse con «…». La página pública /vivo/ ya los partía bien.
+- «Si yo cierro la app, la app debe de verse en segundo plano en el móvil y poder entrar desde la
+  notificación»: al salir de la app con el partido en marcha (reloj corriendo o empezado, sin
+  final) se deja una notificación fija `cb-en-juego` (requireInteraction, silenciosa) con el
+  marcador, si está en juego/parado/descanso y el minuto; al tocarla abre /?tab=partido (sw.js) y
+  al volver a la app se quita. Necesita los avisos activados en ese móvil. Probado simulando
+  `visibilitychange`.
+- «…si eres una persona que ve la retransmisión puedes recibir una notificación de gol o gol en
+  contra o de tarjeta o de cambio»: la retransmisión manda ahora también **tarjetas** (nuevo campo
+  `tarjetas` en los datos: minuto, nombre, amarilla/roja/azul; la 2ª amarilla va como roja) y
+  **cambios** («🔄 Cambio (40′) · Entra Leo B., sale Bruno S.»); el gol del rival se titula «Gol
+  en contra · Rival». La página /vivo/ lista las tarjetas y el botón dice «Avisarme de goles,
+  tarjetas y cambios». Pruebas en pruebas20.
+
 ## Interruptores de avisos y el menú de idioma (v3.9.1)
 - «Haz un selector deslizable con los avisos de forma moderna» (Edu, 30 nov 2026): cada aviso de
   Mi cuenta → Qué avisos llegan lleva un interruptor deslizable (`Interruptor`, role="switch").
@@ -1214,7 +1231,7 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
 
 ## Pruebas
 - `npm test` = `pruebas/todas.mjs`: todas las pruebas en modo Airtable (fakeair) y en modo Supabase
-  (PGlite = Postgres real + `pruebas/fakesupabase.mjs`). 2026-11-30: 704 ✓ / 839 ✓, 0 fallos.
+  (PGlite = Postgres real + `pruebas/fakesupabase.mjs`). 2026-11-30: 704 ✓ / 841 ✓, 0 fallos.
 - Desde la sesión de Claude NO hay red hacia airtable.com ni supabase.co (proxy 403): la prueba
   real contra Supabase la hace la propia app en Netlify.
 

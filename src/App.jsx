@@ -241,7 +241,7 @@ const DICT = {
     "mt.addedHintOff": "Marca el descuento cuando lo señale el árbitro. Se reinicia al empezar cada parte.",
     "mt.lineupInitial": "Alineación inicial",
     "mt.noti": "Avisos del reloj",
-    "mt.notiOn": "Avisos activados",
+    "mt.bgTitle": "⚽ Partido en juego", "mt.bgBody": "{m} · {e} · min {min}. Toca para volver al partido.", "mt.bgRunning": "en juego", "mt.bgPaused": "reloj parado", "vv.descansoLbl": "descanso", "mt.notiOn": "Avisos activados",
     "mt.notiOff": "Activar avisos",
     "mt.notiHint": "Suenan aunque tengas el móvil bloqueado, estés en otra app o se haya cerrado: final de cada parte y comienzo del descuento. Con la app cerrada pueden llegar con un minuto de retraso.",
     "mt.pushNoSupport": "Con la app cerrada no llegarán: este navegador no lo permite (en iPhone, añade la app a la pantalla de inicio y actívalos desde ahí).",
@@ -915,7 +915,7 @@ const DICT = {
     "mt.addedHintOff": "Mark the added time when the referee signals it. It resets at the start of each half.",
     "mt.lineupInitial": "Starting line-up",
     "mt.noti": "Clock alerts",
-    "mt.notiOn": "Alerts on",
+    "mt.bgTitle": "⚽ Match in progress", "mt.bgBody": "{m} · {e} · min {min}. Tap to go back to the match.", "mt.bgRunning": "playing", "mt.bgPaused": "clock stopped", "vv.descansoLbl": "half-time", "mt.notiOn": "Alerts on",
     "mt.notiOff": "Turn alerts on",
     "mt.notiHint": "They go off even with the phone locked, another app open or the app closed: end of each half and start of added time. With the app closed they may arrive up to a minute late.",
     "mt.pushNoSupport": "They won't arrive with the app closed: this browser doesn't allow it (on iPhone, add the app to your home screen and turn them on from there).",
@@ -1601,7 +1601,7 @@ const DICT = {
     "mt.addedHintOff": "Notez le temps additionnel quand l'arbitre le signale. Il se réinitialise au début de chaque mi-temps.",
     "mt.lineupInitial": "Composition de départ",
     "mt.noti": "Alertes du chrono",
-    "mt.notiOn": "Alertes activées",
+    "mt.bgTitle": "⚽ Match en cours", "mt.bgBody": "{m} · {e} · min {min}. Touchez pour revenir au match.", "mt.bgRunning": "en jeu", "mt.bgPaused": "chrono arrêté", "vv.descansoLbl": "mi-temps", "mt.notiOn": "Alertes activées",
     "mt.notiOff": "Activer les alertes",
     "mt.notiHint": "Elles sonnent même téléphone verrouillé, sur une autre appli ou application fermée : fin de chaque période et début du temps additionnel. Application fermée, elles peuvent arriver avec une minute de retard.",
     "mt.pushNoSupport": "Application fermée, elles n'arriveront pas : ce navigateur ne le permet pas (sur iPhone, ajoutez l'appli à l'écran d'accueil et activez-les depuis là).",
@@ -2367,7 +2367,7 @@ const DICT = {
     "mt.addedHintOff": "Trage die Nachspielzeit ein, sobald der Schiedsrichter sie anzeigt. Sie wird zu Beginn jeder Halbzeit zurückgesetzt.",
     "mt.lineupInitial": "Startaufstellung",
     "mt.noti": "Uhr-Hinweise",
-    "mt.notiOn": "Hinweise an",
+    "mt.bgTitle": "⚽ Spiel läuft", "mt.bgBody": "{m} · {e} · Min. {min}. Tippen, um zum Spiel zurückzukehren.", "mt.bgRunning": "läuft", "mt.bgPaused": "Uhr angehalten", "vv.descansoLbl": "Halbzeit", "mt.notiOn": "Hinweise an",
     "mt.notiOff": "Hinweise einschalten",
     "mt.notiHint": "Sie kommen auch bei gesperrtem Handy, in einer anderen App oder bei geschlossener App: Ende jeder Halbzeit und Beginn der Nachspielzeit. Bei geschlossener App können sie bis zu einer Minute später ankommen.",
     "mt.pushNoSupport": "Bei geschlossener App kommen sie nicht an: Dieser Browser erlaubt es nicht (auf dem iPhone die App zum Home-Bildschirm hinzufügen und dort aktivieren).",
@@ -3132,7 +3132,7 @@ const DICT = {
     "mt.addedHintOff": "Marca o desconto quando o árbitro o assinalar. Reinicia no início de cada parte.",
     "mt.lineupInitial": "Onze inicial",
     "mt.noti": "Avisos do relógio",
-    "mt.notiOn": "Avisos ativados",
+    "mt.bgTitle": "⚽ Jogo a decorrer", "mt.bgBody": "{m} · {e} · min {min}. Toca para voltar ao jogo.", "mt.bgRunning": "a jogar", "mt.bgPaused": "relógio parado", "vv.descansoLbl": "intervalo", "mt.notiOn": "Avisos ativados",
     "mt.notiOff": "Ativar avisos",
     "mt.notiHint": "Tocam mesmo com o telemóvel bloqueado, noutra app ou com a app fechada: fim de cada parte e início dos descontos. Com a app fechada podem chegar com um minuto de atraso.",
     "mt.pushNoSupport": "Com a app fechada não vão chegar: este navegador não permite (no iPhone, adicione a app ao ecrã principal e ative-os a partir daí).",
@@ -3915,7 +3915,7 @@ function PickerEquipo({ etiqueta, valor, opciones, ocupado, alElegir, invertido,
         className={`font-display font-semibold flex items-center gap-2 min-w-0 max-w-full min-h-9 ${claseTexto} ${invertido ? "flex-row-reverse" : ""}`}
         style={{ color: C.chalk }}>
         {escudo}
-        <span className="truncate">{valor}</span>
+        <span className={`min-w-0 line-clamp-2 break-words leading-tight ${invertido ? "text-right" : "text-left"}`}>{valor}</span>
         <span className="text-[10px] shrink-0" style={{ color: C.dim }}>{open ? "▲" : "▼"}</span>
       </button>
       <div className="text-[10px] font-display uppercase tracking-widest" style={{ color: C.dim }}>{etiqueta}</div>
@@ -15133,6 +15133,12 @@ export default function App() {
       entra: nombreVivo(e.player, e.dorsal),
       sale: e.sale ? nombreVivo(e.sale, e.saleDorsal) : "",
     }));
+    const tarjetas = [...events].reverse().filter((e) => e.type === "tarjeta").map((e, i) => ({
+      id: e.id || `t${e.half}-${e.disp}-${i}`,
+      min: String(e.disp || e.min || ""),
+      nombre: e.staff ? String(e.player || "") : nombreVivo(e.player, e.dorsal),
+      card: e.card === "roja" || e.card === "doble" ? "roja" : e.card === "azul" ? "azul" : "amarilla",
+    }));
     const empezado = running || secs > 0 || events.length > 0;
     const estado = vivo?.final ? "final" : enDescanso ? "descanso" : periodo === "pen" ? "pen" : empezado ? periodo : "previa";
     return {
@@ -15149,8 +15155,43 @@ export default function App() {
       pen: periodo === "pen" || penUs > 0 || penThem > 0 ? { us: penUs, them: penThem } : null,
       goles,
       cambios,
+      tarjetas,
     };
   };
+  /* ---- El partido sigue con la app cerrada ----
+     "Si yo cierro la app, la app debe de verse en segundo plano en el móvil
+     y poder entrar desde la notificación" (Edu, 30 nov 2026). Al salir de la
+     app con el partido en marcha se deja una notificación fija -marcador,
+     parte y minuto- que al tocarla vuelve al Modo partido; al volver se
+     quita. El reloj sigue contando aunque la app esté cerrada (va anclado a
+     la hora), y el final de la parte ya suena por avisos-reloj. */
+  const enJuegoRef = useRef(null);
+  enJuegoRef.current = (running || secs > 0) && !vivo?.final ? {
+    titulo: t("mt.bgTitle"),
+    cuerpo: t("mt.bgBody")
+      .replace("{m}", `${nombreDeLado(ladoIzq)} ${ladoIzq === "us" ? score.us : score.them}-${ladoDer === "us" ? score.us : score.them} ${nombreDeLado(ladoDer)}`)
+      .replace("{min}", String(Math.max(1, minute)))
+      .replace("{e}", enDescanso ? t("vv.descansoLbl") : running ? t("mt.bgRunning") : t("mt.bgPaused")),
+  } : null;
+  useEffect(() => {
+    if (typeof document === "undefined" || !("serviceWorker" in navigator)) return undefined;
+    const TAG = "cb-en-juego";
+    const cambio = async () => {
+      try {
+        const reg = await navigator.serviceWorker.ready;
+        if (document.hidden) {
+          const d = enJuegoRef.current;
+          if (!d || !notisOk || typeof Notification === "undefined" || Notification.permission !== "granted") return;
+          await reg.showNotification(d.titulo, { body: d.cuerpo, tag: TAG, renotify: false, silent: true, requireInteraction: true,
+            icon: "/icon-192.png", badge: "/icon-192.png", data: { url: "/?tab=partido" } });
+        } else {
+          (await reg.getNotifications({ tag: TAG })).forEach((n) => n.close());
+        }
+      } catch { /* sin notificaciones en este navegador */ }
+    };
+    document.addEventListener("visibilitychange", cambio);
+    return () => document.removeEventListener("visibilitychange", cambio);
+  }, [notisOk]);
   const vivoFirma = vivo?.codigo && vivo.codigo !== "demo" ? JSON.stringify(datosVivo()) : "";
   useEffect(() => {
     if (!vivoFirma || !vivo?.codigo) return;
@@ -25202,7 +25243,9 @@ export default function App() {
                club entero en media pantalla de móvil en vez de quedarse en
                "S.A.D. FUN…", que no dice qué equipo es. */
             const nom = nombreDeLado(lado);
-            const clase = `${nom.length > 16 ? "text-sm sm:text-2xl" : "text-lg sm:text-3xl"}`;
+            /* Y en dos renglones, no cortado con "…": "CDE CHAMARTI…" no
+               dice contra quién se juega (Edu, 30 nov 2026). */
+            const clase = `${nom.length > 26 ? "text-[13px] sm:text-xl" : nom.length > 16 ? "text-sm sm:text-2xl" : "text-lg sm:text-3xl"}`;
             const etiqueta = i ? t("mt.awayTag") : t("mt.localTag");
             const escudo = lado === "us" ? <Crest src={teamCrest} name={session.team.name} size={32} /> : null;
             /* Sin permiso para tocar el acta -familias, jugadores, la demo- el
@@ -25210,7 +25253,7 @@ export default function App() {
             if (!can("events")) return (
               <div key={lado} className={`flex-1 min-w-0 flex flex-col gap-0.5 ${i ? "items-end" : "items-start"}`}>
                 <div className={`font-display font-semibold flex items-center gap-2 min-w-0 max-w-full min-h-9 ${clase} ${i ? "flex-row-reverse" : ""}`} style={{ color: C.chalk }}>
-                  {escudo}<span className="truncate">{nom}</span>
+                  {escudo}<span className={`min-w-0 line-clamp-2 break-words leading-tight ${i ? "text-right" : "text-left"}`}>{nom}</span>
                 </div>
                 <div className="text-[10px] font-display uppercase tracking-widest" style={{ color: C.dim }}>{etiqueta}</div>
               </div>
