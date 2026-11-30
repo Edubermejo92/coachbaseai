@@ -34,6 +34,26 @@ body {
   outline-offset: 2px;
 }
 
+/* Efecto de pulsar en TODOS los botones: se hunden un poco y se oscurecen
+   mientras el dedo está encima. Sin esto, en el móvil tocar un botón no
+   cambiaba nada en pantalla y no se sabía si se había pulsado (Edu, 30 nov
+   2026). Solo transform y filter: no mueven nada de sitio ni cambian colores
+   que ya signifiquen algo. */
+button, [role="button"], a.rounded-lg, label.rounded-lg {
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .08s ease-out, filter .08s ease-out;
+}
+button:not(:disabled):active, [role="button"]:active, a.rounded-lg:active, label.rounded-lg:active {
+  transform: scale(.96);
+  filter: brightness(.88);
+}
+/* Los interruptores y los botones muy anchos se hunden menos: al 96 % una
+   fila entera da un salto visible. */
+button.w-full:not(:disabled):active { transform: scale(.985); }
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):active, [role="button"]:active { transform: none; }
+}
+
 /* ================= CAMBIOS EN MODO PARTIDO =================
    El que sale se va hacia la banda; después, el que entra llega desde ella a
    su puesto. Las fichas del campo se centran con translate(-50%,-50%), así

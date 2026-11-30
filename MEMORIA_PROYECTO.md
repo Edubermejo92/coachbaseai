@@ -135,6 +135,15 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## Efecto de pulsar en los botones (v3.9.7)
+- «Estos botones les falta efecto css de pulsar botón porque no aparece nada y no sabe si se ha
+  pulsado» (Edu, 30 nov 2026, captura de la biblioteca de Entrenamiento).
+- index.css: todos los `button`, `[role=button]` y enlaces/etiquetas con forma de botón se hunden
+  al 96 % y se oscurecen (`brightness(.88)`) mientras se pulsan, con transición de 80 ms; los de
+  ancho completo solo al 98,5 %. Sin el resaltado gris de Android. Respeta «reducir movimiento».
+- Los «+ Añadir» de la biblioteca de Entrenamiento dicen «✓ Añadido» en verde 1,5 s
+  (`recienAnadido`).
+
 ## La pantalla en la que estás, al lado del equipo (v3.9.6)
 - «Quiero que en la app justo al lado del equipo ponga la Categoría donde estás porque no se ve»
   (Edu, 30 nov 2026, captura de Inicio). Edu llama «categorías» a las pantallas de la app (ver
