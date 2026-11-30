@@ -3915,7 +3915,7 @@ function PickerEquipo({ etiqueta, valor, opciones, ocupado, alElegir, invertido,
         className={`font-display font-semibold flex items-center gap-2 min-w-0 max-w-full min-h-9 ${claseTexto} ${invertido ? "flex-row-reverse" : ""}`}
         style={{ color: C.chalk }}>
         {escudo}
-        <span className={`min-w-0 line-clamp-2 break-words leading-tight ${invertido ? "text-right" : "text-left"}`}>{valor}</span>
+        <span className={`min-w-0 break-words leading-tight ${invertido ? "text-right" : "text-left"}`}>{valor}</span>
         <span className="text-[10px] shrink-0" style={{ color: C.dim }}>{open ? "▲" : "▼"}</span>
       </button>
       <div className="text-[10px] font-display uppercase tracking-widest" style={{ color: C.dim }}>{etiqueta}</div>
@@ -25261,7 +25261,10 @@ export default function App() {
             const nom = nombreDeLado(lado);
             /* Y en dos renglones, no cortado con "…": "CDE CHAMARTI…" no
                dice contra quién se juega (Edu, 30 nov 2026). */
-            const clase = `${nom.length > 26 ? "text-[13px] sm:text-xl" : nom.length > 16 ? "text-sm sm:text-2xl" : "text-lg sm:text-3xl"}`;
+            /* Entero siempre, en los renglones que haga falta: con dos
+               renglones de tope seguía cortándose "S.A.D. FUNDACIÓN…" (Edu,
+               30 nov 2026). Cuanto más largo, más pequeña la letra. */
+            const clase = `${nom.length > 34 ? "text-xs sm:text-lg" : nom.length > 22 ? "text-[13px] sm:text-xl" : nom.length > 14 ? "text-sm sm:text-2xl" : "text-lg sm:text-3xl"}`;
             const etiqueta = i ? t("mt.awayTag") : t("mt.localTag");
             const escudo = lado === "us" ? <Crest src={teamCrest} name={session.team.name} size={32} /> : null;
             /* Sin permiso para tocar el acta -familias, jugadores, la demo- el
@@ -25269,7 +25272,7 @@ export default function App() {
             if (!can("events")) return (
               <div key={lado} className={`flex-1 min-w-0 flex flex-col gap-0.5 ${i ? "items-end" : "items-start"}`}>
                 <div className={`font-display font-semibold flex items-center gap-2 min-w-0 max-w-full min-h-9 ${clase} ${i ? "flex-row-reverse" : ""}`} style={{ color: C.chalk }}>
-                  {escudo}<span className={`min-w-0 line-clamp-2 break-words leading-tight ${i ? "text-right" : "text-left"}`}>{nom}</span>
+                  {escudo}<span className={`min-w-0 break-words leading-tight ${i ? "text-right" : "text-left"}`}>{nom}</span>
                 </div>
                 <div className="text-[10px] font-display uppercase tracking-widest" style={{ color: C.dim }}>{etiqueta}</div>
               </div>

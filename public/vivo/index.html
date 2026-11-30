@@ -99,6 +99,13 @@
   .clip .n { font-size: 26px; font-weight: 800; margin-top: 8px; animation: sube .6s .9s both; overflow-wrap: anywhere; }
   .clip .m { font-size: 15px; font-weight: 600; margin-top: 8px; opacity: .85; animation: sube .6s 1.2s both; }
   .clip .cerrar { font-size: 12px; margin-top: 12px; opacity: .6; }
+  /* Arriba a la izquierda: el escudo del equipo y el minuto del gol, grande. */
+  .clip .cab { position: absolute; left: 14px; top: 14px; display: flex; align-items: center; gap: 10px; animation: baja .7s .2s both cubic-bezier(.2, 1.3, .4, 1); }
+  .clip .cab .esc { width: 58px; height: 58px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden;
+    box-shadow: 0 4px 14px rgba(0,0,0,.45); }
+  .clip .cab .esc img { width: 84%; height: 84%; object-fit: contain; }
+  .clip .cab .esc .letra { color: var(--oscuro); font-weight: 800; font-size: 22px; }
+  .clip .cab .minuto { font-size: 40px; font-weight: 800; line-height: 1; color: #fff; text-shadow: 0 3px 12px rgba(0,0,0,.6); font-variant-numeric: tabular-nums; }
   @keyframes kb { from { transform: scale(1.25); } to { transform: scale(1); } }
   @keyframes sube { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
   @keyframes baja { from { transform: translateY(-40px); opacity: 0; } to { transform: none; opacity: .9; } }
@@ -314,10 +321,12 @@
     if (nuestro && g.foto) {
       capa.innerHTML = `<div class="clip" role="img" aria-label="${esc(t("gooool"))} ${esc(g.nombre || "")}">
         <div class="foto" style="background-image:url('${esc(g.foto)}')"></div><div class="velo"></div>
+        <div class="cab"><div class="esc">${escudoHTML(nos)}</div>${g.min ? `<div class="minuto">${esc(g.min)}′</div>` : ""}</div>
         ${g.dorsal ? `<div class="num">${esc(g.dorsal)}</div>` : ""}
         <div class="txt"><div class="g">${esc(t("gooool"))}</div><div class="n">${esc(g.nombre || nos.nombre)}</div>
-        <div class="m">${esc(`${A.nombre} ${gA}-${gB} ${B.nombre}`)}${g.min ? ` · ${esc(g.min)}′` : ""}</div>
+        <div class="m">${esc(`${A.nombre} ${gA}-${gB} ${B.nombre}`)}</div>
         <div class="cerrar">${esc(t("tapClose"))}</div></div></div>`;
+      arreglarEscudos();
       capa.hidden = false;
       clearTimeout(mostrarGol.tm);
       mostrarGol.tm = setTimeout(() => { capa.hidden = true; }, 12000);

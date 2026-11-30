@@ -135,6 +135,14 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## Nombres enteros en Modo partido y clip con escudo y minuto (v3.9.4)
+- «No aparecen los nombres enteros de los rivales en modo partido»: el tope de dos renglones de
+  v3.9.2 seguía cortando los nombres de la federación. Ahora van enteros, en los renglones que
+  hagan falta, y la letra baja con la longitud (>14, >22 y >34 caracteres).
+- «Que en el clip salga la foto del jugador, el minuto y el escudo del equipo»: el clip de gol de
+  /vivo/ lleva arriba a la izquierda el escudo del equipo (en círculo blanco) y el minuto en
+  grande; la foto de fondo y el dorsal a la derecha siguen.
+
 ## Clip de gol con la foto del goleador en la retransmisión (v3.9.3)
 - «Si marco gol de un jugador, a las familias en la retransmisión se les carga el vídeo del
   jugador» (Edu, 30 nov 2026).
