@@ -135,6 +135,19 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## Interruptores de avisos y el menú de idioma (v3.9.1)
+- «Haz un selector deslizable con los avisos de forma moderna» (Edu, 30 nov 2026): cada aviso de
+  Mi cuenta → Qué avisos llegan lleva un interruptor deslizable (`Interruptor`, role="switch").
+  · Automáticos y propios que te llegan: lo apagas **en tu móvil** (tabla Supabase
+    `avisos_silenciados (usuario, tipo)`, migración 20261130130000 aplicada; `?res=avisos-silenciados`
+    GET/POST). `avisarUsuarios` quita a quien lo tenga apagado si el aviso lleva `tipo`
+    (conv, dia, parte, resumen, prop, propio-<id>).
+  · Propios que creaste tú: el interruptor lo apaga **para todos** (como antes el botón).
+  · Pruebas en pruebas31 (28).
+- «Soluciona esto» (captura): el desplegable de idioma de la cabecera quedaba debajo de la barra
+  de secciones fija y salía cortado. Ahora sale por portal a <body> (`position: fixed`, z 1000),
+  colocado desde el botón.
+
 ## Qué avisos llegan y avisos propios por perfil (v3.9.0)
 - «No veo los avisos ni una opción de añadir avisos por cada perfil, por ejemplo, Hacer
   convocatoria» (Edu, 30 nov 2026).
@@ -1201,7 +1214,7 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
 
 ## Pruebas
 - `npm test` = `pruebas/todas.mjs`: todas las pruebas en modo Airtable (fakeair) y en modo Supabase
-  (PGlite = Postgres real + `pruebas/fakesupabase.mjs`). 2026-11-30: 704 ✓ / 834 ✓, 0 fallos.
+  (PGlite = Postgres real + `pruebas/fakesupabase.mjs`). 2026-11-30: 704 ✓ / 839 ✓, 0 fallos.
 - Desde la sesión de Claude NO hay red hacia airtable.com ni supabase.co (proxy 403): la prueba
   real contra Supabase la hace la propia app en Netlify.
 

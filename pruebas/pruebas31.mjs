@@ -94,5 +94,21 @@ dice("la pasada de las reglas incluye los propios", h.propios === 1 && enviados.
 r = await call(`?res=avisos-propios&id=${idConv}`, { method: "DELETE", token: tClub });
 dice("la cuenta del club lo borra", r.body.ok === true && (await q(`select count(*)::int n from avisos_propios`))[0].n === 1);
 
+/* ---- apagar un aviso para uno mismo ---- */
+r = await call("?res=avisos-silenciados", { method: "POST", token: tEnt, body: { tipo: "conv", silenciado: true } });
+dice("el entrenador apaga para sí la convocatoria pendiente", r.body.ok === true);
+r = await call("?res=avisos-silenciados", { token: tEnt });
+dice("y queda apuntado solo para él", JSON.stringify(r.body.tipos) === '["conv"]', JSON.stringify(r.body));
+r = await call("?res=avisos-silenciados", { method: "POST", token: tEnt, body: { tipo: "inventado", silenciado: true } });
+dice("un tipo que no existe no se apunta", r.body.reason === "tipo_no_valido");
+await q(`insert into partidos (id, fecha, hora, local, visitante, lugar, equipo) values ('recPSIL', '2026-11-07', '10:00', 'Chamartín', 'Callado FC', '', '{recSEN}')`);
+enviados = [];
+let hs = await A.revisarReglas(new Date("2026-11-05T17:10:00Z"));
+dice("apagado, la convocatoria pendiente ya no le llega", !enviados.some((e) => e.usuario === "recENT" && e.titulo === "Convocatoria pendiente"), JSON.stringify(hs));
+await call("?res=avisos-silenciados", { method: "POST", token: tEnt, body: { tipo: "conv", silenciado: false } });
+enviados = [];
+hs = await A.revisarReglas(new Date("2026-11-06T11:10:00Z"));
+dice("encendido otra vez, le vuelve a llegar", enviados.some((e) => e.usuario === "recENT" && e.titulo === "Convocatoria pendiente"), JSON.stringify(hs));
+
 console.log(`\n${ok} correctas · ${mal} fallos`);
 process.exit(mal ? 1 : 0);

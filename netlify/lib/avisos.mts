@@ -36,7 +36,10 @@ const STAFF = ["Entrenador principal", "Segundo entrenador", "Delegado"];
 const ES_REC = /^rec[A-Za-z0-9]+$/;
 const enc = encodeURIComponent;
 
-export type Aviso = { titulo: string; cuerpo: string; tag: string; url?: string; clave: string };
+/* `tipo`: de qué aviso se trata, para respetar a quien lo ha apagado para sí
+   (tabla avisos_silenciados; ver TIPOS_AVISO). Sin tipo, llega siempre. */
+export type Aviso = { titulo: string; cuerpo: string; tag: string; url?: string; clave: string; tipo?: string };
+export const TIPOS_AVISO = ["conv", "dia", "parte", "resumen", "prop"];
 
 /* ---------- claves VAPID (en Supabase Vault) ---------- */
 let vapid: { pub: string; priv: string } | null = null;
@@ -89,8 +92,14 @@ const borrarSub = (endpoint: string) => rest(`push_suscripciones?endpoint=eq.${e
 /* Manda un aviso a estas personas (a todos sus móviles), una sola vez cada
    una. Devuelve a cuántas les ha llegado. */
 export async function avisarUsuarios(usuarios: string[], aviso: Aviso): Promise<number> {
-  const ids = [...new Set(usuarios.filter((x) => ES_REC.test(x)))];
+  let ids = [...new Set(usuarios.filter((x) => ES_REC.test(x)))];
   if (!ids.length) return 0;
+  if (aviso.tipo) {
+    const callados = await rest(`avisos_silenciados?select=usuario&tipo=eq.${enc(aviso.tipo)}&usuario=in.(${ids.join(",")})`).catch(() => []);
+    const fuera = new Set((callados || []).map((x: any) => x.usuario));
+    ids = ids.filter((u) => !fuera.has(u));
+    if (!ids.length) return 0;
+  }
   const subs: Sub[] = await rest(`push_suscripciones?select=endpoint,p256dh,auth,usuario&usuario=in.(${ids.join(",")})`);
   let n = 0;
   for (const u of ids) {
@@ -201,7 +210,7 @@ export async function revisarReglas(ahora = new Date()) {
         hechos.convocatoria += await avisarUsuarios(await staffDe(eq), {
           titulo: "Convocatoria pendiente",
           cuerpo: `El ${diaDe(p.fecha)}${h ? ` a las ${h}` : ""}: ${partidoTxt(p)}. Todavía no has mandado la convocatoria.`,
-          tag: `conv-${p.id}`, url: "/?tab=convocatoria", clave: `conv|${p.id}|${eq}|${momento}`,
+          tag: `conv-${p.id}`, url: "/?tab=convocatoria", clave: `conv|${p.id}|${eq}|${momento}`, tipo: "conv",
         });
       }
     }
@@ -219,7 +228,7 @@ export async function revisarReglas(ahora = new Date()) {
       hechos.partido += await avisarUsuarios(await staffDe(eq), {
         titulo: h ? `Partido hoy a las ${h}` : "Partido hoy",
         cuerpo: `${partidoTxt(p)}${p.lugar ? ` · ${p.lugar}` : ""}`,
-        tag: `dia-${p.id}`, url: "/?tab=partido", clave: `dia|${p.id}|${eq}`,
+        tag: `dia-${p.id}`, url: "/?tab=partido", clave: `dia|${p.id}|${eq}`, tipo: "dia",
       });
     }
   }
@@ -237,7 +246,7 @@ export async function revisarReglas(ahora = new Date()) {
           hechos.parte += await avisarUsuarios(await staffDe(e.id), {
             titulo: "Parte de material",
             cuerpo: `Hoy tocaba entreno de ${e.nombre || "tu categoría"} y no hay parte de material. Mándalo antes de acabar el día.`,
-            tag: `parte-${e.id}`, url: "/?tab=parte", clave: `parte|${e.id}|${m.fecha}`,
+            tag: `parte-${e.id}`, url: "/?tab=parte", clave: `parte|${e.id}|${m.fecha}`, tipo: "parte",
           });
         }
       }
@@ -254,7 +263,7 @@ export async function revisarReglas(ahora = new Date()) {
           hechos.resumenClub += await avisarUsuarios(await personasDe("club", club, ["Club", "Director deportivo"]), {
             titulo: "Partes de material sin mandar",
             cuerpo: `Ayer (${diaDe(ayer)}) faltó el parte en: ${nombres.join(", ")}.`,
-            tag: `partes-club-${club}`, url: "/?tab=equipo", clave: `partes-club|${club}|${ayer}`,
+            tag: `partes-club-${club}`, url: "/?tab=equipo", clave: `partes-club|${club}|${ayer}`, tipo: "resumen",
           });
         }
       }
@@ -301,7 +310,7 @@ export async function revisarPropios(ahora: Date, m = enMadrid(ahora)): Promise<
       if (Number(a.dia_semana) !== m.dow) continue;
       n += await avisarUsuarios(await destinatarios(a, a.equipo || null), {
         titulo: String(a.titulo || "Aviso"), cuerpo: String(a.cuerpo || ""),
-        tag: `propio-${a.id}`, url, clave: `propio|${a.id}|${m.fecha}`,
+        tag: `propio-${a.id}`, url, clave: `propio|${a.id}|${m.fecha}`, tipo: `propio-${a.id}`,
       });
       continue;
     }
@@ -322,7 +331,7 @@ export async function revisarPropios(ahora: Date, m = enMadrid(ahora)): Promise<
       const partido = `${queDia}${hp ? ` a las ${hp}` : ""}: ${partidoTxt(p)}.`;
       n += await avisarUsuarios(await destinatarios(a, eq), {
         titulo: String(a.titulo || "Aviso"), cuerpo: [String(a.cuerpo || "").trim(), partido].filter(Boolean).join(" "),
-        tag: `propio-${a.id}-${p.id}`, url, clave: `propio|${a.id}|${p.id}|${eq}`,
+        tag: `propio-${a.id}-${p.id}`, url, clave: `propio|${a.id}|${p.id}|${eq}`, tipo: `propio-${a.id}`,
       });
     }
   }
@@ -404,7 +413,7 @@ export async function avisarPropuesta(propuesta: string, equipo: string, tipo: s
   return avisarUsuarios(a, {
     titulo: "Propuesta pendiente",
     cuerpo: `El segundo entrenador ha propuesto un cambio de ${tipo.toLowerCase()}. Revísalo para aprobarlo o rechazarlo.`,
-    tag: `prop-${propuesta}`, url: "/?tab=inicio", clave: `prop|${propuesta}`,
+    tag: `prop-${propuesta}`, url: "/?tab=inicio", clave: `prop|${propuesta}`, tipo: "prop",
   });
 }
 

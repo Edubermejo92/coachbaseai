@@ -1,6 +1,6 @@
 import { contarLlamadas, leerUso } from "../lib/uso-airtable.mts";
 import { instalarSupabase, supabaseActivo } from "../lib/supabase-airtable.mts";
-import { clavePublica, suscribir, desuscribir, programarReloj, programarPrueba, avisarPropuesta, ROLES_AVISO, PESTANAS_AVISO } from "../lib/avisos.mts";
+import { clavePublica, suscribir, desuscribir, programarReloj, programarPrueba, avisarPropuesta, ROLES_AVISO, PESTANAS_AVISO, TIPOS_AVISO } from "../lib/avisos.mts";
 import { rest as sbRest } from "../lib/supabase-airtable.mts";
 import { CODIGO_OK, crearOReusar, actualizar as actualizarVivo, desactivar as desactivarVivo, equipoDe as equipoDeVivo,
   activaDeEquipo as vivoDeEquipo, leerPublico as leerVivo, suscribirPublico as suscribirVivo, desuscribirPublico as desuscribirVivo } from "../lib/vivo.mts";
@@ -1748,6 +1748,28 @@ const atender = async (req: Request) => {
       /* Aviso de prueba a este móvil (Mi cuenta → Avisos): ver programarPrueba. */
       if (res === "push-prueba" && req.method === "POST") {
         return j(await programarPrueba(String(sesion.id), String(b.endpoint || ""), { titulo: b.titulo, cuerpo: b.cuerpo }));
+      }
+      return j({ error: "Petición no soportada" }, 400);
+    }
+
+    /* ================= AVISOS QUE CADA UNO APAGA PARA SÍ =================
+       ?res=avisos-silenciados  GET -> {tipos: [...]} · POST {tipo, silenciado}
+       Solo toca lo suyo: es su móvil y su decisión. */
+    if (res === "avisos-silenciados") {
+      if (!supabaseActivo()) return j({ ok: false, reason: "sin_supabase" }, 503);
+      if (!sesion?.id || !ES_REC.test(String(sesion.id))) return j({ ok: false, reason: "no_autorizado" }, 401);
+      const yo = String(sesion.id);
+      if (req.method === "GET") {
+        const filas = await sbRest(`avisos_silenciados?select=tipo&usuario=eq.${encodeURIComponent(yo)}`);
+        return j({ ok: true, tipos: (filas || []).map((x: any) => x.tipo) });
+      }
+      if (req.method === "POST") {
+        const b = await req.json().catch(() => ({}));
+        const tipo = String(b.tipo || "");
+        if (!TIPOS_AVISO.includes(tipo) && !/^propio-\d+$/.test(tipo)) return j({ ok: false, reason: "tipo_no_valido" }, 400);
+        if (b.silenciado) await sbRest("avisos_silenciados?on_conflict=usuario,tipo", { method: "POST", body: { usuario: yo, tipo }, prefer: "resolution=ignore-duplicates,return=minimal" });
+        else await sbRest(`avisos_silenciados?usuario=eq.${encodeURIComponent(yo)}&tipo=eq.${encodeURIComponent(tipo)}`, { method: "DELETE" });
+        return j({ ok: true });
       }
       return j({ error: "Petición no soportada" }, 400);
     }
