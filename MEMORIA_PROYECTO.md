@@ -135,6 +135,14 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## Música en el clip de gol y clip más corto (v3.9.5)
+- «Añade música y que dure menos el clip, la música es la que existe en alineación» (Edu, 30 nov
+  2026): el clip de gol de /vivo/ dura 6 s (antes ~12 s en pantalla, animación de 9 s) y suena
+  /musica/coachbase-intro.mp3 -la pista de los vídeos de Alineación- con fundido de entrada y de
+  salida. Se descarga y decodifica una vez (Web Audio) tras el primer toque en la página: los
+  navegadores no dejan sonar nada antes. Con «Sonido» apagado no suena; sin música cargada suena
+  la bocina de antes. La música propia que alguien suba en Alineación vive en su móvil y no viaja.
+
 ## Nombres enteros en Modo partido y clip con escudo y minuto (v3.9.4)
 - «No aparecen los nombres enteros de los rivales en modo partido»: el tope de dos renglones de
   v3.9.2 seguía cortando los nombres de la federación. Ahora van enteros, en los renglones que

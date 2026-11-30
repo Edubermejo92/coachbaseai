@@ -87,17 +87,17 @@
   @keyframes entra { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
   /* Clip de gol con la foto del goleador: la foto entra con un zum lento, el
      dorsal grande detrás y el nombre sube desde abajo, como el vídeo de
-     presentación del jugador. Unos 9 segundos. */
+     presentación del jugador. 6 segundos, con la música de los vídeos. */
   .clip { position: relative; width: 100%; max-width: 420px; aspect-ratio: 9 / 14; overflow: hidden; border-radius: 6px; background: var(--oscuro);
     box-shadow: 0 20px 60px rgba(0,0,0,.5); animation: entra .45s cubic-bezier(.2, 1.4, .4, 1); }
-  .clip .foto { position: absolute; inset: 0; background-size: cover; background-position: center 25%; animation: kb 9s ease-out forwards; }
+  .clip .foto { position: absolute; inset: 0; background-size: cover; background-position: center 25%; animation: kb 6s ease-out forwards; }
   .clip .velo { position: absolute; inset: 0; background: linear-gradient(to top, rgba(5,15,32,.95) 0%, rgba(5,15,32,.35) 45%, rgba(5,15,32,0) 70%); }
   .clip .num { position: absolute; right: 14px; top: 6px; font-size: 120px; font-weight: 800; line-height: 1; color: var(--verde); opacity: .9;
-    text-shadow: 0 4px 18px rgba(0,0,0,.5); animation: baja .7s .3s both cubic-bezier(.2, 1.3, .4, 1); font-variant-numeric: tabular-nums; }
+    text-shadow: 0 4px 18px rgba(0,0,0,.5); animation: baja .6s .2s both cubic-bezier(.2, 1.3, .4, 1); font-variant-numeric: tabular-nums; }
   .clip .txt { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 18px 16px; color: #fff; }
-  .clip .g { font-size: 54px; font-weight: 800; line-height: 1; color: var(--verde); animation: sube .6s .6s both; }
-  .clip .n { font-size: 26px; font-weight: 800; margin-top: 8px; animation: sube .6s .9s both; overflow-wrap: anywhere; }
-  .clip .m { font-size: 15px; font-weight: 600; margin-top: 8px; opacity: .85; animation: sube .6s 1.2s both; }
+  .clip .g { font-size: 54px; font-weight: 800; line-height: 1; color: var(--verde); animation: sube .5s .35s both; }
+  .clip .n { font-size: 26px; font-weight: 800; margin-top: 8px; animation: sube .5s .55s both; overflow-wrap: anywhere; }
+  .clip .m { font-size: 15px; font-weight: 600; margin-top: 8px; opacity: .85; animation: sube .5s .75s both; }
   .clip .cerrar { font-size: 12px; margin-top: 12px; opacity: .6; }
   /* Arriba a la izquierda: el escudo del equipo y el minuto del gol, grande. */
   .clip .cab { position: absolute; left: 14px; top: 14px; display: flex; align-items: center; gap: 10px; animation: baja .7s .2s both cubic-bezier(.2, 1.3, .4, 1); }
@@ -256,6 +256,34 @@
     });
   };
 
+  /* La música del clip de gol: la misma pista que los vídeos de Alineación.
+     Se descarga y se decodifica una vez, en cuanto hay audio (el navegador
+     solo deja sonar después de un toque en la página), y suena 6 segundos
+     con un fundido al final. Con "Sonido" apagado no suena. */
+  const MUSICA_CLIP = "/musica/coachbase-intro.mp3", DURA_CLIP = 6;
+  let musicaBuf = null, musicaPidiendo = false;
+  const prepararMusica = async () => {
+    if (musicaBuf || musicaPidiendo || !audio) return;
+    musicaPidiendo = true;
+    try { const r = await fetch(MUSICA_CLIP); musicaBuf = await audio.decodeAudioData(await r.arrayBuffer()); } catch { musicaPidiendo = false; }
+  };
+  document.addEventListener("pointerdown", () => { prepararMusica(); }, { passive: true });
+  const sonarMusica = () => {
+    if (!sonido || !audio || !musicaBuf) return false;
+    try {
+      const src = audio.createBufferSource(), g = audio.createGain(), t0 = audio.currentTime;
+      src.buffer = musicaBuf;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.9, t0 + 0.15);
+      g.gain.setValueAtTime(0.9, t0 + DURA_CLIP - 1.2);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + DURA_CLIP);
+      src.connect(g).connect(audio.destination);
+      src.start(t0); src.stop(t0 + DURA_CLIP + 0.05);
+      try { navigator.vibrate && navigator.vibrate([250, 120, 250, 120, 500]); } catch {}
+      return true;
+    } catch { return false; }
+  };
+
   /* ---------- pintar ---------- */
   let datos = null, clavePush = "", primera = true, vistos = new Set(), vistosCambios = new Set(), partidoVisto = "", firma = "";
   const pintar = () => {
@@ -329,8 +357,8 @@
       arreglarEscudos();
       capa.hidden = false;
       clearTimeout(mostrarGol.tm);
-      mostrarGol.tm = setTimeout(() => { capa.hidden = true; }, 12000);
-      bocina();
+      mostrarGol.tm = setTimeout(() => { capa.hidden = true; }, DURA_CLIP * 1000 + 400);
+      if (!sonarMusica()) bocina();
       return;
     }
     capa.innerHTML = `<div class="golazo ${nuestro ? "" : "rival"}">
