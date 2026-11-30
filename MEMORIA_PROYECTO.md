@@ -135,6 +135,13 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## La pantalla en la que estás, al lado del equipo (v3.9.6)
+- «Quiero que en la app justo al lado del equipo ponga la Categoría donde estás porque no se ve»
+  (Edu, 30 nov 2026, captura de Inicio). Edu llama «categorías» a las pantallas de la app (ver
+  v3.6.0), y en el móvil ningún rótulo decía en cuál estás: la barra de abajo es solo iconos. En
+  la cabecera, al lado del nombre del equipo, va una píldora con el nombre de la pantalla
+  («Infantil B · ENTRENAMIENTO»), con `navLabel(tab)`.
+
 ## Música en el clip de gol y clip más corto (v3.9.5)
 - «Añade música y que dure menos el clip, la música es la que existe en alineación» (Edu, 30 nov
   2026): el clip de gol de /vivo/ dura 6 s (antes ~12 s en pantalla, animación de 9 s) y suena
