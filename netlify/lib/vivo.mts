@@ -43,6 +43,11 @@ export function limpiarDatos(d: any) {
     min: txt(g?.min, 8),
     nombre: g?.lado === "them" ? "" : txt(g?.nombre, 60),
     asist: g?.lado === "them" ? "" : txt(g?.asist, 60),
+    /* La foto del goleador (enlace firmado de Supabase) y su dorsal, para el
+       clip de gol de la página pública. Solo si el entrenador lo deja
+       activado en el panel de retransmitir; nunca del rival. */
+    foto: g?.lado === "them" ? "" : (/^https:\/\/[^\s"'<>]+$/.test(String(g?.foto || "")) ? String(g.foto).slice(0, 1500) : ""),
+    dorsal: g?.lado === "them" ? "" : txt(g?.dorsal, 4),
   }));
   return {
     v: 1,

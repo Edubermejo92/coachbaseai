@@ -135,6 +135,18 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## Clip de gol con la foto del goleador en la retransmisión (v3.9.3)
+- «Si marco gol de un jugador, a las familias en la retransmisión se les carga el vídeo del
+  jugador» (Edu, 30 nov 2026).
+- El vídeo de presentación se genera en el móvil del entrenador (blob local) y no se sube a ningún
+  sitio, así que no se puede mandar tal cual. Lo que llega es un **clip animado** con lo mismo: la
+  foto del jugador (enlace firmado de Supabase, 7 días) con zum lento, el dorsal grande y
+  «¡GOOOL!», el nombre y el marcador subiendo, ~9 s, en la capa de gol de /vivo/.
+- Datos: cada gol nuestro lleva `foto` (solo https) y `dorsal`; el rival nunca. Interruptor en el
+  panel de retransmitir «Clip de gol con la foto del goleador» (`vivo.fotos`, encendido por
+  defecto) porque el enlace es público. Sin foto en el servidor sale el ¡GOOOL! de siempre.
+- Pruebas en pruebas20 (40).
+
 ## Partido con la app cerrada, avisos de la retransmisión y nombres largos (v3.9.2)
 - «El nombre del rival tiene que entrar y verse» (captura del Modo partido: «CDE CHAMARTI…»): los
   nombres del marcador van en hasta dos renglones (`line-clamp-2`) y con letra más pequeña a partir
@@ -1231,7 +1243,7 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
 
 ## Pruebas
 - `npm test` = `pruebas/todas.mjs`: todas las pruebas en modo Airtable (fakeair) y en modo Supabase
-  (PGlite = Postgres real + `pruebas/fakesupabase.mjs`). 2026-11-30: 704 ✓ / 841 ✓, 0 fallos.
+  (PGlite = Postgres real + `pruebas/fakesupabase.mjs`). 2026-11-30: 704 ✓ / 843 ✓, 0 fallos.
 - Desde la sesión de Claude NO hay red hacia airtable.com ni supabase.co (proxy 403): la prueba
   real contra Supabase la hace la propia app en Netlify.
 

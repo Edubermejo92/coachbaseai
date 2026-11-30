@@ -85,6 +85,24 @@
   .golazo .det { font-size: 17px; font-weight: 600; margin-top: 14px; line-height: 1.45; }
   .golazo .cerrar { font-size: 12px; font-weight: 600; margin-top: 18px; opacity: .75; }
   @keyframes entra { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+  /* Clip de gol con la foto del goleador: la foto entra con un zum lento, el
+     dorsal grande detrás y el nombre sube desde abajo, como el vídeo de
+     presentación del jugador. Unos 9 segundos. */
+  .clip { position: relative; width: 100%; max-width: 420px; aspect-ratio: 9 / 14; overflow: hidden; border-radius: 6px; background: var(--oscuro);
+    box-shadow: 0 20px 60px rgba(0,0,0,.5); animation: entra .45s cubic-bezier(.2, 1.4, .4, 1); }
+  .clip .foto { position: absolute; inset: 0; background-size: cover; background-position: center 25%; animation: kb 9s ease-out forwards; }
+  .clip .velo { position: absolute; inset: 0; background: linear-gradient(to top, rgba(5,15,32,.95) 0%, rgba(5,15,32,.35) 45%, rgba(5,15,32,0) 70%); }
+  .clip .num { position: absolute; right: 14px; top: 6px; font-size: 120px; font-weight: 800; line-height: 1; color: var(--verde); opacity: .9;
+    text-shadow: 0 4px 18px rgba(0,0,0,.5); animation: baja .7s .3s both cubic-bezier(.2, 1.3, .4, 1); font-variant-numeric: tabular-nums; }
+  .clip .txt { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 18px 16px; color: #fff; }
+  .clip .g { font-size: 54px; font-weight: 800; line-height: 1; color: var(--verde); animation: sube .6s .6s both; }
+  .clip .n { font-size: 26px; font-weight: 800; margin-top: 8px; animation: sube .6s .9s both; overflow-wrap: anywhere; }
+  .clip .m { font-size: 15px; font-weight: 600; margin-top: 8px; opacity: .85; animation: sube .6s 1.2s both; }
+  .clip .cerrar { font-size: 12px; margin-top: 12px; opacity: .6; }
+  @keyframes kb { from { transform: scale(1.25); } to { transform: scale(1); } }
+  @keyframes sube { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes baja { from { transform: translateY(-40px); opacity: 0; } to { transform: none; opacity: .9; } }
+  @media (prefers-reduced-motion: reduce) { .clip, .clip * { animation: none !important; } }
   /* Cambios: en la lista, flecha verde el que entra y roja el que sale. */
   .cambio-fila { display: flex; align-items: stretch; margin: 0 0 6px; background: var(--fila2); min-height: 58px; }
   .cambio-fila .m { width: 66px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 800;
@@ -293,6 +311,19 @@
     const gA = d.casa !== false ? d.score.us : d.score.them, gB = d.casa !== false ? d.score.them : d.score.us;
     const nuestro = g.lado === "us";
     const capa = $("capa");
+    if (nuestro && g.foto) {
+      capa.innerHTML = `<div class="clip" role="img" aria-label="${esc(t("gooool"))} ${esc(g.nombre || "")}">
+        <div class="foto" style="background-image:url('${esc(g.foto)}')"></div><div class="velo"></div>
+        ${g.dorsal ? `<div class="num">${esc(g.dorsal)}</div>` : ""}
+        <div class="txt"><div class="g">${esc(t("gooool"))}</div><div class="n">${esc(g.nombre || nos.nombre)}</div>
+        <div class="m">${esc(`${A.nombre} ${gA}-${gB} ${B.nombre}`)}${g.min ? ` · ${esc(g.min)}′` : ""}</div>
+        <div class="cerrar">${esc(t("tapClose"))}</div></div></div>`;
+      capa.hidden = false;
+      clearTimeout(mostrarGol.tm);
+      mostrarGol.tm = setTimeout(() => { capa.hidden = true; }, 12000);
+      bocina();
+      return;
+    }
     capa.innerHTML = `<div class="golazo ${nuestro ? "" : "rival"}">
       <div class="grito">${esc(nuestro ? t("gooool") : t("rivalGoal", { e: riv.nombre }))}</div>
       ${nuestro ? `<div class="quien">${esc(nos.nombre)}</div>` : ""}
