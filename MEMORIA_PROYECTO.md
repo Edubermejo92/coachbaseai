@@ -135,6 +135,24 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## La pantalla de iniciar sesión (v3.9.9)
+- «Mejora también la pantalla de iniciar sesión» (Edu, 3 dic 2026).
+- Título y subtítulo («Entra en tu cuenta»), y un `<form>` de verdad: la tecla «Ir» del móvil
+  entra y los gestores de contraseñas reconocen el acceso.
+- **Recuerda el último correo** con el que se entró en ese móvil (`cb_ult_email`, se guarda solo
+  al entrar bien).
+- **«¿Querías decir …@gmail.com?»** para erratas de dominio (gmial.com, hotmal.com, gmail.es,
+  outlok.com…), en acceso, registro y recuperar contraseña. Solo sugiere; se aplica tocándolo.
+  `src/correo.js` (`sugerirCorreo`, distancia de edición ≤ 2 contra los proveedores comunes),
+  pruebas en pruebas32.
+- El botón ya no se apaga en gris mientras falta algo (parecía roto): se pulsa y dice «Escribe tu
+  correo y tu contraseña». El error sale justo encima del botón, no arriba del todo.
+- «¿Has olvidado tu contraseña?» al lado de la etiqueta de la contraseña, donde se busca.
+- Abajo, «¿Todavía no tienes cuenta?» con **«Crear cuenta gratis»** (va al registro de
+  entrenador) y el enlace para quien su club ya dio de alta.
+- Las contraseñas vacías decían «••••••••» de ejemplo y parecían rellenas: ahora «Tu contraseña» y
+  «Crea una contraseña».
+
 ## El registro, más corto y con el entrenador primero (v3.9.8)
 - «Mejora el UX y UI y CRO de esta parte de la app» (Edu, 3 dic 2026, captura del registro en
   oscuro: tres tarjetas enormes y «Somos un club» marcado).
@@ -1298,7 +1316,7 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
 
 ## Pruebas
 - `npm test` = `pruebas/todas.mjs`: todas las pruebas en modo Airtable (fakeair) y en modo Supabase
-  (PGlite = Postgres real + `pruebas/fakesupabase.mjs`). 2026-11-30: 704 ✓ / 843 ✓, 0 fallos.
+  (PGlite = Postgres real + `pruebas/fakesupabase.mjs`). 2026-12-03: 720 ✓ / 859 ✓, 0 fallos.
 - Desde la sesión de Claude NO hay red hacia airtable.com ni supabase.co (proxy 403): la prueba
   real contra Supabase la hace la propia app en Netlify.
 
