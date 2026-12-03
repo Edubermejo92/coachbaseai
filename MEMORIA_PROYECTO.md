@@ -135,6 +135,22 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## Clubes de Madrid en orden y la demo de un toque (v3.10.0)
+- «En nombre de tu club añade todos los equipos de Madrid en orden alfabético y mejora el
+  funcionamiento de ver la demo sin registrarse» (Edu, 3 dic 2026).
+- **Clubes**: la lista sale a `src/clubesMadrid.js` (62 clubes: los 41 que había más los de Madrid
+  capital y la Comunidad de los que hay constancia), sin repetidos y en orden alfabético por el
+  nombre propio sin las siglas (`ordenClub`: «CD Canillas» en la C, «Club Atlético de Madrid» en
+  la A). El buscador ignora puntos («c.d. canill» encuentra «CD Canillas») y el índice de letras
+  usa la misma letra. Los clubes ya dados de alta en la app se mezclan en el mismo orden.
+  **No es el censo completo**: la web de la RFFM y la Wikipedia están fuera de la red de la
+  sesión (proxy 403), y no se inventaron nombres -uno mal escrito crearía un club duplicado-.
+  Para el listado completo hay que permitir www.rffm.es e importarlo. Pruebas en pruebas33.
+- **Demo**: «Ver la demo sin registrarme» entra al momento como entrenador (antes, una pantalla
+  intermedia con siete roles en letra de 10 px). En la barra de la demo, «Ver como [rol ▾]» cambia
+  de rol sin salir (nombres cortos: Club, Director, Entrenador, Segundo, Delegado, Familia,
+  Jugador). La pantalla de roles sigue para quien escribe demo/demo en el acceso.
+
 ## La pantalla de iniciar sesión (v3.9.9)
 - «Mejora también la pantalla de iniciar sesión» (Edu, 3 dic 2026).
 - Título y subtítulo («Entra en tu cuenta»), y un `<form>` de verdad: la tecla «Ir» del móvil
@@ -1316,7 +1332,7 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
 
 ## Pruebas
 - `npm test` = `pruebas/todas.mjs`: todas las pruebas en modo Airtable (fakeair) y en modo Supabase
-  (PGlite = Postgres real + `pruebas/fakesupabase.mjs`). 2026-12-03: 720 ✓ / 859 ✓, 0 fallos.
+  (PGlite = Postgres real + `pruebas/fakesupabase.mjs`). 2026-12-03: 724 ✓ / 863 ✓, 0 fallos.
 - Desde la sesión de Claude NO hay red hacia airtable.com ni supabase.co (proxy 403): la prueba
   real contra Supabase la hace la propia app en Netlify.
 
