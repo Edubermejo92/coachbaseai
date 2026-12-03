@@ -72,7 +72,10 @@ const medir = (p) => p.evaluate(() => {
     await p.goto(URL_BASE, { waitUntil: "networkidle" });
     await p.getByText("Ver la demo sin registrarme").first().click();
     await p.waitForTimeout(700);
-    await p.getByRole("button", { name: /Entrenador principal/ }).first().click();
+    /* Desde v3.10.0 «Ver la demo» entra directo como entrenador; la
+       pantalla de roles solo sale con demo/demo en el acceso. */
+    const rol = p.getByRole("button", { name: /Entrenador principal/ }).first();
+    if (await rol.isVisible().catch(() => false)) await rol.click();
     await p.waitForTimeout(1800);
 
     for (const re of PESTANAS) {
