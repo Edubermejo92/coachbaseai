@@ -135,6 +135,29 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## El registro, más corto y con el entrenador primero (v3.9.8)
+- «Mejora el UX y UI y CRO de esta parte de la app» (Edu, 3 dic 2026, captura del registro en
+  oscuro: tres tarjetas enormes y «Somos un club» marcado).
+- **Por defecto, «Entreno a un equipo»** (antes «No, entreno por mi cuenta», resto de la pregunta
+  antigua «¿Perteneces a un club?»): es quien llega casi siempre y el camino sin tarjeta. Antes
+  salía marcado «Somos un club», desde 249 € con tarjeta. La demo sigue llevando la intención
+  (v3.8.0): director/club → club, familia → familia.
+- **Tipo de cuenta en filas** bajo «¿Cómo vas a usar la app?», con lo que cuesta cada una a la
+  vista (Gratis · 30 días gratis · Gratis) en vez de tres tarjetas de 200 px con iconos que no
+  decían nada (▦ ◇ ♥).
+- **Botón fijo abajo** (sticky) con una línea que tranquiliza según el caso: «Gratis para siempre ·
+  Sin tarjeta · Listo en 1 minuto», «30 días gratis · No se cobra hasta el día 31 · Cancela cuando
+  quieras», «Gratis · El club confirma tu acceso»; con el PRO elegido en la demo, «Pago seguro con
+  Stripe…». El error sale encima del botón.
+- Logotipo más pequeño y sin la frase de la portada fuera de la portada; etiquetas de campo más
+  discretas; ejemplo de nombre «Ej. Laura García» (antes «Emilio B.»).
+- Categorías del equipo en rejilla de 3 y más bajas; lo que incluye el plan gratis en tres «✓».
+- Planes de club en filas con el precio a la derecha y «El más elegido» en el Club M; el
+  «30 días gratis» ya no se repite en cada tarjeta.
+- Fuera un bloque muerto («Equipos de este club», con textos fijos en español) que nunca se
+  enseñaba (`!isFree` dentro de `isFree`).
+- La página del entrenador pasa de ~1.660 px a ~1.370 px y el botón está siempre a la vista.
+
 ## Efecto de pulsar en los botones (v3.9.7)
 - «Estos botones les falta efecto css de pulsar botón porque no aparece nada y no sabe si se ha
   pulsado» (Edu, 30 nov 2026, captura de la biblioteca de Entrenamiento).
