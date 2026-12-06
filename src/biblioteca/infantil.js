@@ -140,9 +140,10 @@ export default [
     id: "in-falta", cat: "infantil", obj: "abp",
     titulo: "Falta lateral al primer palo",
     objetivo: "Centro tenso al primer palo con los rematadores arrancando desde atrás.",
-    dur: 15, jugadores: "4 atacantes, 4 defensas y portero", material: { balones: 10, petos: 4, porteria: 1 },
+    dur: 15, jugadores: "4 atacantes, 4 defensas y portero", material: { balones: 10, petos: 4, porteria: 1, setas: 2 },
     zona: [44, -8, 18, 34],
     fichas: [
+      seta(38.5, -9), seta(38.5, 10),
       L(10, 36, -22), L(9, 41, -6), L(4, 40, 2), L(5, 41, 8),
       R(2, 44.5, -4), R(3, 44.5, 1), R(4, 44.5, 6), R("p", 51.5, 0), B(36.7, -21.8),
     ],
@@ -167,9 +168,9 @@ export default [
     id: "in-pica", cat: "infantil", obj: "calma",
     titulo: "Pase de precisión a la pica",
     objetivo: "Golpeos suaves de precisión para bajar pulsaciones manteniendo la concentración.",
-    dur: 8, jugadores: "Por parejas", material: { picas: "1 por pareja", balones: "1 por pareja" },
+    dur: 8, jugadores: "Por parejas", material: { picas: "1 por pareja", balones: "1 por pareja", setas: "2 por pareja" },
     zona: [0, 0, 16, 6],
-    fichas: [pica(0, 0), L(1, -6, 0.4), L(2, 6, 0.4), B(-5.3, 0.6)],
+    fichas: [seta(-7, 0), seta(7, 0), pica(0, 0), L(1, -6, 0.4), L(2, 6, 0.4), B(-5.3, 0.6)],
     balonEn: "l1",
     acciones: [
       pase("l2"),

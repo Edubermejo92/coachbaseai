@@ -2,16 +2,14 @@
 
 ## Biblioteca de entrenamientos y pizarra (v3.11.0, 6 dic 2026)
 Hecho en la rama `claude/biblioteca-entrenamientos` (ver MEMORIA_PROYECTO.md).
-1. [ ] **Edu — decidir si se publica**: Netlify solo publica `claude/coachbase-chamartín-documento-hy5fa3`.
-       Para que lo vean los clubes hay que unir esta rama a esa (Claude puede hacerlo cuando Edu diga).
+1. [x] Publicado: unida a la rama de producción el 6 dic 2026 (v3.11.0) a petición de Edu.
 2. [ ] **Edu — revisar el contenido**: los 50 ejercicios los ha escrito Claude (originales). Conviene
        que un entrenador los lea por categoría y ajuste tiempos, espacios o textos a la metodología
        del club antes de anunciarlo.
 3. [ ] Traducir los textos de los ejercicios (hoy solo en español; la pantalla sí está en 5 idiomas).
 4. [ ] Más ejercicios por categoría (sobre todo porteros y ABP de cadete a senior) con el mismo
        formato: pruebas34 comprueba que cada uno nuevo esté completo y no repita animación.
-5. [ ] Opcional: grabar en vídeo la pizarra animada de la biblioteca (hoy se graba abriéndolo en la
-       Pizarra con «Abrir en la pizarra» → ⏺ Vídeo, o en el 3D de la Pizarra).
+5. [x] Vídeo de cada ejercicio desde la pizarra animada (⏺ Vídeo, MP4 con título y pasos) — v3.11.1.
 6. [ ] Opcional: al editar los pasos de una copia, poder editar también la animación (hoy se cambia
        la pizarra por una jugada guardada, pero los pasos animados no se reescriben a mano).
 7. [ ] Opcional: varios balones a la vez en la animación (el motor lleva uno: los ejercicios con un

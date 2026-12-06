@@ -65,6 +65,7 @@ export default [
     dur: 20, jugadores: "4 presionan contra portero + 4", material: { balones: 10, conos: 6, petos: 4, porteria: 1 },
     zona: [38, -4, 30, 50],
     fichas: [
+      cono(31, -28), cono(31, -21), cono(31, 10), cono(31, 19), cono(40, -27), cono(46, -27),
       R("p", 51.5, 0), R(4, 45, -10), R(5, 45, 10), R(6, 39, 0), R(2, 37, -24),
       L(9, 36, -3), L(10, 33, 5), L(7, 34, -16), L(8, 28, 0), B(50.8, 0.2),
     ],
@@ -170,9 +171,10 @@ export default [
     id: "ju-frontal", cat: "juvenil", obj: "abp",
     titulo: "Falta frontal con engaño",
     objetivo: "Amago del lanzador y pase corto al jugador que sale de la barrera para un disparo sin oposición.",
-    dur: 15, jugadores: "3 atacantes, barrera de 3 y portero", material: { balones: 10, petos: 3, porteria: 1 },
+    dur: 15, jugadores: "3 atacantes, barrera de 3 y portero", material: { balones: 10, petos: 3, porteria: 1, conos: 2 },
     zona: [41, 2, 26, 24], escala: 0.45,
     fichas: [
+      cono(40, -4), cono(40, 4),
       L(10, 31, 2), L(8, 30, 4.5), L(9, 39, 4.5), R(1, 40, -2), R(2, 40, 0), R(3, 40, 2), R("p", 51.5, -1), B(31.7, 2.2),
     ],
     balonEn: "l10",
@@ -198,7 +200,7 @@ export default [
     objetivo: "Repasar movimientos de la sesión sin oposición y a baja intensidad.",
     dur: 10, jugadores: "6", material: { balones: 2, conos: 4 },
     zona: [-6, 0, 36, 40],
-    fichas: [L(4, -18, -10), L(5, -18, 10), L(6, -10, 0), L(2, -4, -18), L(3, -4, 18), L(8, 4, -6), B(-17.3, -9.8)],
+    fichas: [cono(-24, -20), cono(12, -20), cono(-24, 20), cono(12, 20), L(4, -18, -10), L(5, -18, 10), L(6, -10, 0), L(2, -4, -18), L(3, -4, 18), L(8, 4, -6), B(-17.3, -9.8)],
     balonEn: "l4",
     acciones: [
       pase("l6"),

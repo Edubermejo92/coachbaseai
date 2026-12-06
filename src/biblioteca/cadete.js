@@ -139,9 +139,10 @@ export default [
     id: "ca-segundo", cat: "cadete", obj: "abp",
     titulo: "Córner al segundo palo con bloqueo",
     objetivo: "Liberar al rematador con un bloqueo legal y centrar al segundo palo.",
-    dur: 15, jugadores: "5 atacantes, 4 defensas y portero", material: { balones: 10, petos: 5, porteria: 1 },
+    dur: 15, jugadores: "5 atacantes, 4 defensas y portero", material: { balones: 10, petos: 5, porteria: 1, setas: 2 },
     zona: [44, 13, 18, 43],
     fichas: [
+      seta(50.5, -7.5), seta(50.5, 9.5),
       L(7, 52, 33.5), L(4, 40, 4), L(5, 41, -3), L(9, 43.5, 9.5), L(10, 37, 13),
       R(2, 47.5, 2), R(3, 47, -2.5), R(5, 46, 6), R(6, 44, -6), R("p", 51.5, 0), B(51.6, 33),
     ],
@@ -166,9 +167,9 @@ export default [
     id: "ca-trote", cat: "cadete", obj: "calma",
     titulo: "Trote con balón por parejas",
     objetivo: "Bajar pulsaciones conduciendo al trote y pasando sin presión, con estiramientos al final.",
-    dur: 10, jugadores: "Por parejas", material: { balones: "1 por pareja" },
+    dur: 10, jugadores: "Por parejas", material: { balones: "1 por pareja", conos: "2 por pareja" },
     zona: [0, 0, 30, 10],
-    fichas: [L(1, -13, -2), L(2, -13, 2), B(-12.3, -1.8)],
+    fichas: [cono(-15, 0), cono(11, 0), L(1, -13, -2), L(2, -13, 2), B(-12.3, -1.8)],
     balonEn: "l1",
     acciones: [
       conduce(-4, -2), a(corre("l2", -4, 2.5)),

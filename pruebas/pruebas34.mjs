@@ -72,6 +72,13 @@ dice("todos se animan sin errores y con un paso de texto por fase", animados ===
 dice("todo (fichas y balón) pasa dentro del espacio del ejercicio", dentro === N, fallos.dentro.join(","));
 dice("ninguna ficha de jugador tapa a otra al empezar", sinSolapes === N, fallos.solapes.join(","));
 dice("no hay dos animaciones iguales (secuencia de acciones distinta)", fallos.firmas.length === 0, fallos.firmas.join(" "));
+dice("todos tienen conos o setas colocados en la pizarra (el vídeo del ejercicio los enseña)",
+  EJERCICIOS.every((e) => e.tokens.some((x) => x.type === "cone" || x.type === "disc")),
+  EJERCICIOS.filter((e) => !e.tokens.some((x) => x.type === "cone" || x.type === "disc")).map((e) => e.id).join(","));
+dice("todos tienen jugadores que se mueven y balón que viaja", EJERCICIOS.every((e) => {
+  const jug = construirJugada(e.tokens, e.acciones, e.balonEn, { dir: 1 });
+  return jug.fases.some((f) => f.movs.length) && jug.fases.some((f) => f.segs.length);
+}));
 dice("el encuadre de cada uno cabe en la pizarra y es 25:16", EJERCICIOS.every((e) => {
   const v = e.encuadre; return v.x >= 0 && v.y >= 0 && v.x + v.w <= 1000.5 && v.y + v.h <= 640.5 && Math.abs(v.w / v.h - 1000 / 640) < 0.03;
 }));

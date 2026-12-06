@@ -135,6 +135,17 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## Vídeo de cada entrenamiento (v3.11.1)
+- Edu: «crea por cada entrenamiento un vídeo interactivo en la pizarra donde se pongan los conos y
+  las setas y las fichas de los jugadores, el balón y las flechas se muevan; sin repetidos».
+- La pizarra animada (PizarraAnimada) ya era ese vídeo interactivo; ahora además:
+  - los 50 tienen conos o setas colocados (16 no tenían: se añadieron con su sentido y su material),
+    y en todos se mueven jugadores y viaja el balón (3 solo movían el balón);
+  - «⏺ Vídeo» (PRO) descarga una pasada entera: cada fotograma es el SVG pintado en un lienzo de
+    1280 px con el título arriba y «Paso n de N» + el texto del paso abajo. MP4 H.264 con
+    configMp4/grabarMp4 (WebM con MediaRecorder si no se puede). Probado: «gana-al-guardian.mp4».
+- pruebas34 (45): además, conos/setas en todos, movimiento en todos y ninguna secuencia repetida.
+
 ## Biblioteca de entrenamientos y pizarra mejorada (v3.11.0, rama `claude/biblioteca-entrenamientos`)
 - Edu: mejorar la pizarra (2D y 3D), crear una biblioteca de entrenamientos reales por categoría
   que cada club pueda copiar y editar, montar sesiones arrastrando, y que cada entrenamiento tenga

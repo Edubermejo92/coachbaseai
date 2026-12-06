@@ -61,6 +61,7 @@ export default [
     dur: 20, jugadores: "6 defienden contra 4 + comodín", material: { balones: 8, conos: 6, petos: 6 },
     zona: [-10, 0, 40, 56],
     fichas: [
+      cono(-30, -28), cono(-10, -28), cono(10, -28), cono(-30, 28), cono(-10, 28), cono(10, 28),
       L(2, -20, -12), L(4, -24, -4), L(5, -24, 4), L(3, -20, 12), L(6, -14, -2), L(8, -14, 6),
       R(6, 0, -6), R(11, -6, -24), R(7, -6, 24), R(8, 2, 10), B(0.7, -5.8),
     ],
@@ -88,6 +89,7 @@ export default [
     dur: 20, jugadores: "5 atacan contra 3 + portero", material: { balones: 10, conos: 4, petos: 3, porteria: 1 },
     zona: [17, -2, 74, 54],
     fichas: [
+      cono(-20, -14), cono(-20, 14), cono(-2, -14), cono(-2, 14),
       L(6, -16, 0), L(9, 2, 0), L(7, -6, -18), L(11, -6, 16), R(10, -12, -5), R(8, -6, 6), R(4, 10, -2), R("p", 51.5, 0), B(-11.3, -4.8),
     ],
     balonEn: "r10",
@@ -118,6 +120,7 @@ export default [
     dur: 18, jugadores: "4 contra 4 + 2 comodines", material: { balones: 12, miniporterias: 4, petos: 10, conos: 4 },
     zona: [0, 0, 30, 22],
     fichas: [
+      cono(-15, -11), cono(15, -11), cono(-15, 11), cono(15, 11),
       mini(15, -5), mini(15, 5), mini(-15, -5, 180), mini(-15, 5, 180),
       L(1, -6, 0), L(2, 2, -4), L(3, 4, 5), L(4, -10, 3), R(1, -3, -3), R(2, 6, 0), R(3, 0, 6), R(4, 9, -3),
       C(1, 0, -10.5), C(2, 0, 10.5), B(-5.3, 0.2),
@@ -145,7 +148,7 @@ export default [
     objetivo: "Leer el pase largo a la espalda de la defensa, salir fuera del área y jugar con el pie.",
     dur: 18, jugadores: "Portero + 1 central + 2 rivales", material: { balones: 10, conos: 4, petos: 2, porteria: 1 },
     zona: [32, 0, 42, 40],
-    fichas: [L("p", 50.5, 0), L(4, 30, 10), R(8, 14, 0), R(9, 30, -4), B(14.7, 0.2)],
+    fichas: [cono(28, -18), cono(28, 18), cono(38, -18), cono(38, 18), L("p", 50.5, 0), L(4, 30, 10), R(8, 14, 0), R(9, 30, -4), B(14.7, 0.2)],
     balonEn: "r8",
     acciones: [
       corre("r9", 37, -3.5), a(corre("lp", 39.5, -3)), a(pase("lp")),
@@ -167,9 +170,10 @@ export default [
     id: "se-cornerdef", cat: "senior", obj: "abp",
     titulo: "Córner defensivo: zona mixta",
     objetivo: "Defender un córner con jugadores en zona y marcas individuales, despejar lejos y salir.",
-    dur: 18, jugadores: "6 defienden + portero contra 5", material: { balones: 10, petos: 6, porteria: 1 },
+    dur: 18, jugadores: "6 defienden + portero contra 5", material: { balones: 10, petos: 6, porteria: 1, setas: 2 },
     zona: [-38, -12, 30, 46], escala: 0.6,
     fichas: [
+      seta(-36, -8), seta(-36, 8),
       R(7, -52, -33.5), R(4, -42, -4), R(5, -41, 5), R(9, -43, -9),
       L("p", -51.5, 0), L(2, -51, -3.6), L(4, -48, -2), L(5, -48, 2.5), L(8, -43, 7.5), L(6, -46, -7), L(7, -36, -24),
       B(-51.4, -33),
