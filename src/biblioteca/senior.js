@@ -168,10 +168,10 @@ export default [
     titulo: "Córner defensivo: zona mixta",
     objetivo: "Defender un córner con jugadores en zona y marcas individuales, despejar lejos y salir.",
     dur: 18, jugadores: "6 defienden + portero contra 5", material: { balones: 10, petos: 6, porteria: 1 },
-    zona: [-38, -12, 30, 46],
+    zona: [-38, -12, 30, 46], escala: 0.6,
     fichas: [
       R(7, -52, -33.5), R(4, -42, -4), R(5, -41, 5), R(9, -43, -9),
-      L("p", -51.5, 0), L(2, -51, -3.6), L(4, -48, -2), L(5, -48, 2.5), L(8, -42.5, 5.8), L(6, -46, -7), L(7, -36, -24),
+      L("p", -51.5, 0), L(2, -51, -3.6), L(4, -48, -2), L(5, -48, 2.5), L(8, -43, 7.5), L(6, -46, -7), L(7, -36, -24),
       B(-51.4, -33),
     ],
     balonEn: "r7",

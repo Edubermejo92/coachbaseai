@@ -139,7 +139,7 @@ export default [
     dur: 12, jugadores: "4 atacantes, 3 defensas y portero", material: { balones: 8, petos: 4, porteria: 1 },
     zona: [44, 16, 18, 37],
     fichas: [
-      L(1, 52, 33.5), L(2, 46, 30), L(3, 43, 9), L(4, 39, 2), R(2, 49, 5), R(3, 47, -1), R(4, 44, 12), R("p", 51.5, 0), B(51.6, 33),
+      L(1, 52, 33.5), L(2, 46, 30), L(3, 42, 8), L(4, 39, 2), R(2, 49, 5), R(3, 47, -1), R(4, 44.5, 12.5), R("p", 51.5, 0), B(51.6, 33),
     ],
     balonEn: "l1",
     acciones: [

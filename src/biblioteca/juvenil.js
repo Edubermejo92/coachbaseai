@@ -171,9 +171,9 @@ export default [
     titulo: "Falta frontal con engaño",
     objetivo: "Amago del lanzador y pase corto al jugador que sale de la barrera para un disparo sin oposición.",
     dur: 15, jugadores: "3 atacantes, barrera de 3 y portero", material: { balones: 10, petos: 3, porteria: 1 },
-    zona: [41, 2, 26, 24],
+    zona: [41, 2, 26, 24], escala: 0.45,
     fichas: [
-      L(10, 31, 2), L(8, 30, 4.5), L(9, 39, 4.5), R(1, 40, -1), R(2, 40, 0), R(3, 40, 1), R("p", 51.5, -1), B(31.7, 2.2),
+      L(10, 31, 2), L(8, 30, 4.5), L(9, 39, 4.5), R(1, 40, -2), R(2, 40, 0), R(3, 40, 2), R("p", 51.5, -1), B(31.7, 2.2),
     ],
     balonEn: "l10",
     acciones: [

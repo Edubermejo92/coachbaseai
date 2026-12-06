@@ -116,7 +116,7 @@ export function ejercicio(def) {
   };
   /* Fichas más pequeñas cuanto más pequeño es el espacio: en una zona de
      15 m las de siempre (unos 4 m de diámetro) se tapan unas a otras. */
-  const escala = Math.round(lim(encuadre.w / 900, 0.42, 1) * 100) / 100;
+  const escala = def.escala ?? Math.round(lim(encuadre.w / 900, 0.42, 1) * 100) / 100;
   let m = 0;
   const tokens = def.fichas.map((f) => (f.id ? f : { ...f, id: `m${++m}` }));
   return {

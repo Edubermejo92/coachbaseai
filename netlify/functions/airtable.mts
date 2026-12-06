@@ -2234,6 +2234,27 @@ const atender = async (req: Request) => {
     if (res === "plantillas") {
       const team = url.searchParams.get("team") || "";
       const club = url.searchParams.get("club") || "";
+      /* Escribir guiones y sesiones (también las copias de la Biblioteca) es
+         del cuerpo técnico con permiso de entrenamientos -lo mismo que la app
+         llama editTraining: dirección del club, entrenador y segundo- y solo
+         en sus equipos. Antes cualquier sesión que no fuera de familia o
+         jugador podía escribir en el equipo que dijera la petición. Sumar un
+         uso (usar=1) no cambia nada del guion y lo puede hacer quien lo ve. */
+      const esUsar = req.method === "PATCH" && url.searchParams.get("usar") === "1";
+      if (req.method !== "GET" && !esUsar) {
+        const editaEntrenos = esMaster || ["club", "director", "entrenador", "segundo"].includes(rolKey(sesion?.rol));
+        if (!editaEntrenos) return j({ ok: false, reason: "no_autorizado" }, 403);
+      }
+      /* Para cambiar o borrar uno que ya existe: tiene que ser de un equipo
+         suyo, o del club si es la dirección del club. */
+      const puedeTocarGuion = async (recId: string) => {
+        const actual = await filaPorId(T_ENTRENAMIENTOS, recId).catch(() => null);
+        if (!actual) return false;
+        const equipos: string[] = actual.fields?.[EN.equipo] || [];
+        for (const e of equipos) if (await puedeEquipo(e)) return true;
+        const clubDe: string = (actual.fields?.[EN.club] || [])[0] || "";
+        return !!clubDe && (esMaster || dirigeClub) && await puedeClub(clubDe);
+      };
       if (req.method === "GET") {
         const recs = await list(T_ENTRENAMIENTOS);
         /* Antes esta lista excluía todo lo que no fuera un guion reutilizable
@@ -2273,6 +2294,10 @@ const atender = async (req: Request) => {
       if (req.method === "POST") {
         const b = await req.json();
         if (!b.nombre) return j({ ok: false, reason: "falta_nombre" }, 400);
+        if (b.teamRec && !await puedeEquipo(String(b.teamRec))) return j({ ok: false, reason: "no_autorizado" }, 403);
+        if (b.clubRec && !await puedeClub(String(b.clubRec))) return j({ ok: false, reason: "no_autorizado" }, 403);
+        /* Sin equipo solo vale para la dirección del club (un guion de club). */
+        if (!b.teamRec && !(b.clubRec && (esMaster || dirigeClub))) return j({ ok: false, reason: "falta_equipo" }, 400);
         /* plantilla:false guarda una SESIÓN concreta (la del día, con su hora)
            en vez de un guion reutilizable. Antes esto estaba fijado a true y
            no había forma de guardar el entrenamiento ya montado.
@@ -2295,6 +2320,7 @@ const atender = async (req: Request) => {
         return j({ ok: !!d?.id, rec: d?.id }, d?.id ? 200 : 400);
       }
       if (req.method === "PATCH" && id) {
+        if (!esUsar && !await puedeTocarGuion(id)) return j({ ok: false, reason: "no_autorizado" }, 403);
         const fields: Record<string, unknown> = {};
         if (url.searchParams.get("usar") === "1") {
           /* Leer y sumar: Airtable no tiene incremento atómico. Con un solo
@@ -2315,6 +2341,7 @@ const atender = async (req: Request) => {
         return j({ ok: r.ok }, r.ok ? 200 : 400);
       }
       if (req.method === "DELETE" && id) {
+        if (!await puedeTocarGuion(id)) return j({ ok: false, reason: "no_autorizado" }, 403);
         const r = await fetch(`${table(T_ENTRENAMIENTOS)}/${id}`, { method: "DELETE", headers: H });
         return j({ ok: r.ok }, r.ok ? 200 : 400);
       }

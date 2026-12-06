@@ -23,7 +23,7 @@ const ANCHOS = [360, 390, 412]; // los móviles más comunes
    la lista de categorías) y este script no lo veía porque no pasaba por
    ahí. Ahora recorre todas las pantallas del entrenador. */
 const PESTANAS = [/^Inicio$/, /^Jugadores$/, /^Alineación$/, /^Convocatoria$/, /^Entrenamiento$/, /^Calendario$/,
-  /^Ejercicios$/, /^Estadísticas$/, /^Premium$/, /^Disciplina$/, /^Asistencia$/, /^Lesiones$/, /^Liga$/,
+  /^Biblioteca$/, /^Estadísticas$/, /^Premium$/, /^Disciplina$/, /^Asistencia$/, /^Lesiones$/, /^Liga$/,
   /^Temporada$/, /^Pizarra$/, /^Modo partido$/, /^Material$/, /^Normativa$/, /^Usuarios$/, /^Tienda$/];
 const CANCION = "Wiz Khalifa - Black And Yellow [G-Mix] ft. Snoop Dogg, Juicy J & T-Pain.mp3";
 
