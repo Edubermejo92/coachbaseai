@@ -123,7 +123,7 @@ export function ejercicio(def) {
     ...def,
     material: def.material || {},
     tokens,
-    shapes: [{ id: "zona", tool: "zone", pts: [z0, z1], color: "#FFFFFF", width: 2 }],
+    shapes: [{ id: "zona", tool: "zone", pts: [z0, z1], color: "#FFFFFF", width: 1 }],
     encuadre,
     escala,
     espacio: `${largo} × ${ancho} m`,

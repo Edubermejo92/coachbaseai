@@ -135,6 +135,57 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## Biblioteca de entrenamientos y pizarra mejorada (v3.11.0, rama `claude/biblioteca-entrenamientos`)
+- Edu: mejorar la pizarra (2D y 3D), crear una biblioteca de entrenamientos reales por categoría
+  que cada club pueda copiar y editar, montar sesiones arrastrando, y que cada entrenamiento tenga
+  su propia animación en la pizarra (fichas, balón y flechas moviéndose), sin repetidos.
+- **Rama nueva** `claude/biblioteca-entrenamientos` (Netlify publica la de producción
+  `claude/coachbase-chamartín-documento-hy5fa3`: esto NO está en producción hasta unirlo).
+- **Contenido** `src/biblioteca/` (base.js + un archivo por categoría + index.js): 50 ejercicios
+  originales escritos para CoachBase. Prebenjamín 6, benjamín 7, alevín 7, infantil 7, cadete 7,
+  juvenil 8, senior 8. Objetivos: calentamiento, técnica, táctica, físico integrado, porteros, ABP
+  (desde alevín) y vuelta a la calma. Cada uno: título, objetivo, duración, jugadores, espacio,
+  material (claves de MATERIAL), pasos, variantes fácil/difícil, puntos clave y errores típicos.
+  Se escriben EN METROS desde el centro del campo (`P(x, y)`), con `zona` = [cx, cy, largo, ancho];
+  `ejercicio()` calcula encuadre 25:16 y `escala` de fichas (se puede forzar con `escala`).
+  Cada PASO del texto = una fase del motor (acciones con `a()` = a la vez). Se carga con import()
+  al abrir Biblioteca o Entrenamiento (chunk aparte). Solo en español (los botones, en 5 idiomas).
+- **Motor** `src/jugada3d.js`, todo aditivo: comodines (`neutral`), `por` (puntos de paso en
+  desmarque/conducción), `tiro.hacia`, `opciones.dir` en construirJugada/pasosDeJugada, y
+  `posicionesEn(jug, n, t)` / `puntoEnRuta` para la animación 2D. Sin esos campos sale idéntico:
+  `pruebas/fijas/jugadas-modelo-antes.json` es la foto de las 9 jugadas de ejemplo de antes.
+- **Pizarra 2D** (App.jsx): `FichaPizarra` es el único dibujo de fichas (pizarra, miniaturas de
+  Jugadas, ExerciseBoard). Balón con gajos; conos naranjas y setas amarillas (como en el 3D);
+  comodín amarillo; pica, escalera, valla; miniportería con `rot` (sin `rot`, el dibujo de
+  siempre); herramienta Girar. Menú Vista: modo exterior (`cb_wb_exterior`), colores de equipo
+  (`COLORES_EQUIPO`, se guardan en la jugada como `colores`) y tamaño de fichas (`escala`). Entre
+  pasos las fichas se desplazan (`animarFichas`). Conducción con `curva` = zigzag por toda la ruta.
+- **3D** (`pizarra3d.js`): opciones `colores` y `exagera`; material nuevo; comodín; `enfocar(rect)`
+  encuadra la cámara en la zona del ejercicio.
+- **Pantalla**: el apartado `ejercicios` se llama ahora «Biblioteca» (mismo id: no se tocó la
+  configuración de menús por rol). `renderBiblioteca`: buscador y filtros (categoría, de entrada la
+  del equipo por su nombre; objetivo; duración; material). Detalle con `PizarraAnimada` (vídeo
+  interactivo: reproducir, pausa, paso anterior/siguiente, ½×, exterior; flechas que se dibujan al
+  recorrerse) y `Biblio3D` (portal, paso a paso). 3D y abrir en la pizarra = PRO; mirar, gratis.
+  Los 35 ejercicios de antes siguen debajo como «Ejercicios rápidos para la pizarra».
+- **Copiar a mi club**: `copiarAlClub` → guion (`?res=plantillas`, plantilla:true) con un bloque
+  `bloqueDeBiblioteca` que copia TODO (ficha de textos, board con tokens/shapes/encuadre/escala y
+  jugada3d). Para el equipo o compartido con todo el club. Se edita con `EditorGuion` (✎): textos,
+  minutos, parte, material y cambiar la pizarra por una jugada guardada. El original no cambia.
+- **Sesión**: bloques con `fase` inicio/principal/final (`PARTES_SESION`), ordenados por parte,
+  arrastrar y soltar con el asa ⠿ (pointer events + elementFromPoint, vale con el dedo) y botones
+  ▲▼ + selector de parte. «⧉ Duplicar» en guiones y sesiones publicadas: otra fecha (y otra
+  categoría si dirige el club). En su equipo pasa por `publicarSesion` (el segundo propone).
+  El Word incluye objetivo y pasos de los bloques de la biblioteca; el material se agrupa.
+- **Permisos en el servidor** (`?res=plantillas`): escribir pide club/director/entrenador/segundo
+  (o Master); POST solo en equipos propios (`puedeEquipo`) y club propio (`puedeClub`); PATCH y
+  DELETE solo si el guion es de un equipo suyo o, para la dirección, de su club. `usar=1` libre.
+- Pruebas: `pruebas34.mjs` (43): compatibilidad, biblioteca completa (campos, pasos = fases,
+  dentro de su espacio, sin solapes, sin animaciones repetidas), animación 2D y permisos.
+  Navegador: copiar / editar / arrastrar / duplicar probados con la función real sobre datos de
+  prueba (servidor local con pruebas/run.mjs); 3D y pizarra en escritorio; móvil 360–412 sin
+  desbordes (medir-ancho ahora visita «Biblioteca»).
+
 ## Clubes de Madrid en orden y la demo de un toque (v3.10.0)
 - «En nombre de tu club añade todos los equipos de Madrid en orden alfabético y mejora el
   funcionamiento de ver la demo sin registrarse» (Edu, 3 dic 2026).
@@ -1332,7 +1383,7 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
 
 ## Pruebas
 - `npm test` = `pruebas/todas.mjs`: todas las pruebas en modo Airtable (fakeair) y en modo Supabase
-  (PGlite = Postgres real + `pruebas/fakesupabase.mjs`). 2026-12-03: 724 ✓ / 863 ✓, 0 fallos.
+  (PGlite = Postgres real + `pruebas/fakesupabase.mjs`). 2026-12-06: 767 ✓ / 906 ✓, 0 fallos.
 - Desde la sesión de Claude NO hay red hacia airtable.com ni supabase.co (proxy 403): la prueba
   real contra Supabase la hace la propia app en Netlify.
 

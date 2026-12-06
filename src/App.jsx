@@ -13497,7 +13497,10 @@ export default function App() {
       if (!vivo) return;
       setBib(m);
       /* De entrada, la categoría del equipo: es lo que el entrenador busca. */
-      const cat = catBiblioteca(`${session?.team?.cat || ""} ${session?.team?.name || ""}`);
+      /* Primero el nombre ("Senior A", "Infantil B"): `cat` puede venir
+         vacío o con el valor por defecto ("infantil") si el equipo no la
+         tiene guardada. */
+      const cat = catBiblioteca(session?.team?.name) || catBiblioteca(session?.team?.cat);
       if (cat) setBlFiltro((f) => (f.cat ? f : { ...f, cat }));
     }).catch(() => {});
     return () => { vivo = false; };
@@ -13752,7 +13755,20 @@ export default function App() {
   const trainFaltan = Math.max(0, trainTarget - trainTotal);
   const trainSobran = Math.max(0, trainTotal - trainTarget);
   const trainCompleta = trainBlocks.length > 0 && trainTotal >= trainTarget;
-  const trainMaterials = [...new Set(trainBlocks.flatMap((b) => b.materials || []))];
+  /* "5 conos" y "4 conos" de dos ejercicios suman lo que hay que llevar:
+     se cuenta el máximo que usa un ejercicio (no se usan a la vez). */
+  const trainMaterials = (() => {
+    const max = new Map(), sueltos = [];
+    for (const m of trainBlocks.flatMap((b) => b.materials || [])) {
+      const r = String(m).match(/^(\d+)\s+(.+)$/);
+      if (!r) { if (!sueltos.includes(m)) sueltos.push(m); continue; }
+      const n = Number(r[1]);
+      const clave = norm(r[2]).replace(/(es|s)\b/g, "");
+      const prev = max.get(clave);
+      if (!prev || n > prev.n) max.set(clave, { n, txt: m });
+    }
+    return [...[...max.values()].map((x) => x.txt), ...sueltos];
+  })();
   /* La sesión va en tres partes: calentamiento, parte principal y vuelta a
      la calma. Cada bloque dice la suya (`fase`; los de antes, sin ella, son
      de la parte principal) y la lista se mantiene en ese orden, que es el
@@ -28355,7 +28371,7 @@ export default function App() {
                     {!bloques.length && <div className="text-[11px] py-2 text-center" style={{ color: C.dim }}>{t(arrastre ? "tr.dropHere" : "tr.partEmpty")}</div>}
                     <div className="space-y-2">
                       {bloques.map((b) => { const i = trainBlocks.indexOf(b); return (
-                <div key={b.id} data-bloque={String(b.id)} className="rounded-lg border p-3 flex items-center gap-3 transition-opacity"
+                <div key={b.id} data-bloque={String(b.id)} className="rounded-lg border p-3 flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 transition-opacity"
                   style={{ borderColor: soltarEn?.antes === b.id ? AC : C.line, borderTopWidth: soltarEn?.antes === b.id ? 3 : 1, background: C.panel2, opacity: arrastre?.id === b.id ? 0.45 : 1 }}>
                   {/* Asa para arrastrar: con el dedo o el ratón. Captura el
                       puntero, así el movimiento llega aunque salga del botón,
@@ -28409,11 +28425,13 @@ export default function App() {
                           {tablerosGuardados.map((j) => <option key={j.id} value={j.name}>{j.name}</option>)}
                         </optgroup>
                       </select>
-                    ) : (
+                    ) : !b.board && (
                       <div className="mt-1 text-[10px]" style={{ color: C.dim }}>{t("tr.boardEmpty")}</div>
                     )}
                   </div>
-                  <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+                  {/* En el móvil, debajo y a lo ancho: al lado se comían el texto
+                      del bloque, que quedaba en una columna de una palabra. */}
+                  <div className="flex items-center gap-2 w-full sm:w-auto sm:shrink-0 flex-wrap justify-end">
                     <select value={b.fase || "principal"} onChange={(e) => faseBloque(b.id, e.target.value)} aria-label={t("tr.part")}
                       className="text-[11px] rounded border px-1 py-0.5 outline-none max-w-[7.5rem]" style={{ background: C.panel, borderColor: C.line, color: C.dim }}>
                       {PARTES_SESION.map((k) => <option key={k} value={k}>{t(`tr.part.${k}`)}</option>)}
