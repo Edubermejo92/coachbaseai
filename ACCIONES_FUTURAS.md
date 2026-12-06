@@ -22,9 +22,11 @@ Hecho en la rama `claude/biblioteca-entrenamientos` (ver MEMORIA_PROYECTO.md).
 10. [x] Asistencia y pase de lista guardados por `rec` y no por puesto, con conversión automática
        de lo antiguo (v3.16.0). Queda por puesto, igual que antes: la alineación, la convocatoria
        abierta y los motivos de descarte (viven poco y se rehacen cada partido).
-11. [ ] Minutos: en Supabase nadie tiene minutos (no se ha llevado ningún partido con «Iniciar
-       partido»). Para que «Menos participación» sirva, llevar el partido con la app o apuntar los
-       minutos a mano en Estadísticas → Ajustes a mano.
+11. [x] Minutos estimados (35 por partido de titular) con las alineaciones guardadas (v3.17.0).
+12. [ ] Edu — en la nube solo hay 3 jornadas con el once guardado (J6, J7, J9). Si se apuntaron
+       más, puede que se quedaran en el móvil sin subir: guardar la alineación de cada jornada
+       desde Alineación con el partido elegido. Opcional: contar también a los suplentes
+       (p. ej. 10 min) si se guarda la convocatoria de cada partido.
 
 ## Reseñas de Google Play (v2.93.0, 7 nov 2026)
 La parte web está hecha y desplegada; el puente nativo lo tiene que encender Edu.

@@ -135,6 +135,21 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## Minutos estimados con las alineaciones de cada partido (v3.17.0)
+- Edu: «sí hay participación: he apuntado la alineación de cada partido… haz una media de que
+  todos juegan los 35 minutos reglamentarios». Sin actas de «Iniciar partido» no hay minutos
+  reales, pero el once de cada jornada sí está en `alineaciones_partidos` (EQ
+  fldAlinPartidosQ8: { recPartido: { lineup: { puesto: recJugador }, fecha, j, rival } }).
+- `src/estadisticas.js`: MIN_ESTIMADOS_TITULAR = 35, `partidosSoloAlineacion` (las que no tienen
+  acta, por `partido` o por fecha), `titularEn`, `minutosEstimadosDe`. En App.jsx
+  `minTemporada` = minutos del acta + estimados; `minTexto` pone «≈» si hay estimación. Se usa
+  en Inicio (Menos participación, ya sin los jugadores de apoyo), Estadísticas (Menor
+  participación) y la ficha del jugador, con la nota h.lessMinEst.
+- Solo se sabe el once titular: los suplentes no suman (no hay convocatorias guardadas en la
+  nube del Infantil B). En la nube hay 3 jornadas con once guardado (J6, J7, J9): Enrique ≈105,
+  Santiago ≈70; con 0, Matteo (lesionado), Mateo Rivera e Iván Díez.
+- pruebas36 (11).
+
 ## Asistencia y pase de lista guardados por jugador, no por puesto (v3.16.0)
 - Edu: «Arregla lo de la asistencia guardada por puesto» (riesgo apuntado en v3.15.0).
 - Antes: la asistencia del día (EQ.asistencia) y el pase de lista de Disciplina (EQ.paseLista)

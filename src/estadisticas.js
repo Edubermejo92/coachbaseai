@@ -135,6 +135,38 @@ export const totalesDe = (historial, p) => {
    participación" y en la ficha del jugador. */
 export const minutosDe = (historial, p) => totalesDe(historial, p).minutos;
 
+/* ---- Minutos estimados con las alineaciones de cada partido ----
+   Muchos partidos no se llevan con «Iniciar partido», pero el once sí se
+   guarda en Alineación para cada jornada (res=alineaciones-partidos: una
+   entrada por partido con `lineup` = { puesto: rec del jugador }). Sin acta
+   no se saben los minutos de verdad, así que se estima: cada partido en el
+   once titular cuenta MIN_ESTIMADOS_TITULAR minutos (lo acordado con el
+   club: de media, lo reglamentario de un tiempo). Un partido que SÍ tiene
+   acta no se cuenta aquí: manda el acta, para no sumarlo dos veces. */
+export const MIN_ESTIMADOS_TITULAR = 35;
+export const partidosSoloAlineacion = (alineaciones, historial) => {
+  const conActa = new Set();
+  const diasConActa = new Set();
+  for (const m of partidosConFicha(historial)) {
+    if (m.partido != null && m.partido !== "") conActa.add(String(m.partido));
+    if (m.fecha) diasConActa.add(String(m.fecha));
+  }
+  return Object.entries(alineaciones && typeof alineaciones === "object" ? alineaciones : {})
+    .filter(([k, a]) => a && a.lineup && typeof a.lineup === "object"
+      && !conActa.has(String(k)) && !(a.fecha && diasConActa.has(String(a.fecha))))
+    .map(([k, a]) => ({ partido: k, ...a }));
+};
+/* ¿Está el jugador en el once de esa alineación? Por su rec; si la
+   alineación se guardó sin nube (valores numéricos), por su id. */
+export const titularEn = (a, p) => {
+  if (!a || !a.lineup || !p) return false;
+  const vals = Object.values(a.lineup).map((v) => String(v ?? ""));
+  if (p.rec && vals.includes(String(p.rec))) return true;
+  return p.id != null && vals.some((v) => /^\d+$/.test(v) && v === String(p.id));
+};
+export const minutosEstimadosDe = (alineaciones, historial, p, porPartido = MIN_ESTIMADOS_TITULAR) =>
+  partidosSoloAlineacion(alineaciones, historial).filter((a) => titularEn(a, p)).length * porPartido;
+
 /* La tabla de la temporada, una fila por jugador. Se construye desde los
    partidos y no desde la plantilla de hoy a propósito: quien se fue en
    enero jugó lo que jugó, y borrarlo de la tabla sería falsear la
