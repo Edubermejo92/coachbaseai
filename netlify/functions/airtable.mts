@@ -2007,11 +2007,17 @@ const atender = async (req: Request) => {
           if (dEq) {
             try {
               const todo = JSON.parse(dEq?.fields?.[EQ.asistencia] || "{}") || {};
+              /* Desde la v3.16 la app guarda cada marca con el rec del
+                 jugador; lo anterior iba por su puesto en la plantilla. Se
+                 leen las dos (igual que src/asistencia.js: si hay las dos,
+                 manda la de puesto, que solo la escribe una app sin
+                 actualizar después de la conversión). */
+              const marca = (d: any) => (d && (d[pid] || d[hijoRec])) || "";
               /* Solo los días en que el hijo tiene marca: si llegó a mitad
                  de temporada, los días de antes no son faltas suyas. */
-              const dias = Object.values(todo).filter((d: any) => d && d[pid]);
+              const dias = Object.values(todo).filter((d: any) => marca(d));
               if (dias.length) {
-                const presentes = dias.filter((d: any) => d[pid] === "presente").length;
+                const presentes = dias.filter((d: any) => marca(d) === "presente").length;
                 asistencia = { pct: Math.round((presentes / dias.length) * 100), dias: dias.length };
               }
               /* Los últimos 40 días con lista, del más reciente al más
@@ -2019,7 +2025,7 @@ const atender = async (req: Request) => {
                  bastante para no engordar la respuesta. */
               asistDias = Object.entries(todo)
                 .filter(([dia, d]: any) => /^\d{4}-\d{2}-\d{2}$/.test(dia) && d && Object.keys(d).length > 0)
-                .map(([dia, d]: any) => ({ d: String(dia), e: String(d[pid] || "") }))
+                .map(([dia, d]: any) => ({ d: String(dia), e: String(marca(d)) }))
                 .sort((a, b) => b.d.localeCompare(a.d))
                 .slice(0, 40);
             } catch { /* json roto en Airtable: se ignora */ }

@@ -58,5 +58,15 @@ dice("ve el % de asistencia de su hijo, no la plantilla", r.body.hijo?.Nombre ==
 dice("con el cálculo correcto (0 de 1 día con marca suya)", r.body.asistencia?.pct === 0 && r.body.asistencia?.dias === 1, JSON.stringify(r.body.asistencia));
 dice("y no la asistencia de sus compañeros", !("1" in (r.body.asistencia || {})), "ok");
 
+/* ---- v3.16: la app guarda cada marca con el rec del jugador ----
+   Jugador 5 es recJ4. Un día por rec (presente) y otro con la clave antigua
+   de puesto (enfermedad): se leen los dos. */
+const porRec = { "2026-09-03": { recJ4: "presente", recJ0: "presente" }, "2026-09-04": { "5": "enfermedad" } };
+r = await call("?res=asistencia&team=recSEN", { method: "POST", token: tDir, body: { asistencia: JSON.stringify(porRec) } });
+dice("se guarda la asistencia por rec", r.body.ok === true, JSON.stringify(r.body));
+r = await call("?res=hijo", { token: tFamilia });
+dice("la familia lee la marca guardada por rec y la antigua por puesto (1 de 2)", r.body.asistencia?.pct === 50 && r.body.asistencia?.dias === 2, JSON.stringify(r.body.asistencia));
+dice("y sus días, con el estado de cada uno", JSON.stringify(r.body.asistDias) === JSON.stringify([{ d: "2026-09-04", e: "enfermedad" }, { d: "2026-09-03", e: "presente" }]), JSON.stringify(r.body.asistDias));
+
 console.log(`\n${ok} correctas · ${mal} fallos`);
 process.exit(mal ? 1 : 0);

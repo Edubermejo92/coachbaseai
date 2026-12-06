@@ -135,6 +135,29 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## Asistencia y pase de lista guardados por jugador, no por puesto (v3.16.0)
+- Edu: «Arregla lo de la asistencia guardada por puesto» (riesgo apuntado en v3.15.0).
+- Antes: la asistencia del día (EQ.asistencia) y el pase de lista de Disciplina (EQ.paseLista)
+  eran { día: { id: marca } } con el `id` del jugador = su puesto en la plantilla (jugFromAir:
+  id i+1). Borrar a uno del medio y volver a cargar pasaba sus marcas al de al lado.
+- Ahora se guardan con el `rec` del jugador. `src/asistencia.js` (puro): `porId` (guardado →
+  pantalla por id), `paraGuardar` (pantalla → guardado, conservando las marcas de quien ya no
+  está), `quedanPuestos`, `marcaGuardada`. En App.jsx el estado guardado es `asistGuardada` /
+  `attGuardado`; `asistencia` y `attend` son useMemo de la traducción y `setAsistencia` /
+  `setAttend` traducen de vuelta, así que el resto de la pantalla no ha cambiado (sigue con
+  `[p.id]`). localStorage y la nube guardan ya el formato por rec.
+- Lo antiguo (claves numéricas) se lee como antes (por puesto) y se convierte solo: cuando la
+  asistencia de la nube y la plantilla cargada son del MISMO equipo (asistDeRef/attDeRef y
+  plantillaDeRef) y quien la abre puede marcar (editSquad / editDiscipline), se pasa a rec y se
+  sube. Si una app sin actualizar escribe por puesto encima, manda la marca de puesto (la más
+  nueva) y se vuelve a convertir.
+- Servidor `?res=hijo`: lee la marca del hijo por puesto o por su rec.
+- Lo que ya estuviera descolocado por un borrado anterior a esta versión no se puede adivinar.
+- Historial por jugador: sin ninguna marca dice «Todavía sin ninguna marca» (as.histNoMarks).
+- Pruebas: pruebas35 (21, nueva) y pruebas7 (+3). Comprobado en navegador con el servidor de
+  pruebas: lo antiguo se convierte al abrir la app; tras borrar al jugador 2, el 3 conserva su
+  marca y nadie hereda la del borrado. Total 802 ✓ / 941 ✓.
+
 ## Revisión v3.11–v3.14 y arreglos de Inicio y Asistencia (v3.15.0)
 - Edu pidió «Revisalo». Revisión del código de v3.11–v3.14 y del sentido futbolístico de los 20
   ejercicios PRO y las situaciones (diagramas de cada uno con todos los trazos):
@@ -166,8 +189,7 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   quien llegó tarde (Francisco Vinagre, 3 de 28, «no ha faltado ningún día») salía el primero con
   11 %. Ahora solo cuentan los días con marca de ese jugador (historial, attPct de Estadísticas y
   `?res=hijo` en el servidor). Sin ninguna marca: «—» y al final de la lista.
-- Ojo (sin tocar): la asistencia se guarda por `p.id`, que es la posición del jugador en la
-  plantilla; borrar a un jugador del medio movería las marcas de los de detrás.
+- Ojo: la asistencia se guardaba por `p.id` (posición en la plantilla). Arreglado en v3.16.0.
 - pruebas34 (54), pruebas7 actualizada. Total 778 ✓ / 917 ✓.
 
 ## Pack PRO de la biblioteca (v3.14.0)

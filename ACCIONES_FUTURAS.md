@@ -19,9 +19,9 @@ Hecho en la rama `claude/biblioteca-entrenamientos` (ver MEMORIA_PROYECTO.md).
 8. [ ] Visual: los conos y setas de las jugadas ya guardadas se ven ahora naranjas y amarillos y el
        balón con gajos (posiciones y todo lo demás, igual). Si algún club lo prefiere gris, es
        COL_FICHA en App.jsx.
-10. [ ] Asistencia guardada por posición en la plantilla (`p.id`): si se borra un jugador del medio,
-       las marcas de los de detrás pasarían al de al lado. Pasar a guardarla por `rec` (con
-       migración de lo ya guardado) antes de permitir borrar jugadores con historial (v3.15.0).
+10. [x] Asistencia y pase de lista guardados por `rec` y no por puesto, con conversión automática
+       de lo antiguo (v3.16.0). Queda por puesto, igual que antes: la alineación, la convocatoria
+       abierta y los motivos de descarte (viven poco y se rehacen cada partido).
 11. [ ] Minutos: en Supabase nadie tiene minutos (no se ha llevado ningún partido con «Iniciar
        partido»). Para que «Menos participación» sirva, llevar el partido con la app o apuntar los
        minutos a mano en Estadísticas → Ajustes a mano.
