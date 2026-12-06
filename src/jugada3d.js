@@ -19,8 +19,15 @@
      arrastre   { j, def, hasta }  `j` corre y el defensa `def` le sigue
      doblar     { j, comp, hasta } `j` pasa por detrás y por fuera de `comp`
      presion    { j }              el rival `j` sale a por el que tiene el balón
-     tiro       {}                 el que tiene el balón tira a portería
+     tiro       { hacia? }         el que tiene el balón tira a portería (o a
+                                   `hacia`, p. ej. una miniportería)
    `junto: true` la hace a la vez que la anterior: las dos forman un paso.
+   `por: [{x,y}…]` (desmarque y conducción) son puntos de paso antes de
+   `hasta`: un slalom entre conos, una carrera en curva.
+   Además de los dos equipos ("home" y "away") puede haber comodines
+   ("neutral"): juegan con quien tiene el balón, no presionan.
+   Todo lo que no lleva `por`, `hacia` ni comodines se monta exactamente
+   igual que antes (pruebas34 lo compara con una foto de las jugadas).
    ============================================================ */
 
 export const TIPOS_JUGADA = ["pase", "desmarque", "conduccion", "arrastre", "doblar", "presion", "tiro"];
@@ -44,6 +51,7 @@ const metros = (a, b) => Math.hypot((b.x - a.x) * M_X, (b.y - a.y) * M_Y);
 const lim = (v, a, b) => Math.max(a, Math.min(b, v));
 const largoRuta = (r) => r.slice(1).reduce((s, p, i) => s + metros(r[i], p), 0);
 const dentro = (p) => ({ x: lim(p.x, 6, 994), y: lim(p.y, 6, 634) });
+const puntos = (por) => (Array.isArray(por) ? por.filter((q) => q && Number.isFinite(q.x) && Number.isFinite(q.y)) : []);
 const unit = (a, b) => {
   const dx = (b.x - a.x) * M_X, dy = (b.y - a.y) * M_Y, n = Math.hypot(dx, dy) || 1;
   return { x: dx / n / M_X, y: dy / n / M_Y }; // un metro, en unidades de la pizarra
@@ -76,7 +84,7 @@ export function construirJugada(tokens = [], acciones = [], balonEn = null) {
   const tipoDe = {};
   const pos = {};
   for (const t of tokens) {
-    if (t.type !== "home" && t.type !== "away") continue;
+    if (t.type !== "home" && t.type !== "away" && t.type !== "neutral") continue;
     const id = String(t.id);
     pos[id] = { x: t.x, y: t.y };
     tipoDe[id] = t.type;
@@ -129,7 +137,7 @@ export function construirJugada(tokens = [], acciones = [], balonEn = null) {
         if (!j || !pos[j]) { errores[i] = "sinJugador"; continue; }
         if (!a.hasta) { errores[i] = "sinDestino"; continue; }
         if (j === poseedor) { conduce.add(i); continue; } // va con el balón: más abajo
-        correr(j, [ini[j], a.hasta], i, esRival(j) ? "defensa" : "ataque");
+        correr(j, [ini[j], ...puntos(a.por), a.hasta], i, esRival(j) ? "defensa" : "ataque");
       } else if (a.tipo === "arrastre") {
         const d = a.def != null ? String(a.def) : null;
         if (!j || !pos[j] || !d || !pos[d]) { errores[i] = "sinJugador"; continue; }
@@ -169,7 +177,7 @@ export function construirJugada(tokens = [], acciones = [], balonEn = null) {
         info[i].de = p;
         /* Si acaba de recibir corriendo, conduce desde donde la recibe. */
         const antes = finDe[p];
-        correr(p, [antes ? antes.hasta : ini[p], a.hasta], i, "conduccion", Math.max(cursorBalon, antes ? antes.fin : 0), T_CONDUCCION);
+        correr(p, [antes ? antes.hasta : ini[p], ...puntos(a.por), a.hasta], i, "conduccion", Math.max(cursorBalon, antes ? antes.fin : 0), T_CONDUCCION);
         const m = movs[movs.length - 1];
         segs.push({ tipo: "sigue", id: p, t0: m.t0, dur: m.dur, dir, accion: i });
         cursorBalon = m.t0 + m.dur;
@@ -200,7 +208,7 @@ export function construirJugada(tokens = [], acciones = [], balonEn = null) {
         info[i].de = poseedor;
         const desde = balon || alPie(ini[poseedor], dir);
         /* Al palo largo: es lo que se enseña. */
-        const destino = { x: dir > 0 ? 994 : 6, y: 320 + (desde.y < 320 ? 24 : -24) };
+        const destino = a.hacia ? dentro(a.hacia) : { x: dir > 0 ? 994 : 6, y: 320 + (desde.y < 320 ? 24 : -24) };
         const m = metros(desde, destino);
         segs.push({ tipo: "vuelo", desde, hasta: destino, alto: 1.4, t0: cursorBalon, dur: T_TIRO(m), accion: i, tiro: true, de: poseedor });
         cursorBalon += T_TIRO(m);
@@ -257,7 +265,10 @@ export function trazosJugada(jug, { resaltar = null, solo = null, color = "#FFFF
     const sitios = [];
     for (const m of f.movs) {
       const col = m.clase === "defensa" ? rival : color;
-      out.push({ id: `j3-${n}-${m.id}-${m.accion}`, tool: m.clase === "conduccion" ? "dribble" : "arrow", pts: m.ruta, color: col, width: 4, ...tenue });
+      /* Una conducción con puntos de paso (un slalom) dibuja el zigzag por
+         todo el recorrido (`curva`), no en línea recta del primero al último. */
+      const curva = m.clase === "conduccion" && m.ruta.length > 2 ? { curva: true } : {};
+      out.push({ id: `j3-${n}-${m.id}-${m.accion}`, tool: m.clase === "conduccion" ? "dribble" : "arrow", pts: m.ruta, color: col, width: 4, ...curva, ...tenue });
       sitios.push(m.ruta[Math.floor(m.ruta.length / 2)]);
     }
     f.segs.forEach((s, k) => {
@@ -283,4 +294,54 @@ export function pasosDeJugada(tokens = [], acciones = [], balonEn = null) {
     tokens: tokensDeEstado(tokens, e),
     shapes: n < jug.fases.length ? trazosJugada(jug, { solo: n }).map(({ opacidad, ...s }) => s) : [], // eslint-disable-line no-unused-vars
   }));
+}
+
+/* Dónde está cada ficha (y el balón) en el segundo `t` del paso `n`. Es lo
+   que mueve la pizarra 2D animada: el mismo guion que el 3D, sin Three.js.
+   Corren a lo largo de su ruta (con una aceleración y frenada suaves); el
+   balón va en el aire de un pie a otro en los pases y pegado al pie de quien
+   conduce. Fuera de [0, dur] se queda como al empezar o como al acabar. */
+const suave = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+export function puntoEnRuta(ruta, u) {
+  if (!ruta?.length) return null;
+  if (ruta.length === 1 || u <= 0) return { ...ruta[0] };
+  if (u >= 1) return { ...ruta[ruta.length - 1] };
+  const largos = ruta.slice(1).map((p, i) => Math.hypot(p.x - ruta[i].x, p.y - ruta[i].y));
+  const total = largos.reduce((a, b) => a + b, 0) || 1;
+  let falta = u * total;
+  for (let i = 0; i < largos.length; i++) {
+    if (falta <= largos[i] || i === largos.length - 1) {
+      const k = largos[i] ? Math.min(1, falta / largos[i]) : 1;
+      return { x: ruta[i].x + (ruta[i + 1].x - ruta[i].x) * k, y: ruta[i].y + (ruta[i + 1].y - ruta[i].y) * k };
+    }
+    falta -= largos[i];
+  }
+  return { ...ruta[ruta.length - 1] };
+}
+export function posicionesEn(jug, n, t) {
+  const fase = jug?.fases?.[n];
+  const ini = jug?.estados?.[n];
+  if (!fase || !ini) return jug?.estados?.[Math.min(n, (jug?.estados?.length || 1) - 1)] || null;
+  const pos = Object.fromEntries(Object.entries(ini.pos).map(([k, v]) => [k, { ...v }]));
+  const avance = {};
+  for (const m of fase.movs) {
+    const u = m.dur > 0 ? (t - m.t0) / m.dur : 1;
+    if (u <= 0 && avance[m.id] != null) continue; // ya le movió otra acción antes
+    pos[m.id] = puntoEnRuta(m.ruta, suave(u));
+    avance[m.id] = Math.max(avance[m.id] ?? 0, Math.min(1, Math.max(0, u)));
+  }
+  let balon = ini.balon ? { ...ini.balon } : null;
+  let alto = 0;
+  for (const s of [...fase.segs].sort((a, b) => a.t0 - b.t0)) {
+    if (t < s.t0) break;
+    const u = s.dur > 0 ? Math.min(1, (t - s.t0) / s.dur) : 1;
+    if (s.tipo === "vuelo") {
+      balon = { x: s.desde.x + (s.hasta.x - s.desde.x) * u, y: s.desde.y + (s.hasta.y - s.desde.y) * u };
+      alto = u < 1 ? (s.alto || 0) * 4 * u * (1 - u) : 0;
+    } else if (s.tipo === "sigue" && pos[s.id]) {
+      balon = { x: pos[s.id].x + (s.dir || 1) * 7, y: pos[s.id].y + 2 };
+      alto = 0;
+    }
+  }
+  return { pos, balon, alto, avance };
 }

@@ -196,7 +196,11 @@ function torreFocos(x, z, alto = 26) {
 }
 
 /* ---------- motor ---------- */
-export function montarPizarra3D(contenedor, { acento = "#FFFFFF", nombres = {}, rotulo = "COACHBASE AI", alTocar = null } = {}) {
+/* `colores` = { home, away } de la pizarra (si los trae; si no, el color del
+   equipo y el carbón de siempre). `exagera` = cuánto se agrandan jugadores y
+   balón: 1,9 en el campo entero (a escala real no se verían); los ejercicios
+   de la biblioteca, que pasan en 15–30 m, los quieren más cerca de su tamaño. */
+export function montarPizarra3D(contenedor, { acento = "#FFFFFF", nombres = {}, rotulo = "COACHBASE AI", alTocar = null, colores = null, exagera = EXAGERA } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -278,11 +282,16 @@ export function montarPizarra3D(contenedor, { acento = "#FFFFFF", nombres = {}, 
   let capaTrazos = new THREE.Group();
   capaJugada.add(capaTrazos);
 
-  const colLocal = brillo(acento) < 0.25 ? "#F2F4F1" : acento;
+  const colLocal = colores?.home || (brillo(acento) < 0.25 ? "#F2F4F1" : acento);
   const matLocal = new THREE.MeshStandardMaterial({ color: colLocal, roughness: 0.55 });
   const matLocal2 = new THREE.MeshStandardMaterial({ color: brillo(colLocal) > 0.7 ? "#1E2A30" : "#FFFFFF", roughness: 0.6 });
-  const matRival = new THREE.MeshStandardMaterial({ color: "#36454F", roughness: 0.55 });
-  const matRival2 = new THREE.MeshStandardMaterial({ color: "#E8EDE6", roughness: 0.6 });
+  const colRival = colores?.away || "#36454F";
+  const matRival = new THREE.MeshStandardMaterial({ color: colRival, roughness: 0.55 });
+  const matRival2 = new THREE.MeshStandardMaterial({ color: brillo(colRival) > 0.7 ? "#1E2A30" : "#E8EDE6", roughness: 0.6 });
+  /* Comodín: juega con quien tiene el balón. Peto amarillo, como en el campo. */
+  const colComodin = "#FFD54A";
+  const matComodin = new THREE.MeshStandardMaterial({ color: colComodin, roughness: 0.55 });
+  const matComodin2 = new THREE.MeshStandardMaterial({ color: "#1E2A30", roughness: 0.6 });
   const matPiel = new THREE.MeshStandardMaterial({ color: "#E2B48E", roughness: 0.7 });
 
   /* Jugador articulado: cadera, rodillas, hombros y codos, para que corra,
@@ -308,8 +317,10 @@ export function montarPizarra3D(contenedor, { acento = "#FFFFFF", nombres = {}, 
   };
   const jugador3D = (tipo, etiqueta) => {
     const local = tipo === "home";
+    const comodin = tipo === "neutral";
     const g = new THREE.Group();
-    const camiseta = local ? matLocal : matRival, pantalon = local ? matLocal2 : matRival2;
+    const camiseta = local ? matLocal : comodin ? matComodin : matRival, pantalon = local ? matLocal2 : comodin ? matComodin2 : matRival2;
+    const colKit = local ? colLocal : comodin ? colComodin : colRival;
     const cuerpo = new THREE.Group(); // sube y baja al correr y al saltar
     g.add(cuerpo);
     const cadera = new THREE.Group(); cadera.position.y = 0.93;
@@ -354,14 +365,14 @@ export function montarPizarra3D(contenedor, { acento = "#FFFFFF", nombres = {}, 
       vel: 0, w: 0, prev: null, gesto: null, mira: null,
     };
     /* aro en el suelo con el color del equipo: se lee desde cualquier ángulo */
-    const aro = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.58, 28), new THREE.MeshBasicMaterial({ color: local ? colLocal : "#36454F", transparent: true, opacity: 0.9 }));
+    const aro = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.58, 28), new THREE.MeshBasicMaterial({ color: colKit, transparent: true, opacity: 0.9 }));
     aro.rotation.x = -Math.PI / 2; aro.position.y = 0.03;
     g.add(aro);
     if (etiqueta) {
       const nombre = local ? (nombres[String(etiqueta)] || "") : "";
       const sp = spriteTexto(String(etiqueta), {
-        fondo: local ? colLocal : "#36454F", borde: local ? "#141414" : "#FFFFFF",
-        color: local ? (brillo(colLocal) > 0.6 ? "#141414" : "#FFFFFF") : "#FFFFFF",
+        fondo: colKit, borde: local || brillo(colKit) > 0.6 ? "#141414" : "#FFFFFF",
+        color: brillo(colKit) > 0.6 ? "#141414" : "#FFFFFF",
         sub: nombre ? String(nombre).split(" ")[0].toUpperCase() : "",
       });
       const alto = nombre ? 1.8 : 1.2;
@@ -374,7 +385,7 @@ export function montarPizarra3D(contenedor, { acento = "#FFFFFF", nombres = {}, 
     const toque = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 2.6, 10), new THREE.MeshBasicMaterial({ visible: false }));
     toque.position.y = 1.3; toque.userData.toque = true;
     g.add(toque);
-    g.scale.setScalar(EXAGERA);
+    g.scale.setScalar(exagera);
     return g;
   };
   const balon3D = () => {
@@ -384,8 +395,8 @@ export function montarPizarra3D(contenedor, { acento = "#FFFFFF", nombres = {}, 
     c.fillStyle = "#1A1A1A";
     for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(10 + i * 22, i % 2 ? 18 : 46, 7, 0, Math.PI * 2); c.fill(); }
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
-    const m = new THREE.Mesh(new THREE.SphereGeometry(0.22 * EXAGERA, 24, 16), new THREE.MeshStandardMaterial({ map: t, roughness: 0.4 }));
-    m.position.y = 0.22 * EXAGERA; m.castShadow = true;
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.22 * exagera, 24, 16), new THREE.MeshStandardMaterial({ map: t, roughness: 0.4 }));
+    m.position.y = 0.22 * exagera; m.castShadow = true;
     const g = new THREE.Group(); g.add(m); return g;
   };
   const cono3D = () => {
@@ -398,14 +409,59 @@ export function montarPizarra3D(contenedor, { acento = "#FFFFFF", nombres = {}, 
     m.position.y = 0.04; m.castShadow = true;
     const g = new THREE.Group(); g.add(m); g.scale.setScalar(1.3); return g;
   };
-  const miniPorteria3D = () => { const g = porteria(3, 1, 1); g.rotation.y = Math.PI; return g; };
+  /* `rot` (grados, como en la pizarra): sin él, como siempre, con la boca
+     mirando a la izquierda. La pizarra gira en el sentido de las agujas del
+     reloj con la y hacia abajo; en el 3D eso es girar al revés sobre la y. */
+  const giroDe = (tk) => -((Number(tk.rot) || 0) * Math.PI) / 180;
+  const miniPorteria3D = (tk = {}) => { const g = porteria(3, 1, 1); g.rotation.y = Math.PI + giroDe(tk); return g; };
+  const matAmarillo = new THREE.MeshStandardMaterial({ color: "#F6D23A", roughness: 0.5 });
+  const matNaranja = new THREE.MeshStandardMaterial({ color: "#FF7A1A", roughness: 0.5 });
+  const pica3D = () => {
+    const g = new THREE.Group();
+    const palo = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 10), matAmarillo);
+    palo.position.y = 0.8; palo.castShadow = true;
+    const pie = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.05, 14), matAmarillo);
+    pie.position.y = 0.025;
+    g.add(palo, pie);
+    return g;
+  };
+  /* Escalera de coordinación: 4 m, a lo largo de x antes de girarla. */
+  const escalera3D = (tk) => {
+    const g = new THREE.Group();
+    for (const z of [-0.25, 0.25]) {
+      const l = new THREE.Mesh(new THREE.BoxGeometry(4, 0.02, 0.04), matAmarillo);
+      l.position.set(0, 0.012, z); g.add(l);
+    }
+    for (let i = 0; i <= 9; i++) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.02, 0.5), matAmarillo);
+      p.position.set(-2 + (i * 4) / 9, 0.012, 0); g.add(p);
+    }
+    g.rotation.y = giroDe(tk);
+    return g;
+  };
+  const valla3D = (tk) => {
+    const g = new THREE.Group();
+    const barra = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.04, 0.04), matNaranja);
+    barra.position.y = 0.3; barra.castShadow = true; g.add(barra);
+    for (const x of [-0.4, 0.4]) {
+      const pata = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.3, 0.04), matNaranja);
+      pata.position.set(x, 0.15, 0); g.add(pata);
+      const pie = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.3), matNaranja);
+      pie.position.set(x, 0.015, 0); g.add(pie);
+    }
+    g.rotation.y = giroDe(tk);
+    return g;
+  };
 
   const crearFicha = (tk) => {
     if (tk.type === "ball") return balon3D();
     if (tk.type === "cone") return cono3D();
     if (tk.type === "disc") return disco3D();
-    if (tk.type === "goal") return miniPorteria3D();
-    return jugador3D(tk.type === "away" ? "away" : "home", tk.label);
+    if (tk.type === "goal") return miniPorteria3D(tk);
+    if (tk.type === "pica") return pica3D();
+    if (tk.type === "escalera") return escalera3D(tk);
+    if (tk.type === "valla") return valla3D(tk);
+    return jugador3D(tk.type === "away" ? "away" : tk.type === "neutral" ? "neutral" : "home", tk.label);
   };
 
   /* Trazos en el suelo */
@@ -551,7 +607,7 @@ export function montarPizarra3D(contenedor, { acento = "#FFFFFF", nombres = {}, 
     const balon = tokens.find((t) => t.type === "ball");
     if (balon) {
       const b = aMetros(balon);
-      for (const [, f] of fichas) if (f.tipo === "home" || f.tipo === "away") {
+      for (const [, f] of fichas) if (f.tipo === "home" || f.tipo === "away" || f.tipo === "neutral") {
         const v = viajes.find((x) => x.obj === f.obj);
         const mira = v && v.desde.distanceTo(v.hasta) > 0.5 ? v.hasta : new THREE.Vector3(b.x, 0, b.z);
         f.obj.rotation.y = Math.atan2(mira.x - f.obj.position.x, mira.z - f.obj.position.z);
@@ -730,7 +786,7 @@ export function montarPizarra3D(contenedor, { acento = "#FFFFFF", nombres = {}, 
       const r = dom.getBoundingClientRect();
       rc.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camara);
       const jugadores = [];
-      for (const [, f] of fichas) if (f.tipo === "home" || f.tipo === "away") jugadores.push(f.obj);
+      for (const [, f] of fichas) if (f.tipo === "home" || f.tipo === "away" || f.tipo === "neutral") jugadores.push(f.obj);
       const hit = rc.intersectObjects(jugadores, true)[0];
       let o = hit?.object, ficha = null;
       while (o && ficha == null) { ficha = o.userData?.fichaId ?? null; o = o.parent; }
@@ -780,7 +836,7 @@ export function montarPizarra3D(contenedor, { acento = "#FFFFFF", nombres = {}, 
      que caben las cuatro esquinas y se corre el punto de mira hasta que el
      campo queda a la misma altura por arriba que por abajo. */
   const ESQUINAS = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => new THREE.Vector3(a * (LARGO / 2 + 2), 0, b * (ANCHO / 2 + 2)));
-  const encuadrar = (pos0, obj0) => {
+  const encuadrar = (pos0, obj0, esquinas = ESQUINAS) => {
     const dir = pos0.clone().sub(obj0).normalize();
     const cam = camara.clone();
     const obj = obj0.clone();
@@ -788,7 +844,7 @@ export function montarPizarra3D(contenedor, { acento = "#FFFFFF", nombres = {}, 
       cam.position.copy(obj).addScaledVector(dir, d);
       cam.lookAt(obj); cam.updateMatrixWorld();
       let cabe = true, y0 = 9, y1 = -9;
-      for (const e of ESQUINAS) {
+      for (const e of esquinas) {
         const p = e.clone().project(cam);
         if (p.z > 1 || Math.abs(p.x) > 0.92 || Math.abs(p.y) > 0.9) cabe = false;
         y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
@@ -810,13 +866,34 @@ export function montarPizarra3D(contenedor, { acento = "#FFFFFF", nombres = {}, 
     return { pos: obj.clone().addScaledVector(dir, d), obj };
   };
   let enPreset = false;
+  /* Zona a la que mira la cámara (en coordenadas de la pizarra), o null para
+     el campo entero. */
+  let foco = null;
+  const enfocar = (r) => {
+    if (!r) { foco = null; vista(ultimaVista); return; }
+    const a = aMetros({ x: r.x, y: r.y }), b = aMetros({ x: r.x + r.w, y: r.y + r.h });
+    const m = 1.5;
+    foco = {
+      c: new THREE.Vector3((a.x + b.x) / 2, 0, (a.z + b.z) / 2),
+      esquinas: [[a.x - m, a.z - m], [b.x + m, a.z - m], [a.x - m, b.z + m], [b.x + m, b.z + m]].map(([x, z]) => new THREE.Vector3(x, 0, z)),
+    };
+    controles.minDistance = 6;
+    vista(ultimaVista === "cenital" || ultimaVista === "esquina" ? ultimaVista : "tribuna");
+  };
   const vista = (k) => {
     ultimaVista = k;
     const tabla = vertical ? VISTAS_V : VISTAS;
     const v = tabla[k] || tabla.tribuna;
     let obj = new THREE.Vector3(...v.obj);
     let pos = new THREE.Vector3(...v.pos);
-    if (k === "tribuna" || k === "esquina" || k === "cenital") ({ pos, obj } = encuadrar(pos, obj));
+    const encuadrable = k === "tribuna" || k === "esquina" || k === "cenital";
+    if (foco && encuadrable) {
+      /* Un ejercicio de la biblioteca: el mismo ángulo, pero mirando a su
+         zona y a la distancia justa para que quepa. */
+      const off = pos.clone().sub(obj);
+      obj = foco.c.clone(); pos = obj.clone().add(off);
+      ({ pos, obj } = encuadrar(pos, obj, foco.esquinas));
+    } else if (encuadrable) ({ pos, obj } = encuadrar(pos, obj));
     vuelo = {
       t0: performance.now(), dur: 900,
       p0: camara.position.clone(), p1: pos,
@@ -978,7 +1055,7 @@ export function montarPizarra3D(contenedor, { acento = "#FFFFFF", nombres = {}, 
     }
   };
   /* El balón rueda en la dirección en la que va (y gira en el aire). */
-  const RADIO_BALON = 0.22 * EXAGERA;
+  const RADIO_BALON = 0.22 * exagera;
   const ejeBalon = new THREE.Vector3();
   let balonPrev = null;
   const tickBalon = () => {
@@ -1037,5 +1114,5 @@ export function montarPizarra3D(contenedor, { acento = "#FFFFFF", nombres = {}, 
     renderer.domElement.remove();
   };
 
-  return { ponerJugada, reproducirPaso, marcar, marcarPunto, seguirBalon, vista, autoGiro, foto, lienzo, destruir };
+  return { ponerJugada, reproducirPaso, marcar, marcarPunto, seguirBalon, vista, enfocar, autoGiro, foto, lienzo, destruir };
 }
