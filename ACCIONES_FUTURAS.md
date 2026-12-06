@@ -23,10 +23,12 @@ Hecho en la rama `claude/biblioteca-entrenamientos` (ver MEMORIA_PROYECTO.md).
        de lo antiguo (v3.16.0). Queda por puesto, igual que antes: la alineación, la convocatoria
        abierta y los motivos de descarte (viven poco y se rehacen cada partido).
 11. [x] Minutos estimados (35 por partido de titular) con las alineaciones guardadas (v3.17.0).
-12. [ ] Edu — en la nube solo hay 3 jornadas con el once guardado (J6, J7, J9). Si se apuntaron
-       más, puede que se quedaran en el móvil sin subir: guardar la alineación de cada jornada
-       desde Alineación con el partido elegido. Opcional: contar también a los suplentes
-       (p. ej. 10 min) si se guarda la convocatoria de cada partido.
+12. [ ] Edu — en la nube solo hay 3 jornadas con el once guardado (J6, J7, J9) y ninguna
+       convocatoria enviada. Para que cuenten todos los convocados (v3.18.0), mandar cada
+       convocatoria desde la app (queda en la nube) o guardarla en el historial; y guardar el
+       once de cada jornada desde Alineación con el partido elegido.
+13. [ ] Opcional: subir a la nube el historial de convocatorias del móvil (`calls`, hoy solo en
+       localStorage) para que los minutos estimados salgan igual en todos los móviles.
 
 ## Reseñas de Google Play (v2.93.0, 7 nov 2026)
 La parte web está hecha y desplegada; el puente nativo lo tiene que encender Edu.

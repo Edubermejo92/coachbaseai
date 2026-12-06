@@ -135,37 +135,83 @@ export const totalesDe = (historial, p) => {
    participación" y en la ficha del jugador. */
 export const minutosDe = (historial, p) => totalesDe(historial, p).minutos;
 
-/* ---- Minutos estimados con las alineaciones de cada partido ----
-   Muchos partidos no se llevan con «Iniciar partido», pero el once sí se
-   guarda en Alineación para cada jornada (res=alineaciones-partidos: una
-   entrada por partido con `lineup` = { puesto: rec del jugador }). Sin acta
-   no se saben los minutos de verdad, así que se estima: cada partido en el
-   once titular cuenta MIN_ESTIMADOS_TITULAR minutos (lo acordado con el
-   club: de media, lo reglamentario de un tiempo). Un partido que SÍ tiene
-   acta no se cuenta aquí: manda el acta, para no sumarlo dos veces. */
-export const MIN_ESTIMADOS_TITULAR = 35;
-export const partidosSoloAlineacion = (alineaciones, historial) => {
+/* ---- Minutos estimados: convocados y alineaciones de cada partido ----
+   Muchos partidos no se llevan con «Iniciar partido», pero sí se prepara la
+   convocatoria y el once de cada jornada. Sin acta no se saben los minutos
+   de verdad, así que se estima (acordado con el club): si no se ha editado
+   a mano, TODOS los convocados de un partido han jugado, y cada uno cuenta
+   MIN_ESTIMADOS_PARTIDO minutos -de media, lo reglamentario de un tiempo-.
+   Si de un partido no hay convocatoria guardada, cuentan los del once de su
+   alineación. Un partido con acta no se estima: manda el acta, para no
+   sumarlo dos veces.
+   Fuentes (cada una con su fecha):
+   · alineaciones: { clavePartido: { fecha, lineup: { puesto: rec } } }
+     (res=alineaciones-partidos);
+   · convocatorias: filas de la nube { Fecha, Convocados: [rec] } (las que
+     se mandan por WhatsApp) o del historial del móvil { fecha, recs, ids }
+     (`ids` es el puesto en la plantilla: lo antiguo, antes de guardar recs). */
+export const MIN_ESTIMADOS_PARTIDO = 35;
+const ES_FECHA = /^\d{4}-\d{2}-\d{2}$/;
+const lista = (x) => (Array.isArray(x) ? x : []);
+export const partidosEstimados = ({ alineaciones, convocatorias, historial } = {}) => {
   const conActa = new Set();
   const diasConActa = new Set();
   for (const m of partidosConFicha(historial)) {
     if (m.partido != null && m.partido !== "") conActa.add(String(m.partido));
     if (m.fecha) diasConActa.add(String(m.fecha));
   }
-  return Object.entries(alineaciones && typeof alineaciones === "object" ? alineaciones : {})
-    .filter(([k, a]) => a && a.lineup && typeof a.lineup === "object"
-      && !conActa.has(String(k)) && !(a.fecha && diasConActa.has(String(a.fecha))))
-    .map(([k, a]) => ({ partido: k, ...a }));
+  /* Un partido por fecha (en fútbol base no hay dos el mismo día); lo que
+     no trae fecha va por su clave. */
+  const porDia = new Map();
+  const entrada = (clave) => {
+    if (!porDia.has(clave)) porDia.set(clave, { clave, recs: new Set(), ids: new Set(), convocatoria: false, once: false, claves: new Set() });
+    return porDia.get(clave);
+  };
+  for (const [k, a] of Object.entries(alineaciones && typeof alineaciones === "object" ? alineaciones : {})) {
+    if (!a || !a.lineup || typeof a.lineup !== "object") continue;
+    const e = entrada(ES_FECHA.test(String(a.fecha || "")) ? String(a.fecha) : `p:${k}`);
+    e.claves.add(String(k));
+    e.once = true;
+    for (const v of Object.values(a.lineup)) {
+      const x = String(v ?? "");
+      if (!x) continue;
+      if (/^\d+$/.test(x)) e.ids.add(x); else e.recs.add(x);
+    }
+  }
+  for (const c of lista(convocatorias)) {
+    if (!c || typeof c !== "object") continue;
+    const fecha = String(c.Fecha ?? c.fecha ?? "");
+    if (!ES_FECHA.test(fecha)) continue;
+    const recs = [...lista(c.Convocados), ...lista(c.recs)].map(String).filter(Boolean);
+    const ids = recs.length ? [] : lista(c.ids).map(String).filter(Boolean);
+    if (!recs.length && !ids.length) continue;
+    const e = entrada(fecha);
+    if (!e.convocatoria) { e.recs = new Set(); e.ids = new Set(); }
+    e.convocatoria = true;
+    recs.forEach((r) => e.recs.add(r));
+    ids.forEach((i) => e.ids.add(i));
+  }
+  return [...porDia.values()].filter((e) =>
+    !(ES_FECHA.test(e.clave) && diasConActa.has(e.clave)) && ![...e.claves].some((k) => conActa.has(k)));
 };
-/* ¿Está el jugador en el once de esa alineación? Por su rec; si la
-   alineación se guardó sin nube (valores numéricos), por su id. */
-export const titularEn = (a, p) => {
-  if (!a || !a.lineup || !p) return false;
-  const vals = Object.values(a.lineup).map((v) => String(v ?? ""));
-  if (p.rec && vals.includes(String(p.rec))) return true;
-  return p.id != null && vals.some((v) => /^\d+$/.test(v) && v === String(p.id));
+/* ¿Jugó (se estima que jugó) ese partido? Por su rec; lo antiguo guardado
+   por puesto, por su id. */
+export const participaEn = (e, p) => {
+  if (!e || !p) return false;
+  if (p.rec && e.recs.has(String(p.rec))) return true;
+  return p.id != null && e.ids.has(String(p.id));
 };
-export const minutosEstimadosDe = (alineaciones, historial, p, porPartido = MIN_ESTIMADOS_TITULAR) =>
-  partidosSoloAlineacion(alineaciones, historial).filter((a) => titularEn(a, p)).length * porPartido;
+export const minutosEstimadosDe = (fuentes, p, porPartido = MIN_ESTIMADOS_PARTIDO) =>
+  partidosEstimados(fuentes).filter((e) => participaEn(e, p)).length * porPartido;
+/* Los minutos de la temporada con la regla acordada: lo de las actas, más
+   lo puesto a mano; y si a mano no hay nada, lo estimado. `estimados` dice
+   cuántos de esos minutos son estimación (para enseñarlos con «≈»). */
+export const minutosConEstimacion = (fuentes, p) => {
+  const reales = minutosDe(fuentes?.historial, p);
+  if (ajusteDe(p).minutos > 0) return { minutos: reales, estimados: 0 };
+  const estimados = minutosEstimadosDe(fuentes, p);
+  return { minutos: reales + estimados, estimados };
+};
 
 /* La tabla de la temporada, una fila por jugador. Se construye desde los
    partidos y no desde la plantilla de hoy a propósito: quien se fue en

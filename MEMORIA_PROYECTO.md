@@ -135,6 +135,21 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## Participación: si no se edita a mano, todos los convocados han jugado (v3.18.0)
+- Edu: «Si no se edita a mano se supone que todos los convocados han jugado».
+- `src/estadisticas.js`: MIN_ESTIMADOS_PARTIDO = 35 (antes MIN_ESTIMADOS_TITULAR).
+  `partidosEstimados({ alineaciones, convocatorias, historial })` junta por fecha las
+  alineaciones de cada partido y las convocatorias: las de la nube ({ Fecha, Convocados: [rec] },
+  las mandadas por WhatsApp) y el historial del móvil (`calls`: { fecha, recs, ids }). Si hay
+  convocatoria, participan todos los convocados; si no, el once de la alineación. Sin estimar los
+  partidos con acta (por `partido` o por fecha). `minutosConEstimacion`: acta + a mano; si no hay
+  minutos a mano, acta + estimados.
+- App.jsx: `fuentesMinutos()` = alinPartidos + convsEnviadas + calls + historial; `saveCall`
+  guarda ya `recs` además de `ids` (puesto), para no depender del orden de la plantilla.
+- Datos reales (Infantil B): 0 convocatorias en la nube y 3 jornadas con once (J6, J7, J9); el
+  historial de convocatorias de cada móvil solo lo ve ese móvil.
+- pruebas36 (15).
+
 ## Minutos estimados con las alineaciones de cada partido (v3.17.0)
 - Edu: «sí hay participación: he apuntado la alineación de cada partido… haz una media de que
   todos juegan los 35 minutos reglamentarios». Sin actas de «Iniciar partido» no hay minutos
