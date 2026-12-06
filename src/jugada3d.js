@@ -79,8 +79,12 @@ export function direccionAtaque(tokens = []) {
 /* El balón en los pies: un poco por delante, hacia donde se ataca. */
 const alPie = (p, dir) => ({ x: p.x + dir * 7, y: p.y + 2 });
 
-export function construirJugada(tokens = [], acciones = [], balonEn = null) {
-  const dir = direccionAtaque(tokens);
+/* `opciones.dir` (1 = hacia la derecha, -1 = hacia la izquierda) fija hacia
+   dónde se ataca cuando no se puede deducir de las fichas: en un ejercicio
+   con solo un portero de un color, la media de posiciones engaña. Sin él,
+   como siempre. */
+export function construirJugada(tokens = [], acciones = [], balonEn = null, opciones = {}) {
+  const dir = opciones?.dir === 1 || opciones?.dir === -1 ? opciones.dir : direccionAtaque(tokens);
   const tipoDe = {};
   const pos = {};
   for (const t of tokens) {
@@ -287,8 +291,8 @@ export function trazosJugada(jug, { resaltar = null, solo = null, color = "#FFFF
 /* Los pasos de la pizarra 2D sacados de la jugada: una foto por momento, con
    las flechas de lo que pasa a continuación (la última, sin flechas). Así una
    jugada hecha en 3D también se reproduce y se graba en vídeo en 2D. */
-export function pasosDeJugada(tokens = [], acciones = [], balonEn = null) {
-  const jug = construirJugada(tokens, acciones, balonEn);
+export function pasosDeJugada(tokens = [], acciones = [], balonEn = null, opciones = {}) {
+  const jug = construirJugada(tokens, acciones, balonEn, opciones);
   if (!jug.fases.length) return [];
   return jug.estados.map((e, n) => ({
     tokens: tokensDeEstado(tokens, e),
