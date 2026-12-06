@@ -48,6 +48,8 @@ const situacion = (def) => {
   return {
     ...def,
     tipo: "situacion",
+    /* Las situaciones de partido son del PRO. */
+    premium: true,
     titulo: def.titulo,
     tokens: ball ? [...tokens, ball] : tokens,
     shapes: [],

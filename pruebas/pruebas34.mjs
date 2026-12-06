@@ -94,6 +94,10 @@ dice("cada ejercicio dice si es de ataque, de defensa o de las dos, con su objet
 dice("hay ejercicios de ataque y de defensa en todas las categorías desde alevín",
   ["alevin", "infantil", "cadete", "juvenil", "senior"].every((k) => porCat[k].some((e) => e.fase !== "defensa") && porCat[k].some((e) => e.fase !== "ataque")));
 
+const pack = EJERCICIOS.filter((e) => e.premium);
+dice("pack PRO: 20 ejercicios avanzados, de alevín a senior, con su fase", pack.length === 20 && pack.every((e) => ["alevin", "infantil", "cadete", "juvenil", "senior"].includes(e.cat) && (e.enAtaque || e.enDefensa)),
+  String(pack.length));
+dice("las situaciones de partido son PRO", SITUACIONES.every((x) => x.premium === true));
 /* ---------- situaciones de partido entre sistemas ---------- */
 dice("cuatro sistemas, once jugadores cada uno", LISTA_SISTEMAS.join(" ") === "4-4-2 4-3-3 3-5-2 5-4-1" && LISTA_SISTEMAS.every((k) => SISTEMAS[k].length === 11 && new Set(SISTEMAS[k].map((x) => x[0])).size === 11));
 const pares = new Set(SITUACIONES.map((x) => [x.nos, x.ellos].sort().join("|")));

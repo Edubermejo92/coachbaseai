@@ -135,6 +135,21 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## Pack PRO de la biblioteca (v3.14.0)
+- Edu pidió coger la información de una web de ejercicios sin nombrarla y venderla como premium.
+  NO se hizo: sería usar contenido ajeno sin permiso (y la web ni siquiera carga desde aquí). Se
+  acordó (opciones 1 + 3): contenido PRO propio sobre temas avanzados y marcarlo como PRO.
+- `src/biblioteca/premium.js`: 20 ejercicios originales (`premium: true`, alevín 3, infantil 4,
+  cadete 4, juvenil 4, senior 5) con su fase (enAtaque/enDefensa dentro). Las 12 situaciones de
+  partido también son `premium: true`.
+- UI: ChipPro «★ PRO» en tarjetas, detalle y listas de la Pizarra; filtro «★ Pack PRO» en la
+  Biblioteca; sin PRO el detalle enseña objetivo, fase, datos y la pizarra quieta con 🔒 y
+  «Desbloquear con PRO» (proAlert), y copiar/añadir piden PRO; en la Pizarra abrir un ejercicio
+  PRO o una situación sin PRO llama a onPro. Nueva fila en Premium (PRO_FEATURES: proLib).
+- Ojo: con la configuración de planes actual, Biblioteca y Pizarra ya son pestañas PRO para el
+  plan gratis; el candado por ejercicio actúa si esas pestañas se abren al gratis.
+- pruebas34 (53).
+
 ## Ataque o defensa, mensaje de la Pizarra y situaciones de partido (v3.13.0)
 - Edu: «Pon el objetivo de ataque o defensa de cada uno en cada entreno, y un mensaje en Pizarra
   que diga Usa la pizarra para el partido o selecciona el entrenamiento que prefieras. Añade
