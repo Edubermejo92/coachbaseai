@@ -14,11 +14,17 @@ Hecho en la rama `claude/biblioteca-entrenamientos` (ver MEMORIA_PROYECTO.md).
        la pizarra por una jugada guardada, pero los pasos animados no se reescriben a mano).
 7. [ ] Opcional: varios balones a la vez en la animación (el motor lleva uno: los ejercicios con un
        balón por jugador se animan siguiendo a uno).
-9. [ ] Edu — revisar las 12 situaciones de partido (src/situaciones.js) con ojo de entrenador:
+9. [ ] Edu — revisar las 24 situaciones de partido (src/situaciones.js) con ojo de entrenador:
        colocaciones, alturas del bloque y textos; añadir más (balón parado, 1-4-2-3-1, fútbol 7).
 8. [ ] Visual: los conos y setas de las jugadas ya guardadas se ven ahora naranjas y amarillos y el
        balón con gajos (posiciones y todo lo demás, igual). Si algún club lo prefiere gris, es
        COL_FICHA en App.jsx.
+10. [ ] Asistencia guardada por posición en la plantilla (`p.id`): si se borra un jugador del medio,
+       las marcas de los de detrás pasarían al de al lado. Pasar a guardarla por `rec` (con
+       migración de lo ya guardado) antes de permitir borrar jugadores con historial (v3.15.0).
+11. [ ] Minutos: en Supabase nadie tiene minutos (no se ha llevado ningún partido con «Iniciar
+       partido»). Para que «Menos participación» sirva, llevar el partido con la app o apuntar los
+       minutos a mano en Estadísticas → Ajustes a mano.
 
 ## Reseñas de Google Play (v2.93.0, 7 nov 2026)
 La parte web está hecha y desplegada; el puente nativo lo tiene que encender Edu.

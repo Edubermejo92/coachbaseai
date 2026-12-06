@@ -102,10 +102,11 @@ dice("las situaciones de partido son PRO", SITUACIONES.every((x) => x.premium ==
 dice("cuatro sistemas, once jugadores cada uno", LISTA_SISTEMAS.join(" ") === "4-4-2 4-3-3 3-5-2 5-4-1" && LISTA_SISTEMAS.every((k) => SISTEMAS[k].length === 11 && new Set(SISTEMAS[k].map((x) => x[0])).size === 11));
 const pares = new Set(SITUACIONES.map((x) => [x.nos, x.ellos].sort().join("|")));
 dice("los seis enfrentamientos posibles tienen situaciones", pares.size === 6, [...pares].join(" "));
-dice("cada sistema juega tres veces como «nosotros», en ataque y en defensa", LISTA_SISTEMAS.every((k) => {
+dice("cada sistema, como «nosotros», tiene contra cada uno de los otros tres una situación en ataque y otra en defensa", LISTA_SISTEMAS.every((k) => {
   const suyas = SITUACIONES.filter((x) => x.nos === k);
-  return suyas.length === 3 && suyas.some((x) => x.fase === "ataque") && suyas.some((x) => x.fase === "defensa");
+  return suyas.length === 6 && LISTA_SISTEMAS.filter((o) => o !== k).every((o) => ["ataque", "defensa"].every((f) => suyas.filter((x) => x.ellos === o && x.fase === f).length === 1));
 }));
+dice("ids de situación únicos", new Set(SITUACIONES.map((x) => x.id)).size === SITUACIONES.length);
 const firmasSit = new Set();
 let sitBien = 0;
 const sitMal = [];
@@ -121,7 +122,7 @@ for (const x of SITUACIONES) {
   firmasSit.add(firma);
   ok1 ? sitBien++ : sitMal.push(x.id);
 }
-dice("las 12 situaciones: 22 jugadores, se animan sin errores, un paso por fase, dentro del campo, sin fichas montadas y sin repetirse", SITUACIONES.length === 12 && sitBien === 12, sitMal.join(","));
+dice("las 24 situaciones: 22 jugadores, se animan sin errores, un paso por fase, dentro del campo, sin fichas montadas y sin repetirse", SITUACIONES.length === 24 && sitBien === 24, sitMal.join(","));
 
 /* ---------- 3. pizarra 2D animada ---------- */
 let coincide = true;

@@ -2,8 +2,8 @@
    Situaciones de partido entre sistemas
    ------------------------------------------------------------
    Lo que suele pasar cuando se enfrentan 1-4-4-2, 1-4-3-3, 1-3-5-2 y
-   1-5-4-1: los seis emparejamientos, y cada sistema juega 3 veces como
-   «nosotros», en ataque o en defensa. Son animaciones de 11 contra 11 en el
+   1-5-4-1: cada sistema, como «nosotros», contra cada uno de los otros
+   tres en ataque y en defensa (6 por sistema, 24 en total). Son animaciones de 11 contra 11 en el
    campo entero, con el mismo formato que la biblioteca (metros desde el
    centro, atacamos hacia la derecha; nuestra banda derecha es la de abajo):
    se ven en la Pizarra, se pausan, se descargan en vídeo y se guardan como
@@ -318,16 +318,297 @@ export const SITUACIONES = [
     acciones: [
       pase("r2"), a(corre("l11", -13, -25)), a(corre("l3", -22, -26)), a(corre("l10", -17, -11)), a(corre("l8", -19, -1)), a(corre("l7", -17, 13)),
       pase("r14"), a(corre("l11", -15, -21)),
-      pase("r3"), a(corre("l2", -17, 26)), a(corre("l7", -15, 18)), a(corre("l8", -19, 8)), a(corre("l10", -18, -2)), a(corre("l11", -17, -15)),
+      pase("r3"), a(corre("l7", -13, 25)), a(corre("l2", -22, 26)), a(corre("l8", -19, 8)), a(corre("l10", -18, -2)), a(corre("l11", -17, -15)),
       corre("l4", -25, 8), a(pase("l4")),
     ],
     pasos: [
       "Abren a su carrilero por nuestra izquierda: nuestro medio izquierdo (11) sale a por él, el carrilero 3 le cubre la espalda y el bloque se desplaza hacia ese lado.",
       "El balón vuelve a su pivote y el 11 recupera su sitio.",
-      "Cambio de juego al otro carrilero: todo el bloque bascula a la vez y nuestro carrilero 2 sale a por él.",
+      "Cambio de juego al otro carrilero: todo el bloque bascula a la vez, nuestro medio derecho (7) sale a por él y el carrilero 2 le cubre la espalda.",
       "Sin pase por fuera, busca a su punta por dentro y nuestro central 4 se anticipa. Contra el 3-5-2, si el bloque bascula junto no hay 2 contra 1 en ninguna banda.",
     ],
-    claves: ["Carrilero contra carrilero.", "Bascular mientras el balón viaja, no cuando llega.", "Los centrales, cerca de sus puntas para anticiparse."],
+    claves: ["Su carrilero siempre tiene a uno nuestro enfrente: sale el medio de banda y nuestro carrilero cubre.", "Bascular mientras el balón viaja, no cuando llega.", "Los centrales, cerca de sus puntas para anticiparse."],
+  }),
+  /* ---- Segunda tanda: con estas, cada sistema tiene contra cada uno de
+     los otros tres una situación en ataque y otra en defensa. ---- */
+  situacion({
+    id: "s-442-433-presion", nos: "4-4-2", ellos: "4-3-3", fase: "defensa",
+    titulo: "Presionar la salida del 4-3-3: tapar al pivote",
+    objetivo: "Llevar su salida de balón a la banda tapando a su pivote y robar con el bloque adelantado.",
+    nosotros: { k: 0.8, dx: 14, portero: 40 },
+    rival: { k: 0.8, dx: -8 },
+    balonEn: "r5",
+    acciones: [
+      corre("l9", 33, 6, [[29, 3.5]]), a(corre("l10", 24.5, -1.5)),
+      pase("r3"), a(corre("l7", 27, 19)), a(corre("l2", 5, 24)), a(corre("l8", 16, 10)),
+      corre("l8", 20, 15), a(pase("l8")),
+      corre("l9", 42, 3), a(pase("l9")),
+      tiro(52.5, 2),
+    ],
+    pasos: [
+      "Su central tiene el balón. Nuestro 9 sale a por él en curva, tapando el pase al pivote, y el 10 se queda pegado a su 6.",
+      "Sin pase por dentro, abre a su lateral izquierdo: nuestro medio derecho (7) salta a por él, el lateral 2 se queda con su extremo y el 8 con su interior.",
+      "Encerrado en la banda, el lateral fuerza el pase por dentro y el 8 lo intercepta.",
+      "Robo alto: el 8 filtra al 9, que ataca el hueco entre los dos centrales.",
+      "Remata el 9. Contra el 4-3-3, si los dos puntas tapan al pivote, su salida se va a la banda, y allí la encerramos.",
+    ],
+    claves: ["El 9 presiona en curva: corta el pase al pivote mientras va.", "El 10 no deja girarse al pivote.", "Medio de banda a su lateral, nuestro lateral a su extremo: cada uno con el suyo."],
+  }),
+
+  situacion({
+    id: "s-442-352-pasillo", nos: "4-4-2", ellos: "3-5-2", fase: "ataque",
+    titulo: "Dos contra uno a su carrilero: el lateral entra por dentro",
+    objetivo: "Su carrilero defiende solo toda la banda: con nuestro medio abierto y el lateral entrando por dentro, siempre tiene dos a los que mirar.",
+    nosotros: { k: 0.8, dx: 18, portero: 42 },
+    rival: { k: 0.8, dx: -6, ajustes: { 9: [10, -2], 11: [10, 4] } },
+    balonEn: "l6",
+    acciones: [
+      pase("l3"), a(corre("l11", 10, -29)),
+      pase("l11"), a(presiona("r2")),
+      corre("l3", 24, -20), a(pase("l3")),
+      conduce(34, -19), a(presiona("r4")), a(corre("l10", 45, -5)), a(corre("l9", 44, 5)),
+      pase("l10"), a(tiro(52.5, -2)),
+    ],
+    pasos: [
+      "El medio centro 6 abre al lateral izquierdo (3) y nuestro medio izquierdo (11) se abre muy arriba, pegado a la banda.",
+      "Pase al 11: su carrilero tiene que salir a por él.",
+      "El carrilero ha dejado libre el pasillo interior: el lateral 3 entra por dentro, entre el carrilero y su central, y el 11 se la devuelve.",
+      "El 3 conduce hacia el área; sale su central de ese lado y los dos puntas atacan los dos palos.",
+      "Pase al 10 y remate. Contra el 3-5-2 la banda es nuestra: un carrilero no puede con dos.",
+    ],
+    claves: ["El medio de banda, abierto y alto: fija al carrilero.", "El lateral entra por dentro cuando el carrilero sale.", "Los puntas, uno a cada palo, para fijar a los tres centrales."],
+  }),
+
+  situacion({
+    id: "s-442-541-contra", nos: "4-4-2", ellos: "5-4-1", fase: "defensa",
+    titulo: "Frenar la contra del 5-4-1: que su punta no se gire",
+    objetivo: "Cuando roban, el 5-4-1 busca rápido a su punta y a sus medios de banda: que el punta reciba de espaldas y que en la banda seamos dos contra uno.",
+    nosotros: { k: 0.8, dx: 14, portero: 40, ajustes: { 11: [14, -29] } },
+    rival: { k: 0.8, dx: -4, ajustes: { 9: [-4, 2] } },
+    balonEn: "r8",
+    acciones: [
+      pase("r9"), a(corre("l5", -7.5, 0)), a(corre("l4", -12, 6)), a(corre("l6", -1, -4)), a(corre("r7", 2, -25)),
+      pase("r7"), a(corre("l3", -5, -24)), a(corre("l11", 1, -29)),
+      conduce(-2, -19), a(corre("l3", -4, -21)), a(corre("l11", -1, -24)),
+      corre("l6", -2.8, -13), a(pase("l6")),
+      corre("l10", 12, -15), a(pase("l10")),
+    ],
+    pasos: [
+      "Roban y buscan rápido a su punta. Nuestro central 5 se le pega por detrás para que no se gire, el 4 cubre y el 6 vuelve por dentro; su medio derecho arranca por la banda.",
+      "El punta, sin poder girarse, descarga a su medio de banda: nuestro lateral 3 le sale de cara y el 11 vuelve por fuera.",
+      "Intenta meterse hacia dentro, pero lo llevamos encerrado entre los dos.",
+      "Busca otra vez a su punta y el 6, que ha vuelto por dentro, corta el pase.",
+      "Robo y salida rápida al 10, que se había quedado arriba. Contra el 5-4-1 hay que esperar su contra bien colocados: el punta, siempre de espaldas.",
+    ],
+    claves: ["Central pegado al punta: que reciba de espaldas.", "El otro central y el medio centro cubren por dentro.", "En la banda, lateral de cara y medio de banda por detrás: dos contra uno."],
+  }),
+
+  situacion({
+    id: "s-433-442-extremo", nos: "4-3-3", ellos: "4-4-2", fase: "ataque",
+    titulo: "El extremo, solo contra su lateral",
+    objetivo: "Contra el 4-4-2, atraer a su medio de banda con nuestro lateral y a su medio centro con el interior, para que el extremo reciba con un 1 contra 1.",
+    nosotros: { k: 0.8, dx: 22, portero: 40 },
+    rival: { k: 0.8, dx: -6 },
+    balonEn: "l4",
+    acciones: [
+      pase("l2"), a(presiona("r11")), a(corre("l8", 16, 16)),
+      pase("l8"), a(presiona("r6")),
+      pase("l7"),
+      conduce(40, 12, [[34, 20]]), a(arrastra("l9", "r4", 46, -4)),
+      tiro(52.5, -2.5),
+    ],
+    pasos: [
+      "El central 4 abre al lateral 2 y su medio izquierdo sale a por él; nuestro interior 8 se mete en el pasillo entre su medio y su lateral.",
+      "El 2 juega con el 8, que recibe en el pasillo, y su medio centro tiene que salir de su sitio.",
+      "El 8 abre al extremo 7, que espera muy abierto: 1 contra 1 con su lateral.",
+      "El 7 encara hacia dentro y el 9 se lleva a un central para dejarle el hueco.",
+      "Disparo cruzado al segundo palo. Contra el 4-4-2, con el lateral alto y el interior en el pasillo, el extremo se queda solo.",
+    ],
+    claves: ["El extremo, abierto y quieto hasta que llegue su momento.", "El interior en el pasillo: atrae al medio o al lateral.", "El 9 se mueve para vaciar el carril por donde entra el extremo."],
+  }),
+
+  situacion({
+    id: "s-433-352-presion", nos: "4-3-3", ellos: "3-5-2", fase: "defensa",
+    titulo: "Presionar una salida de tres centrales",
+    objetivo: "Emparejarnos con su salida de tres: el 9 y los extremos a sus centrales, los interiores a sus interiores y el lateral salta al carrilero.",
+    nosotros: { k: 0.8, dx: 16, portero: 40, ajustes: { 7: [18, 18], 11: [18, -18] } },
+    rival: { k: 0.8, dx: -8 },
+    balonEn: "r5",
+    acciones: [
+      pase("r6"), a(corre("l7", 31, 15, [[26, 10]])), a(corre("l9", 31, 2)), a(corre("l8", 16, 9)),
+      pase("r3"), a(corre("l2", 14, 26)),
+      corre("r11", -2, 22), a(corre("l4", -4, 20)), a(pase("l4")),
+      pase("l8"), a(corre("l9", 42, 4)),
+      pase("l9"), a(tiro(52.5, 1.5)),
+    ],
+    pasos: [
+      "Su central del medio abre al central izquierdo. Nuestro extremo 7 sale a por él cerrando el pase hacia dentro, el 9 tapa el pase de vuelta y el 8 se pega a su interior.",
+      "Solo le queda su carrilero: nuestro lateral 2 salta a por él.",
+      "El carrilero busca a su punta, que cae a la banda, pero nuestro central 4 le ha seguido y se anticipa.",
+      "Robo en campo rival: el 4 juega con el interior 8 y el 9 ataca el área.",
+      "Pase al 9 y remate. Contra el 3-5-2, si cada uno tiene a su par, su salida de tres se queda sin opciones.",
+    ],
+    claves: ["Los extremos presionan de dentro a fuera: que el pase vaya a la banda.", "El lateral salta al carrilero sin dudar; el central le cubre.", "Robar arriba: pocos pases hasta la portería."],
+  }),
+
+  situacion({
+    id: "s-433-541-largo", nos: "4-3-3", ellos: "5-4-1", fase: "defensa",
+    titulo: "Balón largo a su punta: ganar el primero y el segundo",
+    objetivo: "Contra el 5-4-1 que busca en largo a su único punta: el central ataca el balón por delante y el pivote se queda con la segunda jugada.",
+    nosotros: { k: 0.85, dx: 4 },
+    rival: { k: 0.8, dx: 6, portero: 46 },
+    balonEn: "r5",
+    acciones: [
+      corre("r9", -17, -3), a(corre("l5", -19, -4)), a(corre("l6", -14, 3)), a(pase("l5")),
+      pase("l6"), a(presiona("r10")),
+      pase("l8"), a(corre("l7", 16, 27)),
+      pase("l7"), a(corre("l9", 18, 6)),
+    ],
+    pasos: [
+      "Su central lanza en largo a su punta, que baja a recibir. Nuestro central 5 ataca el balón por delante y el pivote 6 se coloca para la segunda jugada.",
+      "El 5 gana el salto y la prolonga hacia el 6; su medio centro llega tarde.",
+      "El 6 gira y juega con el interior 8 mientras nuestro extremo 7 arranca por fuera.",
+      "Pase del 8 al 7, a la espalda de su medio de banda. Contra el 5-4-1 su recurso es el balón largo al punta: si lo ganamos, salimos con su equipo partido.",
+    ],
+    claves: ["El central salta por delante del punta, no por detrás.", "El pivote, cerca del central: la segunda jugada es suya.", "El otro central y el lateral cubren por si se pierde el salto."],
+  }),
+
+  situacion({
+    id: "s-352-442-saltar", nos: "3-5-2", ellos: "4-4-2", fase: "defensa",
+    titulo: "Tres centrales contra dos puntas: uno salta, dos cubren",
+    objetivo: "Que sus delanteros no nos ganen con apoyos y desmarques: el central del lado salta con el que baja y los otros dos cierran el hueco.",
+    nosotros: { k: 0.85, dx: 0 },
+    rival: { k: 0.8, dx: 20, portero: 46 },
+    balonEn: "r6",
+    acciones: [
+      corre("r10", -14, 5), a(corre("l4", -17, 7)), a(pase("r10")),
+      corre("r9", -30, 9, [[-25, 0]]), a(corre("l5", -31, 6)), a(corre("l6", -29, -3)), a(pase("l5")),
+      pase("l14"),
+      corre("l2", -2, 30), a(pase("l2")),
+    ],
+    pasos: [
+      "Su punta baja a recibir entre líneas: nuestro central 4 le sigue hasta allí para que no se gire.",
+      "Su otro punta ataca el hueco que ha dejado el 4, pero el 5 ya se ha deslizado y el 6 cierra por dentro: el pase lo corta el 5.",
+      "El 5 sale jugando con el pivote 14.",
+      "Y el 14 abre al carrilero 2, que sube por fuera. Con tres centrales contra dos puntas podemos saltar con uno y seguir siendo dos atrás.",
+    ],
+    claves: ["El central del lado salta con el punta que baja.", "Los otros dos se deslizan hacia el hueco, no se quedan en su sitio.", "Tras robar, el carrilero ya está arrancando."],
+  }),
+
+  situacion({
+    id: "s-352-433-hueco", nos: "3-5-2", ellos: "4-3-3", fase: "ataque",
+    titulo: "Un punta baja, el interior llega",
+    objetivo: "Contra los dos centrales del 4-3-3: si un punta baja a recibir y se lleva a su central, el interior ataca el hueco que queda.",
+    nosotros: { k: 0.8, dx: 22, portero: 40, ajustes: { 9: [30, 7], 11: [30, -3] } },
+    rival: { k: 0.8, dx: -6, ajustes: { 9: [8, -3] } },
+    balonEn: "l5",
+    acciones: [
+      pase("l14"), a(presiona("r9")),
+      arrastra("l9", "r5", 24, 9), a(pase("l9")),
+      corre("l8", 36, 7, [[26, 14]]), a(pase("l8")), a(corre("l11", 44, -2)),
+      pase("l11"), a(tiro(52.5, -1.5)),
+    ],
+    pasos: [
+      "El central 5 juega con el pivote 14; su 9 le presiona tarde.",
+      "Nuestro 9 baja a recibir y su central le sigue: el 14 se la da al pie.",
+      "Detrás del central ha quedado un hueco: el interior 8 lo ataca y el 9 se la deja de primeras.",
+      "El 8 llega al área y cede al 11 para el remate. Contra el 4-3-3 tienen dos centrales para nuestros dos puntas: cualquier movimiento abre un hueco.",
+    ],
+    claves: ["El punta que baja tiene que arrastrar al central.", "El interior arranca cuando el central sale, no antes.", "Pase de primeras: sin dar tiempo a cerrar."],
+  }),
+
+  situacion({
+    id: "s-352-541-espalda", nos: "3-5-2", ellos: "5-4-1", fase: "defensa",
+    titulo: "La contra a la espalda de nuestros carrileros",
+    objetivo: "Con los carrileros arriba, el 5-4-1 busca su espalda al robar: el central de ese lado sale a la banda, los otros dos se deslizan y el carrilero vuelve a toda velocidad.",
+    nosotros: { k: 0.8, dx: 22, portero: 40, ajustes: { 2: [20, 30], 3: [20, -30], 9: [31, 4], 11: [31, -4] } },
+    rival: { k: 0.75, dx: -12 },
+    balonEn: "r8",
+    acciones: [
+      pase("r9"), a(corre("r7", 4, -27)), a(corre("l14", 8, -2)),
+      pase("r7"), a(corre("l6", -2, -20)), a(corre("l5", -6, -6)), a(corre("l4", -6, 6)), a(corre("l3", 10, -27)),
+      conduce(-2, -25), a(corre("l6", -4, -22)), a(corre("l3", 1, -28)),
+      corre("r9", -8, -6), a(corre("l5", -10, -7)), a(pase("l5")),
+    ],
+    pasos: [
+      "Perdemos el balón con los carrileros arriba: su medio centro busca a su punta y su medio de banda arranca a la espalda de nuestro carrilero 3. El pivote 14 aprieta al punta.",
+      "El punta abre a la carrera de su medio de banda: nuestro central izquierdo (6) sale a la banda, el 5 y el 4 se deslizan y el 3 vuelve corriendo.",
+      "Le encerramos entre el central y el carrilero, lejos de la portería.",
+      "Busca a su punta por dentro y el central 5, que se había deslizado, se anticipa. Con tres centrales podemos sacar a uno a la banda sin quedarnos cortos dentro.",
+    ],
+    claves: ["Tres centrales: uno puede salir a la banda.", "El carrilero que pierde la espalda vuelve sin mirar atrás.", "El pivote aprieta al punta para que no levante la cabeza."],
+  }),
+
+  situacion({
+    id: "s-541-442-segunda", nos: "5-4-1", ellos: "4-4-2", fase: "ataque",
+    titulo: "El 9 aguanta y llega la segunda línea",
+    objetivo: "Contra los dos centrales del 4-4-2 nuestro único punta está en inferioridad: que aguante de espaldas y que la jugada la terminen los que llegan desde atrás.",
+    nosotros: { k: 0.8, dx: 10, portero: 46, ajustes: { 9: [22, 2] } },
+    rival: { k: 0.8, dx: -4 },
+    balonEn: "l5",
+    acciones: [
+      pase("l9"), a(presiona("r5")), a(corre("l8", 11, 3)),
+      pase("l8"), a(corre("l2", 14, 30)),
+      pase("l2"),
+      conduce(34, 28), a(corre("l9", 45, 4)), a(corre("l7", 41, 12)),
+      pase("l7"), a(tiro(52.5, 1)),
+    ],
+    pasos: [
+      "Nuestro central 5 busca en largo al 9; su central sale a por él por detrás y el medio centro 8 se acerca.",
+      "El 9 protege el balón y la deja de cara al 8, mientras el carrilero 2 sube por fuera.",
+      "El 8 abre al carrilero, que ya va lanzado.",
+      "El 2 conduce hasta el área; el 9 ataca el primer palo y el medio derecho (7) llega desde atrás.",
+      "Centro atrás y remate del 7. Con un solo punta, el gol lo marcan los que llegan.",
+    ],
+    claves: ["El 9 se ofrece de espaldas y juega a un toque.", "Los medios llegan al área desde atrás: no los ven venir.", "El carrilero sube cuando el balón va hacia delante."],
+  }),
+
+  situacion({
+    id: "s-541-433-extremos", nos: "5-4-1", ellos: "4-3-3", fase: "defensa",
+    titulo: "Cinco atrás contra sus tres puntas",
+    objetivo: "Contra el 4-3-3, nuestros carrileros se emparejan con sus extremos y los medios de banda siguen a sus laterales: en la banda nunca nos hacen 2 contra 1.",
+    nosotros: { k: 0.8, dx: -4, ajustes: { 9: [-4, 5] } },
+    rival: { k: 0.8, dx: 22, portero: 44 },
+    balonEn: "r8",
+    acciones: [
+      pase("r7"), a(corre("l3", -25, -25)), a(corre("l6", -29, -15)),
+      corre("r2", -20, -31, [[-8, -30]]), a(corre("l11", -19, -29)),
+      conduce(-27, -15), a(corre("l10", -25, -11)), a(corre("l6", -30, -13)),
+      corre("l5", -27, -8), a(pase("l5")),
+      pase("l9"),
+    ],
+    pasos: [
+      "Su interior abre al extremo derecho: nuestro carrilero 3 sale a por él, con el central 6 cubriendo.",
+      "Su lateral dobla por fuera, pero nuestro medio izquierdo (11) le acompaña: siguen siendo dos contra dos.",
+      "Sin salida por fuera, el extremo se mete hacia dentro y le cierran el 6 y el medio centro 10.",
+      "Intenta el pase a su 9 y nuestro central 5 se anticipa.",
+      "Salida rápida al 9. Con cinco atrás, cada punta suyo tiene un defensa y nos sobra uno.",
+    ],
+    claves: ["Carrilero contra extremo, medio de banda contra lateral.", "El central del lado cubre la espalda del carrilero que sale.", "Si se mete hacia dentro, encerrarlo entre dos."],
+  }),
+
+  situacion({
+    id: "s-541-352-cambio", nos: "5-4-1", ellos: "3-5-2", fase: "ataque",
+    titulo: "Cambio de juego a la espalda de su carrilero",
+    objetivo: "El 3-5-2 bascula entero hacia el balón y su carrilero del otro lado se cierra: un cambio de orientación largo deja solo a nuestro carrilero.",
+    nosotros: { k: 0.8, dx: 12, ajustes: { 11: [-6, -18] } },
+    rival: { k: 0.8, dx: 2, ajustes: { 2: [0, -24], 9: [-12, -5], 11: [-12, 6] } },
+    balonEn: "l4",
+    acciones: [
+      pase("l2"), a(presiona("r3")),
+      pase("l8"), a(corre("l3", 14, -31, [[-2, -31]])),
+      pase("l3"),
+      conduce(34, -26), a(presiona("r4")), a(corre("l9", 46, -3)), a(corre("l11", 40, -10)),
+      pase("l9"), a(tiro(52.5, -1)),
+    ],
+    pasos: [
+      "Abrimos por la derecha con el carrilero 2: su carrilero sale a por él y todo su bloque se desplaza hacia ese lado.",
+      "El 2 juega con el medio centro 8 y, en el lado contrario, nuestro carrilero 3 arranca a la espalda de su carrilero, que se ha cerrado.",
+      "Cambio de orientación largo del 8 al 3.",
+      "El 3 conduce hasta el área; sale su central de ese lado y el 9 y el 11 atacan el área.",
+      "Pase al primer palo y remate del 9. Contra el 3-5-2, cuando bascula, el carrilero del otro lado queda lejos.",
+    ],
+    claves: ["Mover el balón hacia un lado para que bascule.", "El carrilero del lado débil arranca antes del cambio.", "Cambio de orientación tenso, por delante del carrilero."],
   }),
 ];
 

@@ -2007,7 +2007,9 @@ const atender = async (req: Request) => {
           if (dEq) {
             try {
               const todo = JSON.parse(dEq?.fields?.[EQ.asistencia] || "{}") || {};
-              const dias = Object.values(todo).filter((d: any) => d && Object.keys(d).length > 0);
+              /* Solo los días en que el hijo tiene marca: si llegó a mitad
+                 de temporada, los días de antes no son faltas suyas. */
+              const dias = Object.values(todo).filter((d: any) => d && d[pid]);
               if (dias.length) {
                 const presentes = dias.filter((d: any) => d[pid] === "presente").length;
                 asistencia = { pct: Math.round((presentes / dias.length) * 100), dias: dias.length };

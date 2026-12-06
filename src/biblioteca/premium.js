@@ -131,7 +131,7 @@ export default [
     objetivo: "Presionar al perder y, al robar, atacar rápido antes de que el rival se reorganice.",
     enAtaque: "Tras robar, primer pase hacia delante y finalizar en pocos segundos.",
     enDefensa: "Presión inmediata del más cercano y cierre de la línea de pase.",
-    dur: 16, jugadores: "4 contra 3 + 3", material: { miniporterias: 4, balones: 10, petos: 4, conos: 4 },
+    dur: 16, jugadores: "4 contra 3", material: { miniporterias: 4, balones: 10, petos: 4, conos: 4 },
     zona: [0, 0, 36, 26],
     fichas: [
       mini(18, -6), mini(18, 6), mini(-18, -6, 180), mini(-18, 6, 180),
@@ -368,7 +368,7 @@ export default [
     titulo: "Repliegue tras pérdida: volver por dentro",
     objetivo: "Tras perder en campo rival, los medios vuelven corriendo por dentro y los defensas temporizan hasta que llegan.",
     enDefensa: "Repliegue intensivo por el carril central y temporización de la línea defensiva.",
-    dur: 18, jugadores: "6 contra 4", material: { conos: 6, balones: 10, petos: 4 },
+    dur: 18, jugadores: "6 contra 3", material: { conos: 6, balones: 10, petos: 3 },
     zona: [-8, 0, 50, 44],
     fichas: [
       cono(-33, -22), cono(-33, 22), cono(17, -22), cono(17, 22), cono(-8, -22), cono(-8, 22),
@@ -385,7 +385,7 @@ export default [
       "El rival busca a su delantero en carrera y nuestro central 5 le acompaña.",
       "El 9 intenta descargar, pero el 6 ya ha llegado por dentro y corta. Contraataque frenado.",
     ],
-    facil: ["5 contra 3."],
+    facil: ["6 contra 2."],
     dificil: ["El rival tiene 8 segundos para finalizar.", "Los medios empiezan más adelantados."],
     claves: ["Volver por dentro, que es el camino más corto a la portería.", "Defensas: retroceder sin entrar hasta que lleguen los medios.", "Comunicar: quién va al balón y quién cubre."],
     errores: ["Volver andando tras perder.", "Defensa que se lanza al regate y deja el hueco."],

@@ -135,6 +135,41 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## Revisión v3.11–v3.14 y arreglos de Inicio y Asistencia (v3.15.0)
+- Edu pidió «Revisalo». Revisión del código de v3.11–v3.14 y del sentido futbolístico de los 20
+  ejercicios PRO y las situaciones (diagramas de cada uno con todos los trazos):
+  · Vídeo de la Pizarra (PizarraAnimada.grabarVideo): si se cerraba el vídeo o se cambiaba de
+    ejercicio mientras grababa, la espera no terminaba nunca y el bucle de dibujo seguía gastando
+    batería. Ahora `corte` (ref) se incrementa al desmontar o cambiar `ej`, suelta `alAcabar` y no
+    descarga nada a medias.
+  · Recuentos de jugadores que no cuadraban con la pizarra: ca-6segundos (4 contra 3),
+    se-contra (4 atacan contra 3 + portero), se-cornerdef (contra 4), pro-in-transicion-minis
+    (4 contra 3), pro-ju-repliegue (6 contra 3, petos 3, fácil 6 contra 2).
+  · s-541-352-basculacion: en las dos bandas sale el medio de banda y cubre el carrilero (antes
+    una banda de una manera y la otra de otra, y la clave decía «carrilero contra carrilero»).
+- Edu: «si selecciono 1-4-4-2 somos nosotros tanto en ataque como en defensa». Antes salían las 3
+  propias y luego las de otros sistemas cuando el rival juega con el nuestro (1-5-4-1 nosotros
+  aunque hubieras elegido 1-4-4-2). Ahora 24 situaciones: cada sistema, como «nosotros», contra
+  cada uno de los otros tres, una en ataque y otra en defensa. Las 12 nuevas (segunda tanda en
+  src/situaciones.js): 442-433-presion, 442-352-pasillo, 442-541-contra, 433-442-extremo,
+  433-352-presion, 433-541-largo, 352-442-saltar, 352-433-hueco, 352-541-espalda,
+  541-442-segunda, 541-433-extremos, 541-352-cambio. La lista de la Pizarra solo enseña las de
+  nuestro sistema, ordenadas por rival y ataque antes que defensa. Se quita «w.whenRival».
+- Inicio, «vs» del próximo partido: comparaba las 6 primeras letras del club («club d») con el
+  local, así que «C.D. CHAMARTIN VERGARA - ALCOBENDAS "B"» salía como rival del Infantil B.
+  rivalProx y rivalClub usan ya `rivalDeFixture` (ladoNuestro con nucleoClub).
+- Inicio, «Menos participación»: en Supabase no hay minutos de nadie (solo un acta de prueba de
+  agosto sin minutos), y la tarjeta pintaba los tres dorsales más bajos con 0 min (#1, #5, #6),
+  que eran de los que más juegan. Sin ningún minuto registrado ahora dice cómo se apuntan
+  (h.lessMinEmpty); en Estadísticas, igual (sin barras a cero).
+- Asistencia, historial por jugador: el % se calculaba sobre todos los días con lista del equipo;
+  quien llegó tarde (Francisco Vinagre, 3 de 28, «no ha faltado ningún día») salía el primero con
+  11 %. Ahora solo cuentan los días con marca de ese jugador (historial, attPct de Estadísticas y
+  `?res=hijo` en el servidor). Sin ninguna marca: «—» y al final de la lista.
+- Ojo (sin tocar): la asistencia se guarda por `p.id`, que es la posición del jugador en la
+  plantilla; borrar a un jugador del medio movería las marcas de los de detrás.
+- pruebas34 (54), pruebas7 actualizada. Total 778 ✓ / 917 ✓.
+
 ## Pack PRO de la biblioteca (v3.14.0)
 - Edu pidió coger la información de una web de ejercicios sin nombrarla y venderla como premium.
   NO se hizo: sería usar contenido ajeno sin permiso (y la web ni siquiera carga desde aquí). Se

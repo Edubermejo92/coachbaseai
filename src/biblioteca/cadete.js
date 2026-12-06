@@ -86,7 +86,7 @@ export default [
     id: "ca-6segundos", cat: "cadete", obj: "fisico",
     titulo: "Reacción tras pérdida: 6 segundos",
     objetivo: "Presión inmediata tras perder el balón para recuperarlo en menos de 6 segundos.",
-    dur: 15, jugadores: "4 contra 4", material: { balones: 8, conos: 4, petos: 4 },
+    dur: 15, jugadores: "4 contra 3", material: { balones: 8, conos: 4, petos: 4 },
     zona: [0, 2, 30, 22],
     fichas: [
       cono(-15, -9), cono(15, -9), cono(-15, 13), cono(15, 13),
@@ -105,7 +105,7 @@ export default [
       "El 3 se anticipa en la línea de pase e intercepta.",
       "Recuperado: el 3 sale conduciendo hacia delante. Si se recupera en menos de 6 s, punto doble.",
     ],
-    facil: ["5 contra 4 para el equipo que presiona."],
+    facil: ["5 contra 3 para el equipo que presiona."],
     dificil: ["Recuperación en 4 s.", "Espacio más grande."],
     claves: ["Primer jugador: ir a por el balón; los demás, cerrar pases cercanos.", "Encerrar hacia la banda.", "Si no se recupera en 6 s, replegar."],
     errores: ["Presionar uno solo.", "Lamentarse de la pérdida en vez de reaccionar."],

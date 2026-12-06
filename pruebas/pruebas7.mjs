@@ -51,10 +51,11 @@ dice("el club activa la cuenta familiar", r.body.ok === true, JSON.stringify(r.b
 
 r = await call("?res=hijo", { token: tFamilia });
 /* Jugador 5 (recJ4, dorsal 5) es el 5º de la plantilla -índice 4, pid "5"-,
-   y en dia2 tiene "5":"enfermedad" el 2026-09-01 y nada el 2026-09-02: de
-   los 2 días con lista pasada, 0 de 2 como presente = 0%. */
+   y en dia2 tiene "5":"enfermedad" el 2026-09-01 y nada el 2026-09-02. Un
+   día sin marca para él no cuenta (quien llega a mitad de temporada no
+   falta los días en que aún no estaba): 0 de 1 como presente = 0%. */
 dice("ve el % de asistencia de su hijo, no la plantilla", r.body.hijo?.Nombre === "Jugador 5", JSON.stringify(r.body.hijo).slice(0, 80));
-dice("con el cálculo correcto (0 de 2 días presente)", r.body.asistencia?.pct === 0 && r.body.asistencia?.dias === 2, JSON.stringify(r.body.asistencia));
+dice("con el cálculo correcto (0 de 1 día con marca suya)", r.body.asistencia?.pct === 0 && r.body.asistencia?.dias === 1, JSON.stringify(r.body.asistencia));
 dice("y no la asistencia de sus compañeros", !("1" in (r.body.asistencia || {})), "ok");
 
 console.log(`\n${ok} correctas · ${mal} fallos`);

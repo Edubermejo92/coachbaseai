@@ -86,7 +86,7 @@ export default [
     id: "se-contra", cat: "senior", obj: "tactica",
     titulo: "Contraataque tras recuperación en campo propio",
     objetivo: "Interceptar, encontrar al delantero y atacar el área en pocos pases.",
-    dur: 20, jugadores: "5 atacan contra 3 + portero", material: { balones: 10, conos: 4, petos: 3, porteria: 1 },
+    dur: 20, jugadores: "4 atacan contra 3 + portero", material: { balones: 10, conos: 4, petos: 3, porteria: 1 },
     zona: [17, -2, 74, 54],
     fichas: [
       cono(-20, -14), cono(-20, 14), cono(-2, -14), cono(-2, 14),
@@ -170,7 +170,7 @@ export default [
     id: "se-cornerdef", cat: "senior", obj: "abp",
     titulo: "Córner defensivo: zona mixta",
     objetivo: "Defender un córner con jugadores en zona y marcas individuales, despejar lejos y salir.",
-    dur: 18, jugadores: "6 defienden + portero contra 5", material: { balones: 10, petos: 6, porteria: 1, setas: 2 },
+    dur: 18, jugadores: "6 defienden + portero contra 4", material: { balones: 10, petos: 6, porteria: 1, setas: 2 },
     zona: [-38, -12, 30, 46], escala: 0.6,
     fichas: [
       seta(-36, -8), seta(-36, 8),
