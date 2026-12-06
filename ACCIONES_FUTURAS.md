@@ -14,6 +14,8 @@ Hecho en la rama `claude/biblioteca-entrenamientos` (ver MEMORIA_PROYECTO.md).
        la pizarra por una jugada guardada, pero los pasos animados no se reescriben a mano).
 7. [ ] Opcional: varios balones a la vez en la animación (el motor lleva uno: los ejercicios con un
        balón por jugador se animan siguiendo a uno).
+9. [ ] Edu — revisar las 12 situaciones de partido (src/situaciones.js) con ojo de entrenador:
+       colocaciones, alturas del bloque y textos; añadir más (balón parado, 1-4-2-3-1, fútbol 7).
 8. [ ] Visual: los conos y setas de las jugadas ya guardadas se ven ahora naranjas y amarillos y el
        balón con gajos (posiciones y todo lo demás, igual). Si algún club lo prefiere gris, es
        COL_FICHA en App.jsx.

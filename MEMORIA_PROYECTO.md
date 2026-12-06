@@ -135,6 +135,27 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## Ataque o defensa, mensaje de la Pizarra y situaciones de partido (v3.13.0)
+- Edu: «Pon el objetivo de ataque o defensa de cada uno en cada entreno, y un mensaje en Pizarra
+  que diga Usa la pizarra para el partido o selecciona el entrenamiento que prefieras. Añade
+  situaciones de partido entre 1-4-4-2, 1-4-3-3, 1-3-5-2 y 1-5-4-1 que pueden suceder».
+- `src/biblioteca/fases.js`: cada ejercicio con `ataque` y/o `defensa` (objetivo en esa fase);
+  index.js añade `fase` (ataque | defensa | ambas), `enAtaque`, `enDefensa`. 28 de ataque, 10 de
+  defensa, 12 de las dos. Se ve en tarjetas, detalle, menú y vídeo de la Pizarra (FaseChip,
+  TextosFase), se filtra (chips; «ambas» cuenta en los dos filtros), va en la copia del club
+  (ficha.fase/enAtaque/enDefensa) y en el Word.
+- Pizarra: `AvisoPizarra` arriba («Usa la pizarra para el partido o selecciona el entrenamiento
+  que prefieras») con «⚽ Situaciones de partido» y «🎯 Elegir entrenamiento», que abren
+  `PanelElegir` en el sitio del campo (`elegir`). El campo sigue debajo para dibujar.
+- `src/situaciones.js` (carga con import()): SISTEMAS con dorsal, puesto y sitio de cada uno;
+  `equipo()` coloca un sistema con k (compacto) y dx (altura) y el rival en espejo; 12
+  situaciones de 11 contra 11 (los 6 enfrentamientos; cada sistema 3 veces como «nosotros», con
+  ataque y defensa), cada una con objetivo, pasos (= fases) y claves. En la Pizarra: elegir
+  «Nuestro sistema» y Ataque/Defensa; salen las nuestras y, aparte, las de los otros cuando el
+  rival juega con nuestro sistema (fase invertida). Se abren en el mismo VideoPanel (sin copiar
+  al club ni añadir a la sesión: `tipo: "situacion"`).
+- pruebas34 (51).
+
 ## El vídeo de cada ejercicio, en la Pizarra (v3.12.0)
 - Edu: «En pizarra tiene que salir el vídeo en mobile por cada ejercicio seleccionado, y en el vídeo
   se puede pausar, descargar, guardar…».

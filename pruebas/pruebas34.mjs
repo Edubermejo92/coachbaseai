@@ -12,6 +12,7 @@ import { construirJugada, pasosDeJugada, posicionesEn, puntoEnRuta } from "../sr
 import { JUGADAS_MODELO } from "../src/jugadasModelo.js";
 import { EJERCICIOS, CATEGORIAS, OBJETIVOS, MATERIAL, textoMaterial } from "../src/biblioteca/index.js";
 import { P } from "../src/biblioteca/base.js";
+import { SITUACIONES, LISTA_SISTEMAS, SISTEMAS } from "../src/situaciones.js";
 import { fake, login, call } from "./run.mjs";
 
 let ok = 0, mal = 0;
@@ -86,6 +87,37 @@ dice("material legible", textoMaterial({ conos: 4, balones: 1, escalera: true, s
   textoMaterial({ conos: 4, balones: 1, escalera: true, setas: "1 por jugador" }).join(" | "));
 dice("se puede filtrar por material: cada material de la lista lo usa algún ejercicio", Object.keys(MATERIAL).every((k) => EJERCICIOS.some((e) => e.material[k] != null)),
   Object.keys(MATERIAL).filter((k) => !EJERCICIOS.some((e) => e.material[k] != null)).join(","));
+
+dice("cada ejercicio dice si es de ataque, de defensa o de las dos, con su objetivo en cada fase",
+  EJERCICIOS.every((e) => ["ataque", "defensa", "ambas"].includes(e.fase) && (e.fase !== "ataque" || e.enAtaque) && (e.fase !== "defensa" || e.enDefensa) && (e.fase !== "ambas" || (e.enAtaque && e.enDefensa))),
+  EJERCICIOS.filter((e) => !e.enAtaque && !e.enDefensa).map((e) => e.id).join(","));
+dice("hay ejercicios de ataque y de defensa en todas las categorías desde alevín",
+  ["alevin", "infantil", "cadete", "juvenil", "senior"].every((k) => porCat[k].some((e) => e.fase !== "defensa") && porCat[k].some((e) => e.fase !== "ataque")));
+
+/* ---------- situaciones de partido entre sistemas ---------- */
+dice("cuatro sistemas, once jugadores cada uno", LISTA_SISTEMAS.join(" ") === "4-4-2 4-3-3 3-5-2 5-4-1" && LISTA_SISTEMAS.every((k) => SISTEMAS[k].length === 11 && new Set(SISTEMAS[k].map((x) => x[0])).size === 11));
+const pares = new Set(SITUACIONES.map((x) => [x.nos, x.ellos].sort().join("|")));
+dice("los seis enfrentamientos posibles tienen situaciones", pares.size === 6, [...pares].join(" "));
+dice("cada sistema juega tres veces como «nosotros», en ataque y en defensa", LISTA_SISTEMAS.every((k) => {
+  const suyas = SITUACIONES.filter((x) => x.nos === k);
+  return suyas.length === 3 && suyas.some((x) => x.fase === "ataque") && suyas.some((x) => x.fase === "defensa");
+}));
+const firmasSit = new Set();
+let sitBien = 0;
+const sitMal = [];
+for (const x of SITUACIONES) {
+  const jug = construirJugada(x.tokens, x.acciones, x.balonEn, { dir: 1 });
+  const jugadores = x.tokens.filter((t) => t.type !== "ball");
+  const enCampo = jug.estados.every((e) => Object.values(e.pos).every((q) => q.x >= 6 && q.x <= 994 && q.y >= 6 && q.y <= 634));
+  let solapa = false;
+  for (let i = 0; i < jugadores.length; i++) for (let k = i + 1; k < jugadores.length; k++) if (Math.hypot(jugadores[i].x - jugadores[k].x, jugadores[i].y - jugadores[k].y) < 2 * 20 * x.escala * 0.95) solapa = true;
+  const firma = jug.fases.map((f) => f.acciones.map((i) => x.acciones[i].tipo).sort().join("+")).join("|");
+  const ok1 = jugadores.length === 22 && jug.errores.every((e) => !e) && jug.fases.length === x.pasos.length && enCampo && !solapa && !firmasSit.has(firma)
+    && x.titulo && x.objetivo && x.claves?.length && ["ataque", "defensa"].includes(x.fase);
+  firmasSit.add(firma);
+  ok1 ? sitBien++ : sitMal.push(x.id);
+}
+dice("las 12 situaciones: 22 jugadores, se animan sin errores, un paso por fase, dentro del campo, sin fichas montadas y sin repetirse", SITUACIONES.length === 12 && sitBien === 12, sitMal.join(","));
 
 /* ---------- 3. pizarra 2D animada ---------- */
 let coincide = true;
