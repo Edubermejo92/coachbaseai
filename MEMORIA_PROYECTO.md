@@ -135,6 +135,22 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## El vídeo de cada ejercicio, en la Pizarra (v3.12.0)
+- Edu: «En pizarra tiene que salir el vídeo en mobile por cada ejercicio seleccionado, y en el vídeo
+  se puede pausar, descargar, guardar…».
+- Pizarra → «Ejercicios recomendados» tiene dos pestañas: «▶ Con vídeo» (los 50 de la biblioteca,
+  filtrados de entrada por la categoría del equipo, con buscador y agrupados por objetivo) y
+  «Rápidos» (los de siempre, que solo colocan fichas).
+- Elegir uno (o «Abrir en la pizarra» desde la Biblioteca o desde un bloque del Entrenamiento)
+  enseña `VideoPanel` en el sitio del campo (Whiteboard, estado `videoEj`): PizarraAnimada con
+  reproducir/pausa/paso a paso/½×/exterior, «⬇ Descargar vídeo» (MP4) y, hecho el vídeo, barra
+  «Vídeo listo» con Descargar y «📤 Compartir» (navigator.share con el archivo, si el móvil
+  puede). Debajo: Guardar en Jugadas (con su animación y `encuadre`, que loadPlay respeta),
+  Editar en la pizarra (`cargarLib`), Ver en 3D, Añadir a la sesión y Copiar a mi equipo / club
+  (callbacks de App: `copiarAlClub` ahora devuelve el mensaje). Ficha plegable con objetivo,
+  material, claves, errores y variantes. Mientras se ve el vídeo se ocultan las herramientas de
+  dibujo. Ver el vídeo es libre; descargarlo, guardarlo, editarlo y el 3D, PRO.
+
 ## Vídeo de cada entrenamiento (v3.11.1)
 - Edu: «crea por cada entrenamiento un vídeo interactivo en la pizarra donde se pongan los conos y
   las setas y las fichas de los jugadores, el balón y las flechas se muevan; sin repetidos».
