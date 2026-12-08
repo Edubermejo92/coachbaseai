@@ -1,5 +1,24 @@
 # Acciones futuras
 
+## Publicidad con AdMob en la app de iPhone (v3.20.0, 9 dic 2026) — PREPARADA, APAGADA
+Ver MEMORIA_PROYECTO.md («Publicidad»). Solo el entrenador con plan gratis la vería.
+1. [ ] **Edu — AdMob**: crear la app iOS «CoachBase AI» y un bloque de anuncios Banner en admob.google.com
+       (cuenta edubermejo92, la que ya tiene AdMob).
+2. [ ] Cambiar en `ios/App/App/Info.plist` el `GADApplicationIdentifier` de PRUEBA de Google por el ID real de la app.
+3. [ ] Netlify: `VITE_ADMOB_IOS_BANNER_ID` = ID del bloque (no secreto). Para probar, `VITE_ADMOB_PRUEBAS=1`.
+4. [ ] En el Mac: `npm install` y `npm run ios` (Node 24), probar en iPhone que el banner no tapa la barra inferior.
+5. [ ] App Store Connect → Privacidad: añadir «Datos de uso / Identificadores — Publicidad de terceros» (no rastreo).
+       Rellenar `app-ads.txt` en ebldigital.com.es y ponerlo como web del desarrollador.
+6. [ ] Android (Median, co.median.android.coachbaseai): AdMob no está hecho; iría por el plugin de AdMob de Median.
+7. [ ] Web: el banner de AdSense ya sigue la misma regla, pero sigue apagado (IDs XXXX) hasta que AdSense apruebe la cuenta.
+
+## Acceso con Google (9 dic 2026)
+1. [x] Proyecto de Google Cloud `coachbase-ai`, pantalla de consentimiento **en producción**.
+2. [x] Netlify: `VITE_GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_ID` = cliente web 186140461041-q1clo69qs1r6nob2qgk1qt4b34hcqcdi;
+       `GOOGLE_IOS_CLIENT_ID` = 186140461041-3k0rur32ovg9sdoiflk1jennvmg6797v (esquema com.googleusercontent.apps.186140461041-3k0rur32ovg9sdoiflk1jennvmg6797v).
+3. [x] Quitado el recuadro blanco del botón de Google en la pantalla oscura (commit 4d34b66).
+4. [ ] Sign in with Apple y App Store: en pausa hasta tener cuenta del Apple Developer Program.
+
 ## App de iPhone en la App Store (v3.19.0, 8 dic 2026)
 Todo el detalle en `IOS_APP_STORE.md`. Rama `claude/app-ios`, ya en producción.
 1. [ ] **Edu — Apple Developer** (99 €/año; mejor como organización EBLDigital con D-U-N-S).

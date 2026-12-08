@@ -135,6 +135,20 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## Publicidad: solo el entrenador gratis, y AdMob en iOS preparado (v3.20.0, 9 dic 2026)
+- Decisión de Edu (9 dic): publicidad **solo** para el entrenador con plan gratis que no paga ni está en
+  prueba. Nunca familias ni jugadores (menores y sus datos), nunca cuentas de club/director/segundo/delegado,
+  PRO, prueba, Master, demo ni el Chamartín. Antes `verPublicidad` incluía también a las familias.
+- `verPublicidad` (App.jsx) gobierna los dos banners: AdSense en la web (sigue apagado, IDs XXXX) y AdMob en
+  la app de iPhone (`src/admob.js`, plugin `@capacitor-community/admob` 9.0.0 enlazado en CapApp-SPM).
+- AdMob va APAGADO hasta que exista `VITE_ADMOB_IOS_BANNER_ID`. Anuncios no personalizados (npa), contenido
+  «General», consentimiento RGPD con el formulario de Google (UMP) antes del primer anuncio y **sin** pedir el
+  permiso de seguimiento de Apple (ATT). Enlace «Privacidad de los anuncios» bajo el contenido.
+- El alto del banner se publica en `--admob-alto`: la barra inferior, el botón flotante y `#cb-main` suben.
+- `Info.plist` lleva el `GADApplicationIdentifier` de PRUEBA de Google (la SDK lo exige para arrancar):
+  cambiarlo por el real antes de publicar con anuncios.
+- Prueba: `pruebas/pruebas41.mjs` evalúa la condición real con 14 tipos de cuenta y los criterios de admob.js.
+
 ## App de iPhone con Capacitor (v3.19.0, rama `claude/app-ios`, unida a producción el 8 dic 2026)
 - Edu: publicar CoachBase AI en la App Store. Guía completa (vía, cambios, pasos de Apple Developer
   y App Store Connect, pruebas en iPhone, rechazos típicos): **`IOS_APP_STORE.md`**.

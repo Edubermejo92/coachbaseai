@@ -82,5 +82,11 @@
 			</array>
 		</dict>
 	</array>
+	<!-- AdMob (src/admob.js). Hoy lleva el ID de APP DE PRUEBA oficial de Google:
+	     la SDK lo exige para arrancar, pero sin VITE_ADMOB_IOS_BANNER_ID la app no
+	     pide ningún anuncio. ANTES DE PUBLICAR CON ANUNCIOS, cambiarlo por el ID de
+	     la app de CoachBase en AdMob (ca-app-pub-XXXXXXXXXXXXXXXX~XXXXXXXXXX). -->
+	<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-3940256099942544~1458002511</string>
 </dict>
 </plist>

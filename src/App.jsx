@@ -20,6 +20,7 @@ import { pedirResena } from "./resena.js";
 import { sugerirCorreo } from "./correo.js";
 import { montarBotonGoogle, signInWithApple, oauthLogin, oauthDisponible, oauthNativoDisponible, entrarNativo, esCancelacion } from "./oauth.js";
 import { ES_NATIVA, ES_IOS, VENTAS, urlPublica } from "./plataforma.js";
+import { ADMOB_ACTIVO, mostrarBanner, ocultarBanner, abrirOpcionesPrivacidad } from "./admob.js";
 import { CLUBES_MADRID, ordenClub } from "./clubesMadrid.js";
 /* La guía (Guia.jsx con los textos de guia.js) es mucho texto que no hace
    falta para usar la app: se descarga al abrirla. */
@@ -3976,6 +3977,10 @@ const FONTS = `
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-thumb { background: var(--linea); border-radius: 3px; }
 .safe-bottom { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+/* Hueco del banner de AdMob en la app de iPhone (admob.js lo rellena; vale 0
+   si no hay banner): la barra inferior y el contenido suben para no quedar
+   tapados por el anuncio. */
+#cb-main { margin-bottom: var(--admob-alto, 0px); }
 /* Navegación: el hover apenas tiñe la fila de gris. Dónde estás se marca con el
    filete de la izquierda y el peso del texto, no con un fondo de color. */
 .nav-item { transition: background-color .15s ease, color .15s ease; }
@@ -13687,17 +13692,26 @@ export default function App() {
      excepciones en vez de sembrar "salvo que sea familia" por cada sitio
      que mira isPro o esTabPro. */
   const isPro = !!session && !verGratis && (session.role === "master" || session.role === "familia" || session.role === "jugador" || !!session.pro || trialDaysLeft > 0 || esClubChamartinVergara(session.club));
-  /* ---- A quién se le enseña publicidad ----
-     A todo el que no paga, MENOS a los jugadores: son los únicos usuarios
-     que pueden tener cuenta propia siendo menores, y la política de Familias
-     de Google no admite publicidad personalizada a menores. Las familias sí
-     la ven: esa cuenta es de un adulto.
+  /* ---- A quién se le enseña publicidad (AdSense en la web, AdMob en iOS) ----
+     SOLO al entrenador con plan gratis que no paga ni está en prueba. Nunca a
+     familias ni jugadores (ahí hay menores y sus datos, y la familia no paga
+     nunca por decisión de producto), nunca a cuentas de club, director,
+     segundo o delegado (son del club que se quiere captar), nunca a PRO,
+     prueba, Master ni al Chamartín. Decidido el 09/12/2026: la publicidad es
+     un motivo más para pasar a PRO, no un ingreso para todos.
      No se puede resolver con `isPro`: ahí dentro están familia y jugador
      para que tengan su ficha completa sin pagar, y eso no es lo mismo que
      haber pagado. Así que la condición de publicidad mira aparte quién paga
-     de verdad y quién es jugador. */
+     de verdad, el plan y el rol. */
   const pagaDeVerdad = !!session && !verGratis && (session.role === "master" || !!session.pro || trialDaysLeft > 0 || esClubChamartinVergara(session.club));
-  const verPublicidad = !!session && !pagaDeVerdad && session.role !== "jugador";
+  const verPublicidad = !!session && !pagaDeVerdad && session.plan === "free" && session.role === "entrenador" && session.email !== "demo";
+  /* Banner nativo de AdMob (solo app de iPhone y solo si está configurado:
+     sin VITE_ADMOB_IOS_BANNER_ID esto no hace nada). Se quita en cuanto deja
+     de cumplirse verPublicidad: al pasar a PRO, cerrar sesión, etc. */
+  useEffect(() => {
+    if (!ADMOB_ACTIVO) return;
+    if (verPublicidad) mostrarBanner(); else ocultarBanner();
+  }, [verPublicidad]);
   /* Solo hace falta saber si esa clave existe entre las de PRO; el texto no
      pinta nada aquí, así que da igual en qué idioma se construya la lista. */
   const pro = (feature) => isPro || !PRO_FEATURES("es").some((f) => f.k === feature);
@@ -29861,7 +29875,7 @@ export default function App() {
        círculo flotaba encima del contenido y tapaba botones a la derecha
        (p. ej. "Ver asistencia" en Inicio). Así cabe en el margen de la
        pantalla, por fuera de las tarjetas. */
-    <div className="sm:hidden fixed z-40" style={{ right: 0, bottom: "calc(env(safe-area-inset-bottom, 0px) + 76px)" }}>
+    <div className="sm:hidden fixed z-40" style={{ right: 0, bottom: "calc(env(safe-area-inset-bottom, 0px) + 76px + var(--admob-alto, 0px))" }}>
       {accOpen && (
         <div className="absolute bottom-14 right-2 w-64 rounded-lg border p-3" style={{ borderColor: C.line, background: C.panel, boxShadow: "0 8px 24px rgba(0,0,0,.28)" }}>
           <div className="flex items-center justify-between mb-3">
@@ -30797,6 +30811,15 @@ export default function App() {
           {tab === "normativa" && can("viewDocs") && renderDocs()}
           {tab === "material" && renderMaterial()}
           {verPublicidad && <AdBanner />}
+          {/* Google exige en el EEE un acceso para cambiar el consentimiento
+              de los anuncios. Solo en la app de iPhone y si hay banner. */}
+          {verPublicidad && ADMOB_ACTIVO && (
+            <div className="text-center mt-2">
+              <button type="button" onClick={abrirOpcionesPrivacidad} className="text-xs underline" style={{ color: C.dim }}>
+                {lang === "es" ? "Privacidad de los anuncios" : "Ad privacy settings"}
+              </button>
+            </div>
+          )}
         </main>
       </div>
 
@@ -30811,7 +30834,7 @@ export default function App() {
         </Suspense>
       )}
 
-      <div className="lg:hidden fixed bottom-0 inset-x-0 z-20">
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-20" style={{ bottom: "var(--admob-alto, 0px)" }}>
         {/* Tira de categorías: solo aparece con más de una (ej. quien lleva
             Infantil B y también Juvenil A). Un icono por categoría porque el
             escudo es el mismo para todas — ver iconoDeCategoria más arriba.
