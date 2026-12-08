@@ -102,11 +102,31 @@ contraseña, con su rol, estado y plan de siempre.
 5. **Negativos**: con el token caducado o manipulado el servidor responde
    `token_invalido` y no entra nadie; sin variables en Netlify los botones no
    aparecen y el login con contraseña sigue funcionando.
-6. **Sin credenciales reales no se puede probar el flujo completo**: Google y
-   Apple solo emiten id_tokens reales para un client ID / Service ID creado
-   en sus consolas (ver pasos 1 y 2). Las pruebas automáticas de esta rama
-   (`pruebas/pruebas37.mjs`) cubren solo la lógica pura del cliente
-   (configuración y normalización), no la verificación contra Google/Apple.
+6. **Pruebas automáticas**: `pruebas/pruebas37.mjs` (cliente sin configurar)
+   y `pruebas/pruebas38.mjs` (servidor): genera su propia pareja de claves,
+   la publica como si fuera la JWKS de Google/Apple y firma tokens con ella.
+   Comprueba que entran los buenos (cuenta existente, cuenta nueva, Apple con
+   correo oculto, invitación sin reclamar, cambio de clave de Google) y que no
+   entran los malos (otro `aud`, caducado, otro emisor, correo sin verificar,
+   otra clave, token manipulado, `alg: none`, cuenta suspendida). El flujo
+   completo con la ventana de Google solo se puede probar con el client ID real.
+
+## 7. Revisión (8 dic 2026)
+
+- La primera versión no compilaba (`name` declarado dos veces en `doOAuth`):
+  Netlify no habría podido publicar. Arreglado.
+- Google: ya no es un botón propio que llama a `google.accounts.id.prompt()`
+  (One Tap). Si la persona cerraba ese aviso, Google deja de enseñarlo un
+  tiempo y el botón se quedaba sin hacer nada. Ahora se pinta el **botón
+  oficial** de Google (`renderButton`), que además cumple sus normas de marca.
+- La caché de claves de Google/Apple se renueva si llega un token con una
+  clave que aún no conoce (Google las cambia cada pocos días).
+- Cuenta nueva con Supabase: la respuesta salía sin nombre, rol ni estado
+  (la app la dejaba «pendiente» y con plan de club). Arreglado.
+- Una ficha creada por el club y sin reclamar se reclama al entrar con
+  Google/Apple (queda Activa), igual que con el registro por invitación.
+- Una ficha existente sin plan entra como «Oficial», igual que con contraseña.
+- Apple: también se exige el correo verificado. Textos en los 5 idiomas.
 
 ## 6. Coste
 

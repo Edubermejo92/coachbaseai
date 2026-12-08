@@ -484,9 +484,9 @@ async function leerSesion(req: Request): Promise<any | null> {
 const OAUTH_GOOGLE_CLIENT_ID = () => Netlify.env.get("GOOGLE_CLIENT_ID") || Netlify.env.get("VITE_GOOGLE_CLIENT_ID") || "";
 const OAUTH_APPLE_CLIENT_ID = () => Netlify.env.get("APPLE_CLIENT_ID") || Netlify.env.get("VITE_APPLE_CLIENT_ID") || "";
 const _jwksCache = new Map<string, { hasta: number; keys: any[] }>();
-async function jwksDe(url: string): Promise<any[]> {
+async function jwksDe(url: string, fresco = false): Promise<any[]> {
   const c = _jwksCache.get(url);
-  if (c && c.hasta > Date.now()) return c.keys;
+  if (!fresco && c && c.hasta > Date.now()) return c.keys;
   const r = await fetch(url);
   if (!r.ok) throw new Error(`jwks_${r.status}`);
   const d: any = await r.json();
@@ -501,8 +501,12 @@ async function verificarJwtRs256(token: string, o: { iss: string; aud: string; j
   const cab = JSON.parse(new TextDecoder().decode(unb64u(partes[0])));
   const cuerpo = JSON.parse(new TextDecoder().decode(unb64u(partes[1])));
   if (cab.alg !== "RS256" || !cab.kid) throw new Error("jwt_alg");
-  const keys = await jwksDe(o.jwksUrl);
-  const jwk = keys.find((k: any) => k.kid === cab.kid && k.kty === "RSA");
+  /* Google y Apple cambian sus claves cada pocos días. Si el token viene
+     firmado con una clave que la caché aún no conoce, se vuelven a pedir
+     (una vez) antes de rechazarlo: si no, durante la hora de caché nadie
+     podría entrar con los tokens nuevos. */
+  let jwk = (await jwksDe(o.jwksUrl)).find((k: any) => k.kid === cab.kid && k.kty === "RSA");
+  if (!jwk) jwk = (await jwksDe(o.jwksUrl, true)).find((k: any) => k.kid === cab.kid && k.kty === "RSA");
   if (!jwk) throw new Error("jwt_sin_clave");
   const clave = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
   const firmaOk = await crypto.subtle.verify(
@@ -542,6 +546,7 @@ async function verificarIdTokenApple(idToken: string): Promise<{ email: string; 
     iss: "https://appleid.apple.com", aud: cid, jwksUrl: "https://appleid.apple.com/auth/keys",
   });
   if (!p.email) throw new Error("jwt_sin_email");
+  if (p.email_verified !== undefined && p.email_verified !== true && p.email_verified !== "true") throw new Error("apple_email_sin_verificar");
   return { email: String(p.email), nombre: "" };
 }
 
@@ -3069,15 +3074,34 @@ const atender = async (req: Request) => {
         if (!recOauth) {
           const aleatoria = [...crypto.getRandomValues(new Uint8Array(24))].map((x) => x.toString(16).padStart(2, "0")).join("");
           const nombre = String(b.name || verif.nombre || "").trim() || email.split("@")[0];
-          const d = await create(T_USUARIOS, {
+          const camposNuevos = {
             [U.nombre]: nombre, [U.email]: email, [U.rol]: "Entrenador principal", [U.estado]: "Activo",
             [U.plan]: "Gratis", [U.pass]: await hashPassword(aleatoria), [U.prueba]: fechaTrial30(),
-          });
+          };
+          const d = await create(T_USUARIOS, camposNuevos);
           if (!d?.id) return j({ ok: false, reason: "error" }, 400);
-          recOauth = d;
+          /* Con lo que se acaba de guardar, no con lo que devuelve create():
+             con Supabase la respuesta no trae los campos por su id, y la
+             cuenta nueva salía sin nombre, sin rol y sin estado -es decir,
+             «pendiente» y con plan de club en la app-. */
+          recOauth = { id: d.id, createdTime: d.createdTime || new Date().toISOString(), fields: camposNuevos };
           nuevo = true;
         }
         if (norm(recOauth.fields[U.estado]) === "suspendido") return j({ ok: false, reason: "suspendido" });
+        /* Una ficha creada por su club y todavía sin reclamar (sin
+           contraseña): entrar con Google/Apple con ese mismo correo, ya
+           verificado por el proveedor, es reclamarla, igual que el registro
+           por invitación. Se activa y se le pone una contraseña aleatoria
+           (si un día quiere usar contraseña, «He olvidado mi contraseña»).
+           Sin esto entraba como "pendiente" y se quedaba esperando una
+           aprobación que nadie tiene que dar. */
+        if (!nuevo && !recOauth.fields[U.pass]) {
+          const aleatoria = [...crypto.getRandomValues(new Uint8Array(24))].map((x) => x.toString(16).padStart(2, "0")).join("");
+          const campos = { [U.pass]: await hashPassword(aleatoria), [U.estado]: "Activo" };
+          const rr = await fetch(`${table(T_USUARIOS)}/${recOauth.id}`, { method: "PATCH", headers: H, body: JSON.stringify({ fields: campos, typecast: true }) });
+          if (!rr.ok) return j({ ok: false, reason: "error" }, 400);
+          recOauth = { ...recOauth, fields: { ...recOauth.fields, ...campos } };
+        }
         const eqRecO = (recOauth.fields[U.equipo] || [])[0];
         const clRecO = (recOauth.fields[U.club] || [])[0];
         const unoO = async (t: string, recId?: string) => {
@@ -3097,7 +3121,9 @@ const atender = async (req: Request) => {
             id: recOauth.id, name: recOauth.fields[U.nombre] || "", email: recOauth.fields[U.email] || "",
             rol: ROL_LABEL[rolO] || recOauth.fields[U.rol] || "", estado: recOauth.fields[U.estado] || "",
             rolesExtra: rolesExtraO, parteMat: !!recOauth.fields[U.parteMat],
-            plan: recOauth.fields[U.plan] || "Gratis",
+            /* Igual que el login: una ficha sin plan es de club (Oficial).
+               Las cuentas nuevas por OAuth ya se crean con "Gratis". */
+            plan: recOauth.fields[U.plan] || "Oficial",
             prueba: pruebaDias(recOauth.fields[U.prueba]),
             club: clO ? clO.fields[CL.nombre] : "", comunidad: clO ? clO.fields[CL.comunidad] : "",
             clubRec: clRecO || null, crest: clO ? (clO.fields[CL.escudo]?.[0]?.url || null) : null,

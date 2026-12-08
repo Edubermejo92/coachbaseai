@@ -35,33 +35,32 @@ const cargarScript = (src) =>
     document.head.appendChild(s);
   });
 
-/* Google Identity Services: devuelve el id_token (JWT) de Google.
-   Si el aviso automático se descarta (sin sesión de Google, cookies
-   bloqueadas...), se pinta el botón oficial de Google en el elemento dado
-   y se espera a que se pulse. */
-export const signInWithGoogle = async (botonEl) => {
+/* Google Identity Services: pinta el BOTÓN OFICIAL de Google en `el` y
+   llama a `alToken(idToken)` cuando la persona elige su cuenta.
+   Por qué el botón oficial y no un botón propio + google.accounts.id.prompt():
+   · prompt() es el aviso «One Tap»: si la persona lo cierra, Google deja de
+     enseñarlo durante un tiempo creciente (y con FedCM ni avisa de que no se
+     ha mostrado), así que un botón propio que solo llama a prompt() se queda
+     sin hacer nada y la promesa no termina nunca;
+   · Google exige su botón (o uno que siga sus normas de marca) para
+     «Continuar con Google».
+   El botón oficial abre siempre la ventana de elección de cuenta. */
+export const montarBotonGoogle = async (el, alToken, { idioma = "es", ancho = 320 } = {}) => {
   if (!OAUTH_GOOGLE_CLIENT_ID) throw new Error("google_no_configurado");
+  if (!el) throw new Error("google_sin_boton");
   await cargarScript("https://accounts.google.com/gsi/client");
   const google = window.google?.accounts?.id;
   if (!google) throw new Error("google_no_disponible");
-  return new Promise((resolve, reject) => {
-    let resuelto = false;
-    const listo = (r) => { if (!resuelto) { resuelto = true; resolve(r); } };
-    google.initialize({
-      client_id: OAUTH_GOOGLE_CLIENT_ID,
-      callback: (resp) => {
-        if (resp?.credential) listo({ provider: "google", idToken: resp.credential });
-        else reject(new Error("google_sin_token"));
-      },
-    });
-    if (botonEl) {
-      google.renderButton(botonEl, { theme: "outline", size: "large", width: 320, text: "continue_with" });
-    }
-    google.prompt((n) => {
-      /* prompt() no devuelve el token: solo avisa si el aviso se mostró.
-         Si no se mostró (p. ej. "suppressed_by_user"), queda el botón. */
-      if (n?.isNotDisplayed?.() && !botonEl) reject(new Error("google_cancelado"));
-    });
+  google.initialize({
+    client_id: OAUTH_GOOGLE_CLIENT_ID,
+    ux_mode: "popup",
+    callback: (resp) => { if (resp?.credential) alToken(resp.credential); },
+  });
+  el.innerHTML = "";
+  google.renderButton(el, {
+    type: "standard", theme: "outline", size: "large", shape: "pill",
+    text: "continue_with", logo_alignment: "left", locale: idioma,
+    width: Math.max(200, Math.min(400, Math.round(ancho))),
   });
 };
 
