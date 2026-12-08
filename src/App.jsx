@@ -29610,7 +29610,7 @@ export default function App() {
     }
     if (!res.ok || !res.user) return T(lang, "a.oauthFail");
     setAuthToken(res.token || null);
-    const name = res.user.name;
+    const userName = res.user.name;
     const roleLabel = res.user.rol;
     const estado = String(res.user.estado || "").toLowerCase();
     const plan = String(res.user.plan || "Oficial").toLowerCase() === "gratis" ? "free" : "oficial";
@@ -29623,7 +29623,7 @@ export default function App() {
     const userCategories = getCategoriesForUser(res.user.id || 0, finalRole, club);
     const defaultCat = getDefaultCategory(res.user.id || 0, finalRole, club);
     setSession({
-      name, role: finalRole, plan, club, comunidad, email: String(res.user.email || "").toLowerCase(), team,
+      name: userName, role: finalRole, plan, club, comunidad, email: String(res.user.email || "").toLowerCase(), team,
       userId: res.user.id || "",
       rolesExtra: res.user.rolesExtra || [],
       categories: userCategories.map((c) => c.name),
