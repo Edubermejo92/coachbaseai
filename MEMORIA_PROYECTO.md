@@ -135,7 +135,7 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
-## App de iPhone con Capacitor (v3.19.0, rama `claude/app-ios`, SIN unir a producción)
+## App de iPhone con Capacitor (v3.19.0, rama `claude/app-ios`, unida a producción el 8 dic 2026)
 - Edu: publicar CoachBase AI en la App Store. Guía completa (vía, cambios, pasos de Apple Developer
   y App Store Connect, pruebas en iPhone, rechazos típicos): **`IOS_APP_STORE.md`**.
 - Rama `claude/app-ios` sale de `feature/oauth-google-apple` (PR 1, sin fusionar).

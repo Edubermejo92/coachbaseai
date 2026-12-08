@@ -1,6 +1,6 @@
 # CoachBase AI en la App Store — guía completa
 
-Rama: `claude/app-ios` (sale de `feature/oauth-google-apple`). Producción no se ha tocado.
+Rama: `claude/app-ios` (sale de `feature/oauth-google-apple`). Unida a producción el 8 dic 2026 (v3.19.0).
 Bundle ID: **`com.ebldigital.coachbaseai`** · Nombre: **CoachBase AI** · iPhone (no iPad) · iOS 16 o superior.
 
 ---
@@ -194,7 +194,6 @@ sin planes de pago, sin Premium, eliminar cuenta de principio a fin.
 | Cuenta Apple Developer (99 €/año) | developer.apple.com | Sí |
 | App ID `com.ebldigital.coachbaseai` con Sign In with Apple | Identifiers | Sí |
 | Clave `.p8` de Sign in with Apple → `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | Keys + Netlify | Sí (Apple exige revocar al borrar cuentas) |
-| Unir a producción las ramas `feature/oauth-google-apple` y `claude/app-ios` | GitHub / pedírmelo | Sí: el servidor de producción necesita `borrarCuenta`, CORS y los tokens nativos **antes** de publicar la app |
 | Crear la app, privacidad, edades, capturas, cuenta de prueba | App Store Connect | Sí |
 | Cliente OAuth de Google de tipo iOS + `GOOGLE_IOS_CLIENT_ID` + `.env.local` + `GOOGLE_REVERSED_CLIENT_ID` | Google Cloud, Netlify, Mac, Xcode | No (sin él, en el iPhone solo sale Apple) |
 | Icono definitivo 1024×1024 hecho por diseño | `ios/App/App/Assets.xcassets/AppIcon.appiconset` | Recomendado (el actual se ha ampliado de 512) |

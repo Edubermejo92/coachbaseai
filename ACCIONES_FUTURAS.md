@@ -1,12 +1,11 @@
 # Acciones futuras
 
 ## App de iPhone en la App Store (v3.19.0, 8 dic 2026)
-Todo el detalle en `IOS_APP_STORE.md`. Rama `claude/app-ios` (sin unir a producción).
+Todo el detalle en `IOS_APP_STORE.md`. Rama `claude/app-ios`, ya en producción.
 1. [ ] **Edu — Apple Developer** (99 €/año; mejor como organización EBLDigital con D-U-N-S).
 2. [ ] **Edu — App ID** `com.ebldigital.coachbaseai` con Sign In with Apple.
 3. [ ] **Edu — clave .p8** de Sign in with Apple → Netlify `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` (secreta).
-4. [ ] **Unir a producción** `feature/oauth-google-apple` y `claude/app-ios` ANTES de enviar la app (el
-       servidor tiene que tener borrarCuenta, CORS y los tokens nativos). Pedírselo a Claude.
+4. [x] Unidas a producción `feature/oauth-google-apple` y `claude/app-ios` (8 dic 2026, v3.19.0).
 5. [ ] **Edu — Mac**: Xcode, Node 24, `npm install`, `npm run ios`, equipo de firma; probar en iPhone (§3.6).
 6. [ ] **Edu — App Store Connect**: app, privacidad (igual que PrivacyInfo.xcprivacy), edades,
        capturas 6,9", cuenta de prueba de revisión y notas en inglés (§3.7). Subir build y enviar.
