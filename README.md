@@ -227,3 +227,14 @@ la app lo dice explícitamente en pantalla en vez de fingir que ha enviado algo.
 El remitente de pruebas `onboarding@resend.dev` **solo entrega al correo del
 titular de la cuenta de Resend**: para uso real hay que verificar un dominio y
 poner `MAIL_FROM`.
+
+## App de iPhone (Capacitor)
+
+La misma app empaquetada para iOS con Capacitor (`ios/`, `capacitor.config.json`). Requisitos,
+pasos de Apple Developer / App Store Connect y cómo probarla en un iPhone: **[IOS_APP_STORE.md](IOS_APP_STORE.md)**.
+
+```
+npm install
+npm run ios        # compila la web, la copia a la app y abre Xcode (Node 24 + Xcode en un Mac)
+npm run ios:sync   # tras cambiar la web
+```

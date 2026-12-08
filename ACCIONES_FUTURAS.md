@@ -1,5 +1,20 @@
 # Acciones futuras
 
+## App de iPhone en la App Store (v3.19.0, 8 dic 2026)
+Todo el detalle en `IOS_APP_STORE.md`. Rama `claude/app-ios` (sin unir a producción).
+1. [ ] **Edu — Apple Developer** (99 €/año; mejor como organización EBLDigital con D-U-N-S).
+2. [ ] **Edu — App ID** `com.ebldigital.coachbaseai` con Sign In with Apple.
+3. [ ] **Edu — clave .p8** de Sign in with Apple → Netlify `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` (secreta).
+4. [ ] **Unir a producción** `feature/oauth-google-apple` y `claude/app-ios` ANTES de enviar la app (el
+       servidor tiene que tener borrarCuenta, CORS y los tokens nativos). Pedírselo a Claude.
+5. [ ] **Edu — Mac**: Xcode, Node 24, `npm install`, `npm run ios`, equipo de firma; probar en iPhone (§3.6).
+6. [ ] **Edu — App Store Connect**: app, privacidad (igual que PrivacyInfo.xcprivacy), edades,
+       capturas 6,9", cuenta de prueba de revisión y notas en inglés (§3.7). Subir build y enviar.
+7. [ ] Opcional: Google en el iPhone (cliente OAuth iOS, `GOOGLE_IOS_CLIENT_ID`, `.env.local`, `GOOGLE_REVERSED_CLIENT_ID`).
+8. [ ] Icono 1024 definitivo hecho por diseño (el actual se ha ampliado de 512).
+9. [ ] Fase 2: avisos push nativos (APNs), compras dentro de la app para el PRO individual si Apple
+       lo pide (3.1.3(b)), iPad, Android con Capacitor en lugar de Median.
+
 ## Biblioteca de entrenamientos y pizarra (v3.11.0, 6 dic 2026)
 Hecho en la rama `claude/biblioteca-entrenamientos` (ver MEMORIA_PROYECTO.md).
 1. [x] Publicado: unida a la rama de producción el 6 dic 2026 (v3.11.0) a petición de Edu.

@@ -1,3 +1,4 @@
+import { conCors } from "../lib/cors.mts";
 import { contarLlamadas } from "../lib/uso-airtable.mts";
 import { instalarSupabase, supabaseActivo } from "../lib/supabase-airtable.mts";
 // Suscripción CoachBase AI PRO (9,99 €/mes) con Stripe Checkout.
@@ -480,4 +481,5 @@ const atender = async (req: Request) => {
 };
 
 /* Cuenta las llamadas a Airtable de cada petición (ver netlify/lib/uso-airtable.mts). */
-export default contarLlamadas("stripe", atender);
+/* conCors: la app de iPhone llama desde capacitor://localhost (ver netlify/lib/cors.mts). */
+export default contarLlamadas("stripe", conCors(atender));

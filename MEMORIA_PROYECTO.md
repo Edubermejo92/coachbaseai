@@ -135,6 +135,50 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## App de iPhone con Capacitor (v3.19.0, rama `claude/app-ios`, SIN unir a producción)
+- Edu: publicar CoachBase AI en la App Store. Guía completa (vía, cambios, pasos de Apple Developer
+  y App Store Connect, pruebas en iPhone, rechazos típicos): **`IOS_APP_STORE.md`**.
+- Rama `claude/app-ios` sale de `feature/oauth-google-apple` (PR 1, sin fusionar).
+- Capacitor 9 (CLI necesita Node 24; aquí se usó `npx -p node@24`), iOS con Swift Package Manager.
+  Bundle `com.ebldigital.coachbaseai`, solo iPhone, iOS 16+. `capacitor.config.json` con
+  `webDir: dist` (la web va DENTRO de la app). Plugins: app, filesystem, share, splash-screen,
+  status-bar, haptics y `@capgo/capacitor-social-login` (Apple y Google nativos).
+- `ios/App/App`: Info.plist (es base, arm64, permisos cámara/fotos, ITSAppUsesNonExemptEncryption
+  NO, CFBundleURLTypes con `$(GOOGLE_REVERSED_CLIENT_ID)`, categoría deportes), App.entitlements
+  (applesignin), PrivacyInfo.xcprivacy (sin tracking; nombre, email, user ID, fotos, salud, otro
+  contenido; UserDefaults CA92.1). pbxproj: entitlements, manifiesto como recurso,
+  `TARGETED_DEVICE_FAMILY = 1`, build setting `GOOGLE_REVERSED_CLIENT_ID`. Icono 1024 ampliado del
+  maskable 512 (`recursos-ios/icono-1024.png`) y splash blanco con el logo.
+- `src/plataforma.js` (+ `src/arranque-nativo.js`, importado el primero en main.jsx): solo en la
+  app nativa: fetch de `/.netlify/...` → `https://coachbase-ai.netlify.app/...`; `<a download>` y
+  `a.click()` con download → Filesystem (caché) + Share (hoja de compartir); `navigator.share`
+  con el plugin; páginas sueltas (/privacidad, /eliminar-cuenta, /vivo, /documents) en Safari;
+  `viewport-fit=cover`. `urlPublica()` para enlaces que se comparten (urlVivo, enlaceFicha). Sin
+  service worker, sin AdSense (EN_WEBVIEW), sin aviso de versión nueva.
+- **VENTAS = !ES_IOS**: en iOS sin Superwall (swActivo), sin pestaña Premium (allTabs/TODAS_TABS y
+  efecto que devuelve a Inicio con el aviso), sin distintivo ni aviso de fin de prueba, sin
+  checkout pendiente, sin «club» ni plan PRO preelegido en el registro, sin «Desbloquear con PRO»
+  en la biblioteca; proModal con «No incluido en tu plan» y solo «Entendido» (pm.modalTitleApp,
+  pm.modalOk). Justificación y riesgo (3.1.3(b) del PRO individual) en IOS_APP_STORE.md §5.
+- Login: `oauthNativoDisponible` (Apple siempre en iOS; Google solo con VITE_GOOGLE_IOS_CLIENT_ID +
+  VITE_GOOGLE_CLIENT_ID), `entrarNativo` (devuelve idToken y, para Apple, el código de
+  autorización), botones con LogoApple/LogoGoogle; en la web siguen los de la web.
+- Servidor: `netlify/lib/cors.mts` (conCors en airtable y stripe; solo orígenes de apps);
+  audiencias Apple = APPLE_CLIENT_ID + Bundle ID (APPLE_BUNDLE_ID), Google = GOOGLE_CLIENT_ID +
+  GOOGLE_IOS_CLIENT_ID; acción **`borrarCuenta`** (confirmar:true; no Master; también
+  familia/jugador vía excepción de solo lectura) → cancela renovación en Stripe
+  (cancel_at_period_end), revoca Apple (client_secret ES256 con APPLE_TEAM_ID/KEY_ID/PRIVATE_KEY;
+  token + revoke), borra la fila de Usuarios y apunta el id en `netlify/lib/cuentas-borradas.mts`
+  (Netlify Blobs, caché 60 s) para que su sesión dé 401 al momento.
+- UI: Mi cuenta → Política de privacidad y **Eliminar mi cuenta** (escribir ELIMINAR; del.*).
+  `session.proveedor` guarda con qué se entró por OAuth (para pedir el código de Apple al borrar).
+- Páginas: /eliminar-cuenta (ya hay botón en la app) y /privacidad (salud, Google/Apple, app iPhone).
+- Pruebas: pruebas39 (31, servidor) y pruebas40 (22, cliente y proyecto Xcode). Simulación en
+  navegador de iOS (window.webkit.messageHandlers.bridge falso): 26 llamadas a la web pública, 0
+  relativas; botón Apple; registro sin club; sin Premium; borrado de cuenta completo. Total
+  844 ✓ / 983 ✓. No se ha podido compilar en Xcode aquí (Linux): el pbxproj se validó con un
+  analizador y los plist con plistlib.
+
 ## Participación: si no se edita a mano, todos los convocados han jugado (v3.18.0)
 - Edu: «Si no se edita a mano se supone que todos los convocados han jugado».
 - `src/estadisticas.js`: MIN_ESTIMADOS_PARTIDO = 35 (antes MIN_ESTIMADOS_TITULAR).

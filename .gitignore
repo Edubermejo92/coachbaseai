@@ -4,3 +4,7 @@ dist
 pruebas/fn.mjs
 pruebas/fn-stripe.mjs
 pruebas/*.tmp.mjs
+
+# Variables locales (p. ej. el ID de cliente de Google para iOS al compilar la app en el Mac)
+.env.local
+.env.*.local

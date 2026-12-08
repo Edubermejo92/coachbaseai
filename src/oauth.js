@@ -7,6 +7,8 @@
    No usa Supabase Auth: el login propio (PBKDF2 + sesiones firmadas) sigue
    intacto, y una cuenta OAuth es una cuenta normal del plan gratis. */
 
+import { ES_NATIVA, ES_IOS } from "./plataforma.js";
+
 const AIR = "/.netlify/functions/airtable";
 
 /* Client IDs públicos (no son secretos: van en el HTML/JS que descarga
@@ -24,8 +26,61 @@ export const OAUTH_APPLE_REDIRECT_URI =
   ENV.VITE_APPLE_REDIRECT_URI ||
   (typeof window !== "undefined" ? window.location.origin : "https://coachbase-ai.netlify.app");
 
+/* En la WEB (en la app nativa no: ahí va oauthNativoDisponible). */
 export const oauthDisponible = (provider) =>
   provider === "google" ? !!OAUTH_GOOGLE_CLIENT_ID : provider === "apple" ? !!OAUTH_APPLE_CLIENT_ID : false;
+
+/* ---------------- En la app de iPhone ----------------
+   Dentro de la app NO valen los botones de la web: Google bloquea su
+   inicio de sesión dentro de vistas web empotradas, y el de Apple por
+   JavaScript abre una ventana que la app no sabe cerrar. Se usan los
+   nativos (@capgo/capacitor-social-login): la hoja de Apple del sistema y
+   el SDK de Google para iOS. El servidor verifica el token igual que el de
+   la web; lo único que cambia es su destinatario (el Bundle ID para Apple,
+   el ID de cliente iOS para Google: ver audienciasApple/Google).
+   Regla de Apple (4.8): si se ofrece Google, se ofrece Apple. Aquí Apple
+   está siempre en iOS, y Google solo si se ha configurado su ID de cliente
+   de iOS (VITE_GOOGLE_IOS_CLIENT_ID) además del de la web. */
+export const APPLE_BUNDLE_ID = "com.ebldigital.coachbaseai";
+export const OAUTH_GOOGLE_IOS_CLIENT_ID = ENV.VITE_GOOGLE_IOS_CLIENT_ID || "";
+export const oauthNativoDisponible = (provider, { nativa = ES_NATIVA, ios = ES_IOS, googleIos = OAUTH_GOOGLE_IOS_CLIENT_ID, googleWeb = OAUTH_GOOGLE_CLIENT_ID } = {}) => {
+  if (!nativa) return false;
+  if (provider === "apple") return ios;
+  if (provider === "google") return !!googleIos && !!googleWeb;
+  return false;
+};
+let socialListo = null;
+const socialLogin = () => {
+  if (!socialListo) {
+    socialListo = (async () => {
+      const { SocialLogin } = await import("@capgo/capacitor-social-login");
+      const cfg = {};
+      if (oauthNativoDisponible("apple")) cfg.apple = { clientId: APPLE_BUNDLE_ID, redirectUrl: "" };
+      if (oauthNativoDisponible("google")) cfg.google = { iOSClientId: OAUTH_GOOGLE_IOS_CLIENT_ID, iOSServerClientId: OAUTH_GOOGLE_CLIENT_ID, mode: "online" };
+      await SocialLogin.initialize(cfg);
+      return SocialLogin;
+    })().catch((e) => { socialListo = null; throw e; });
+  }
+  return socialListo;
+};
+/* ¿La persona ha cerrado la hoja sin elegir? No es un error que enseñar. */
+export const esCancelacion = (e) => /cancel|1001|closed|dismiss/i.test(String(e?.message || e || ""));
+/* Devuelve { provider, idToken, name, codigo }. `codigo` es el código de
+   autorización de Apple: hace falta para revocar sus tokens al borrar la
+   cuenta (ver borrarCuenta en el servidor). */
+export const entrarNativo = async (provider) => {
+  if (!oauthNativoDisponible(provider)) throw new Error(`${provider}_no_configurado`);
+  const SL = await socialLogin();
+  if (provider === "apple") {
+    const { result } = await SL.login({ provider: "apple", options: { scopes: ["email", "name"] } });
+    if (!result?.idToken) throw new Error("apple_sin_token");
+    const nombre = [result.profile?.givenName, result.profile?.familyName].filter(Boolean).join(" ");
+    return { provider, idToken: result.idToken, name: nombre, codigo: result.authorizationCode || result.accessToken?.token || "" };
+  }
+  const { result } = await SL.login({ provider: "google", options: { scopes: ["email", "profile"] } });
+  if (!result?.idToken) throw new Error("google_sin_token");
+  return { provider, idToken: result.idToken, name: result.profile?.name || "", codigo: "" };
+};
 
 const cargarScript = (src) =>
   new Promise((resolve, reject) => {

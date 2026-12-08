@@ -1,3 +1,5 @@
+import { conCors } from "../lib/cors.mts";
+import { anotarCuentaBorrada, cuentaBorrada } from "../lib/cuentas-borradas.mts";
 import { contarLlamadas, leerUso } from "../lib/uso-airtable.mts";
 import { instalarSupabase, supabaseActivo } from "../lib/supabase-airtable.mts";
 import { clavePublica, suscribir, desuscribir, programarReloj, programarPrueba, avisarPropuesta, ROLES_AVISO, PESTANAS_AVISO, TIPOS_AVISO } from "../lib/avisos.mts";
@@ -483,6 +485,14 @@ async function leerSesion(req: Request): Promise<any | null> {
    que falta configuración y el frontend ni enseña los botones. */
 const OAUTH_GOOGLE_CLIENT_ID = () => Netlify.env.get("GOOGLE_CLIENT_ID") || Netlify.env.get("VITE_GOOGLE_CLIENT_ID") || "";
 const OAUTH_APPLE_CLIENT_ID = () => Netlify.env.get("APPLE_CLIENT_ID") || Netlify.env.get("VITE_APPLE_CLIENT_ID") || "";
+/* Las apps nativas piden el token con SU identificador, no con el de la web:
+   · Apple en el iPhone: el Bundle ID de la app (aud = com.ebldigital.coachbaseai);
+   · Google en el iPhone: el ID de cliente OAuth de tipo iOS.
+   Se aceptan los de la web y los de las apps. El Bundle ID es público y un
+   token con ese destinatario solo lo emite Apple para nuestra app. */
+const APPLE_BUNDLE_ID = () => Netlify.env.get("APPLE_BUNDLE_ID") || "com.ebldigital.coachbaseai";
+const audienciasGoogle = () => [OAUTH_GOOGLE_CLIENT_ID(), Netlify.env.get("GOOGLE_IOS_CLIENT_ID") || ""].filter(Boolean);
+const audienciasApple = () => [OAUTH_APPLE_CLIENT_ID(), APPLE_BUNDLE_ID()].filter(Boolean);
 const _jwksCache = new Map<string, { hasta: number; keys: any[] }>();
 async function jwksDe(url: string, fresco = false): Promise<any[]> {
   const c = _jwksCache.get(url);
@@ -495,7 +505,7 @@ async function jwksDe(url: string, fresco = false): Promise<any[]> {
   return keys;
 }
 /* Verifica un id_token RS256 y devuelve su contenido, o lanza error. */
-async function verificarJwtRs256(token: string, o: { iss: string; aud: string; jwksUrl: string }): Promise<any> {
+async function verificarJwtRs256(token: string, o: { iss: string; aud: string | string[]; jwksUrl: string }): Promise<any> {
   const partes = String(token || "").split(".");
   if (partes.length !== 3) throw new Error("jwt_malformado");
   const cab = JSON.parse(new TextDecoder().decode(unb64u(partes[0])));
@@ -515,13 +525,14 @@ async function verificarJwtRs256(token: string, o: { iss: string; aud: string; j
   if (!firmaOk) throw new Error("jwt_firma");
   if (cuerpo.iss !== o.iss) throw new Error("jwt_emisor");
   const aud = Array.isArray(cuerpo.aud) ? cuerpo.aud : [cuerpo.aud];
-  if (!aud.includes(o.aud)) throw new Error("jwt_destinatario");
+  const validas = Array.isArray(o.aud) ? o.aud : [o.aud];
+  if (!aud.some((x: string) => validas.includes(x))) throw new Error("jwt_destinatario");
   if (!cuerpo.exp || cuerpo.exp * 1000 <= Date.now()) throw new Error("jwt_caducado");
   return cuerpo;
 }
 async function verificarIdTokenGoogle(idToken: string): Promise<{ email: string; nombre: string }> {
-  const cid = OAUTH_GOOGLE_CLIENT_ID();
-  if (!cid) throw new Error("google_sin_configurar");
+  const cid = audienciasGoogle();
+  if (!cid.length) throw new Error("google_sin_configurar");
   let p: any;
   try {
     p = await verificarJwtRs256(idToken, {
@@ -540,14 +551,90 @@ async function verificarIdTokenGoogle(idToken: string): Promise<{ email: string;
   return { email: String(p.email), nombre: String(p.name || "") };
 }
 async function verificarIdTokenApple(idToken: string): Promise<{ email: string; nombre: string }> {
-  const cid = OAUTH_APPLE_CLIENT_ID();
-  if (!cid) throw new Error("apple_sin_configurar");
+  const cid = audienciasApple();
+  if (!cid.length) throw new Error("apple_sin_configurar");
   const p = await verificarJwtRs256(idToken, {
     iss: "https://appleid.apple.com", aud: cid, jwksUrl: "https://appleid.apple.com/auth/keys",
   });
   if (!p.email) throw new Error("jwt_sin_email");
   if (p.email_verified !== undefined && p.email_verified !== true && p.email_verified !== "true") throw new Error("apple_email_sin_verificar");
   return { email: String(p.email), nombre: "" };
+}
+
+/* ================= REVOCAR «INICIAR SESIÓN CON APPLE» =================
+   Apple exige que, al borrar una cuenta creada o usada con «Iniciar sesión
+   con Apple», la app revoque sus tokens con la API REST de Apple. Para eso
+   hace falta:
+   · un código de autorización reciente: la app lo pide al confirmar el
+     borrado (la persona vuelve a pulsar «Continuar con Apple»);
+   · la clave de Sign in with Apple (.p8) de la cuenta de Apple Developer:
+     APPLE_TEAM_ID, APPLE_KEY_ID y APPLE_PRIVATE_KEY en Netlify (secreta,
+     nunca en el repositorio).
+   Con el código se pide el token de refresco y se revoca. Sin clave, el
+   borrado de la cuenta sigue adelante y se devuelve "sin_claves". */
+const pemABytes = (pem: string) => {
+  const b64 = String(pem || "").replace(/\\n/g, "\n").replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+  return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+};
+async function secretoClienteApple(clientId: string): Promise<string | null> {
+  const equipo = Netlify.env.get("APPLE_TEAM_ID") || "";
+  const kid = Netlify.env.get("APPLE_KEY_ID") || "";
+  const pem = Netlify.env.get("APPLE_PRIVATE_KEY") || "";
+  if (!equipo || !kid || !pem) return null;
+  const clave = await crypto.subtle.importKey("pkcs8", pemABytes(pem), { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const ahora = Math.floor(Date.now() / 1000);
+  const cab = b64u(new TextEncoder().encode(JSON.stringify({ alg: "ES256", kid })));
+  const cuerpo = b64u(new TextEncoder().encode(JSON.stringify({ iss: equipo, iat: ahora, exp: ahora + 300, aud: "https://appleid.apple.com", sub: clientId })));
+  const firma = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, clave, new TextEncoder().encode(`${cab}.${cuerpo}`));
+  return `${cab}.${cuerpo}.${b64u(new Uint8Array(firma))}`;
+}
+async function revocarApple(codigo: string): Promise<"revocado" | "sin_codigo" | "sin_claves" | "error"> {
+  if (!codigo) return "sin_codigo";
+  const clientId = APPLE_BUNDLE_ID();
+  let secreto: string | null;
+  try { secreto = await secretoClienteApple(clientId); } catch { return "error"; }
+  if (!secreto) return "sin_claves";
+  try {
+    const form = (o: Record<string, string>) => ({ method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(o).toString() });
+    const rt = await fetch("https://appleid.apple.com/auth/token", form({ client_id: clientId, client_secret: secreto, code: codigo, grant_type: "authorization_code" }));
+    const d: any = await rt.json().catch(() => ({}));
+    const token = d.refresh_token || d.access_token;
+    if (!rt.ok || !token) return "error";
+    const rr = await fetch("https://appleid.apple.com/auth/revoke", form({
+      client_id: clientId, client_secret: secreto, token, token_type_hint: d.refresh_token ? "refresh_token" : "access_token",
+    }));
+    return rr.ok ? "revocado" : "error";
+  } catch { return "error"; }
+}
+
+/* Al borrar la cuenta, sus suscripciones de Stripe (las de su correo) dejan
+   de renovarse: se cancelan al final del periodo ya pagado. Devuelve
+   cuántas, o -1 si Stripe no está configurado o no contesta. */
+async function cancelarStripeDe(email: string): Promise<number> {
+  const clave = Netlify.env.get("STRIPE_SECRET_KEY") || "";
+  if (!clave || !email) return -1;
+  const st = async (ruta: string, cuerpo?: Record<string, string>) => {
+    const r = await fetch(`https://api.stripe.com/v1/${ruta}`, {
+      method: cuerpo ? "POST" : "GET",
+      headers: { Authorization: `Bearer ${clave}`, "content-type": "application/x-www-form-urlencoded" },
+      body: cuerpo ? new URLSearchParams(cuerpo).toString() : undefined,
+    });
+    if (!r.ok) throw new Error(`stripe_${r.status}`);
+    return r.json();
+  };
+  try {
+    let n = 0;
+    const clientes: any = await st(`customers?email=${encodeURIComponent(email)}&limit=10`);
+    for (const c of clientes?.data || []) {
+      const subs: any = await st(`subscriptions?customer=${encodeURIComponent(c.id)}&status=all&limit=20`);
+      for (const sub of subs?.data || []) {
+        if (!["active", "trialing", "past_due", "unpaid"].includes(sub.status) || sub.cancel_at_period_end) continue;
+        await st(`subscriptions/${encodeURIComponent(sub.id)}`, { cancel_at_period_end: "true" });
+        n += 1;
+      }
+    }
+    return n;
+  } catch { return -1; }
 }
 
 /* ================= RECUPERAR CONTRASEÑA =================
@@ -663,7 +750,10 @@ const atender = async (req: Request) => {
        cualquiera del grupo, sin cuenta. La protege el código del enlace, y
        lo que hay detrás es solo el marcador (ver netlify/lib/vivo.mts). */
     res === "vivo";
-  const sesion = await leerSesion(req);
+  let sesion = await leerSesion(req);
+  /* Una cuenta que se ha borrado (acción "borrarCuenta") no vale aunque su
+     token siga firmado y sin caducar. */
+  if (sesion?.id && await cuentaBorrada(String(sesion.id))) sesion = null;
   if (!abierto && !sesion) {
     return j({ error: "no_autorizado", reason: "Sesión no válida o caducada. Vuelve a iniciar sesión." }, 401);
   }
@@ -687,7 +777,11 @@ const atender = async (req: Request) => {
      estos dos roles en cada PATCH/POST/DELETE que se escriba de aquí en
      adelante. */
   const esSoloLecturaSesion = ["familia", "jugador"].includes(rolKey(sesion?.rol));
-  const esExcepcionSoloLectura = req.method === "POST" && ["foto-jugador", "datos-jugador"].includes(res);
+  /* … y borrar su propia cuenta: Apple exige que TODAS se puedan borrar
+     desde la app, también las de familia y jugador. */
+  const accionSoloLectura = esSoloLecturaSesion && req.method === "POST" && res === "usuarios"
+    ? String((await req.clone().json().catch(() => null))?.action || "") : "";
+  const esExcepcionSoloLectura = (req.method === "POST" && ["foto-jugador", "datos-jugador"].includes(res)) || accionSoloLectura === "borrarCuenta";
   if (esSoloLecturaSesion && req.method !== "GET" && !esExcepcionSoloLectura) {
     return j({ error: "no_autorizado", reason: "Esta cuenta es de solo lectura, salvo la foto y los datos personales de su propia ficha." }, 403);
   }
@@ -3133,6 +3227,33 @@ const atender = async (req: Request) => {
         });
       }
 
+      // ---- BORRAR MI CUENTA ----
+      /* Apple obliga a que la cuenta se pueda borrar DESDE la app (no solo
+         pidiéndolo por correo). Se borra la ficha de usuario (nombre,
+         correo, contraseña, rol y enlaces); los datos del equipo -plantilla,
+         partidos, asistencia…- son del club y se quedan en el club. Además:
+         · sus suscripciones de Stripe dejan de renovarse;
+         · si usó «Iniciar sesión con Apple», se revocan sus tokens;
+         · su sesión deja de valer al momento, en cualquier dispositivo.
+         El Master no se puede borrar así (es la cuenta de EBLDigital). */
+      if (b.action === "borrarCuenta") {
+        if (!sesion?.id) return j({ ok: false, reason: "no_autorizado" }, 401);
+        if (rolKey(sesion.rol) === "master") return j({ ok: false, reason: "master" }, 403);
+        if (b.confirmar !== true) return j({ ok: false, reason: "sin_confirmar" }, 400);
+        const r0 = await fetch(`${table(T_USUARIOS)}/${sesion.id}?returnFieldsByFieldId=true`, { headers: H });
+        if (r0.status === 404) { await anotarCuentaBorrada(String(sesion.id)); return j({ ok: true, yaBorrada: true }); }
+        if (!r0.ok) return j({ ok: false, reason: "service_unavailable" });
+        const yo: any = await r0.json();
+        const emailYo = norm(yo?.fields?.[U.email]);
+        const stripe = await cancelarStripeDe(emailYo);
+        const apple = await revocarApple(String(b.appleCodigo || ""));
+        const rd = await fetch(`${table(T_USUARIOS)}/${sesion.id}`, { method: "DELETE", headers: H });
+        if (!rd.ok && rd.status !== 404) return j({ ok: false, reason: "error" }, 400);
+        await anotarCuentaBorrada(String(sesion.id));
+        console.log(`[borrarCuenta] ${sesion.id} borrada · stripe ${stripe} · apple ${apple}`);
+        return j({ ok: true, stripe, apple });
+      }
+
       // ---- HE OLVIDADO MI CONTRASEÑA ----
       /* Responde SIEMPRE lo mismo exista o no la cuenta. Si el mensaje
          cambiara, esta ruta valdría para averiguar qué correos están dados de
@@ -3976,4 +4097,5 @@ const atender = async (req: Request) => {
 };
 
 /* Cuenta las llamadas a Airtable de cada petición (ver netlify/lib/uso-airtable.mts). */
-export default contarLlamadas("airtable", atender);
+/* conCors: la app de iPhone llama desde capacitor://localhost (ver netlify/lib/cors.mts). */
+export default contarLlamadas("airtable", conCors(atender));
