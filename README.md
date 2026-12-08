@@ -181,8 +181,28 @@ Arrastra la carpeta `dist/` a https://app.netlify.com/projects/coachbase-ai/depl
 | `STRIPE_SECRET_KEY` | Cobros de la suscripción PRO | para PRO |
 | `STRIPE_PRICE_ID` | Precio por defecto (mensual) | no |
 | `STRIPE_WEBHOOK_SECRET` | Verificar la firma del webhook | para PRO |
+| `VITE_GOOGLE_CLIENT_ID` | ID de cliente OAuth de Google (público). Sin él no se enseña el botón de Google | para Google |
+| `GOOGLE_CLIENT_ID` | El mismo ID de cliente (el servidor comprueba que el token va dirigido a él) | para Google |
+| `VITE_APPLE_CLIENT_ID` | Service ID de Apple (público). Sin él no se enseña el botón de Apple | para Apple |
+| `APPLE_CLIENT_ID` | El mismo Service ID (el servidor comprueba que el token va dirigido a él) | para Apple |
+| `VITE_APPLE_REDIRECT_URI` | URL de vuelta de Apple, `https://coachbase-ai.netlify.app` | no (usa el origen actual) |
 
 Todas se ponen en Netlify → Project configuration → Environment variables.
+
+## Acceso con Google y Apple
+
+La pantalla de acceso tiene **Continuar con Google** y **Continuar con Apple**,
+junto al login con contraseña y al demo, que no cambian. Guía paso a paso de
+qué crear en Google Cloud y en Apple Developer y cómo probarlo:
+**[`OAUTH_SETUP.md`](OAUTH_SETUP.md)**.
+
+En resumen: el frontend pide un id_token a Google/Apple, el servidor
+(`netlify/functions/airtable.mts`, acción `oauth`) verifica su firma con las
+claves públicas del proveedor, y después vincula la cuenta por el correo
+verificado —si ya existe entra con su rol y equipo; si no, se crea en plan
+Gratis— con la misma sesión firmada de siempre. **No es Supabase Auth**: no
+hay nada que configurar en Supabase ni nadie tiene que restablecer su
+contraseña.
 
 ## Recuperar la contraseña
 En la pantalla de acceso, **¿Has olvidado tu contraseña?** pide el correo y envía

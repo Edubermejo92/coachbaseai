@@ -469,6 +469,82 @@ async function leerSesion(req: Request): Promise<any | null> {
   } catch { return null; }
 }
 
+/* ================= ACCESO CON GOOGLE / APPLE (OAuth) =================
+   El frontend pide el id_token a Google (Identity Services) o a Apple
+   (Sign in with Apple JS) y lo manda aquí (action "oauth"). El servidor
+   verifica la FIRMA del JWT con las claves públicas del proveedor (JWKS),
+   el emisor, el destinatario y la caducidad. Lo que diga el cliente sin
+   esa verificación no vale para nada: un token inventado no entra.
+   NO es Supabase Auth: la cuenta que se vincula o se crea es una cuenta
+   normal de Usuarios (plan gratis si es nueva), con la sesión firmada HMAC
+   de siempre. El login con contraseña no se toca.
+   Client IDs: son públicos, van en Netlify como GOOGLE_CLIENT_ID /
+   APPLE_CLIENT_ID (y en el build como VITE_*). Sin ellos, "oauth" responde
+   que falta configuración y el frontend ni enseña los botones. */
+const OAUTH_GOOGLE_CLIENT_ID = () => Netlify.env.get("GOOGLE_CLIENT_ID") || Netlify.env.get("VITE_GOOGLE_CLIENT_ID") || "";
+const OAUTH_APPLE_CLIENT_ID = () => Netlify.env.get("APPLE_CLIENT_ID") || Netlify.env.get("VITE_APPLE_CLIENT_ID") || "";
+const _jwksCache = new Map<string, { hasta: number; keys: any[] }>();
+async function jwksDe(url: string): Promise<any[]> {
+  const c = _jwksCache.get(url);
+  if (c && c.hasta > Date.now()) return c.keys;
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`jwks_${r.status}`);
+  const d: any = await r.json();
+  const keys = Array.isArray(d?.keys) ? d.keys : [];
+  _jwksCache.set(url, { hasta: Date.now() + 3600000, keys });
+  return keys;
+}
+/* Verifica un id_token RS256 y devuelve su contenido, o lanza error. */
+async function verificarJwtRs256(token: string, o: { iss: string; aud: string; jwksUrl: string }): Promise<any> {
+  const partes = String(token || "").split(".");
+  if (partes.length !== 3) throw new Error("jwt_malformado");
+  const cab = JSON.parse(new TextDecoder().decode(unb64u(partes[0])));
+  const cuerpo = JSON.parse(new TextDecoder().decode(unb64u(partes[1])));
+  if (cab.alg !== "RS256" || !cab.kid) throw new Error("jwt_alg");
+  const keys = await jwksDe(o.jwksUrl);
+  const jwk = keys.find((k: any) => k.kid === cab.kid && k.kty === "RSA");
+  if (!jwk) throw new Error("jwt_sin_clave");
+  const clave = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+  const firmaOk = await crypto.subtle.verify(
+    "RSASSA-PKCS1-v1_5", clave,
+    unb64u(partes[2]), new TextEncoder().encode(`${partes[0]}.${partes[1]}`));
+  if (!firmaOk) throw new Error("jwt_firma");
+  if (cuerpo.iss !== o.iss) throw new Error("jwt_emisor");
+  const aud = Array.isArray(cuerpo.aud) ? cuerpo.aud : [cuerpo.aud];
+  if (!aud.includes(o.aud)) throw new Error("jwt_destinatario");
+  if (!cuerpo.exp || cuerpo.exp * 1000 <= Date.now()) throw new Error("jwt_caducado");
+  return cuerpo;
+}
+async function verificarIdTokenGoogle(idToken: string): Promise<{ email: string; nombre: string }> {
+  const cid = OAUTH_GOOGLE_CLIENT_ID();
+  if (!cid) throw new Error("google_sin_configurar");
+  let p: any;
+  try {
+    p = await verificarJwtRs256(idToken, {
+      iss: "https://accounts.google.com", aud: cid, jwksUrl: "https://www.googleapis.com/oauth2/v3/certs",
+    });
+  } catch (e: any) {
+    /* Google también emite con iss "accounts.google.com" (sin https): se
+       reintenta con ese emisor si el fallo fue justo el emisor. */
+    if (e?.message !== "jwt_emisor") throw e;
+    p = await verificarJwtRs256(idToken, {
+      iss: "accounts.google.com", aud: cid, jwksUrl: "https://www.googleapis.com/oauth2/v3/certs",
+    });
+  }
+  if (p.email_verified !== true && p.email_verified !== "true") throw new Error("google_email_sin_verificar");
+  if (!p.email) throw new Error("jwt_sin_email");
+  return { email: String(p.email), nombre: String(p.name || "") };
+}
+async function verificarIdTokenApple(idToken: string): Promise<{ email: string; nombre: string }> {
+  const cid = OAUTH_APPLE_CLIENT_ID();
+  if (!cid) throw new Error("apple_sin_configurar");
+  const p = await verificarJwtRs256(idToken, {
+    iss: "https://appleid.apple.com", aud: cid, jwksUrl: "https://appleid.apple.com/auth/keys",
+  });
+  if (!p.email) throw new Error("jwt_sin_email");
+  return { email: String(p.email), nombre: "" };
+}
+
 /* ================= RECUPERAR CONTRASEÑA =================
    El enlace que se manda por correo va firmado con una clave que incluye el
    hash ACTUAL de la contraseña. En cuanto se usa, la contraseña cambia, el
@@ -571,7 +647,7 @@ const atender = async (req: Request) => {
      recuerda su contraseña no puede tener sesión. Su seguridad no está en
      esta puerta sino en el enlace firmado que se manda al correo. */
   const abierto =
-    (req.method === "POST" && ["login", "register", "forgotPassword", "resetPassword"].includes(accion)) ||
+    (req.method === "POST" && ["login", "register", "forgotPassword", "resetPassword", "oauth"].includes(accion)) ||
     (req.method === "GET" && (res === "clubes" || res === "equipos")) ||
     /* La ficha para el rival se abre sin cuenta: el delegado del otro equipo no
        tiene por qué registrarse en COACHBASE para ver a quién se enfrenta. Lo
@@ -2953,6 +3029,80 @@ const atender = async (req: Request) => {
             crest: cl ? (cl.fields[CL.escudo]?.[0]?.url || null) : null,
             team: eq ? teamOut(eq, clubs) : null,
             invitacion: await invitacionOut(rec),
+          },
+        });
+      }
+
+      // ---- ACCESO CON GOOGLE / APPLE ----
+      /* El id_token ya viene verificado por verificarIdTokenGoogle/Apple:
+         correo verificado por el proveedor, firma, emisor, destinatario y
+         caducidad. A partir de aquí es como el login, pero sin contraseña:
+         si el correo ya existe, entra con su rol/equipo/club/estado; si no,
+         se crea una cuenta en plan Gratis, como el registro gratis actual.
+         La contraseña que se guarda es aleatoria y nadie la conoce: si un
+         día quiere entrar con contraseña, se la pone con "He olvidado mi
+         contraseña". El registro oficial sigue necesitando invitación: por
+         OAuth solo se crean cuentas gratis, nunca oficiales ni de club. */
+      if (b.action === "oauth") {
+        const provider = String(b.provider || "");
+        if (provider !== "google" && provider !== "apple") return j({ ok: false, reason: "provider" }, 400);
+        const idToken = String(b.idToken || "");
+        if (!idToken) return j({ ok: false, reason: "token" }, 400);
+        let verif: { email: string; nombre: string };
+        try {
+          verif = provider === "google" ? await verificarIdTokenGoogle(idToken) : await verificarIdTokenApple(idToken);
+        } catch (e: any) {
+          console.error(`[oauth] ${provider} token no válido: ${String(e?.message || e).slice(0, 120)}`);
+          return j({ ok: false, reason: "token_invalido" });
+        }
+        const email = norm(verif.email);
+        if (!email) return j({ ok: false, reason: "sin_email" }, 400);
+        let recsOauth: any[];
+        try { recsOauth = await allUsers(); } catch { return j({ ok: false, reason: "service_unavailable" }); }
+        let recOauth = recsOauth
+          .filter((r) => norm(r.fields[U.email]) === email)
+          .sort((a, c) => {
+            const act = (x: any) => (norm(x.fields[U.estado]) === "activo" ? 0 : 1);
+            return act(a) - act(c) || String(c.createdTime || "").localeCompare(String(a.createdTime || ""));
+          })[0];
+        let nuevo = false;
+        if (!recOauth) {
+          const aleatoria = [...crypto.getRandomValues(new Uint8Array(24))].map((x) => x.toString(16).padStart(2, "0")).join("");
+          const nombre = String(b.name || verif.nombre || "").trim() || email.split("@")[0];
+          const d = await create(T_USUARIOS, {
+            [U.nombre]: nombre, [U.email]: email, [U.rol]: "Entrenador principal", [U.estado]: "Activo",
+            [U.plan]: "Gratis", [U.pass]: await hashPassword(aleatoria), [U.prueba]: fechaTrial30(),
+          });
+          if (!d?.id) return j({ ok: false, reason: "error" }, 400);
+          recOauth = d;
+          nuevo = true;
+        }
+        if (norm(recOauth.fields[U.estado]) === "suspendido") return j({ ok: false, reason: "suspendido" });
+        const eqRecO = (recOauth.fields[U.equipo] || [])[0];
+        const clRecO = (recOauth.fields[U.club] || [])[0];
+        const unoO = async (t: string, recId?: string) => {
+          if (!recId) return null;
+          const r = await fetch(`${table(t)}/${recId}?returnFieldsByFieldId=true`, { headers: H });
+          return r.ok ? await r.json() : null;
+        };
+        const [eqO, clO] = await Promise.all([unoO(T_EQUIPOS, eqRecO), unoO(T_CLUBES, clRecO)]);
+        const clubDelEqO = (eqO?.fields?.[EQ.club] || [])[0];
+        const clubsO = !clubDelEqO ? [] : clubDelEqO === clO?.id ? [clO] : [await unoO(T_CLUBES, clubDelEqO)].filter(Boolean);
+        const rolO = rolReal(recOauth.fields[U.rol], recOauth.fields[U.email]);
+        const rolesExtraO = rolesExtraKeys(recOauth.fields[U.rolesExtra]);
+        return j({
+          ok: true, nuevo, provider,
+          token: await firmarSesion({ id: recOauth.id, email, rol: rolO, equipo: eqRecO || null, rolesExtra: rolesExtraO }),
+          user: {
+            id: recOauth.id, name: recOauth.fields[U.nombre] || "", email: recOauth.fields[U.email] || "",
+            rol: ROL_LABEL[rolO] || recOauth.fields[U.rol] || "", estado: recOauth.fields[U.estado] || "",
+            rolesExtra: rolesExtraO, parteMat: !!recOauth.fields[U.parteMat],
+            plan: recOauth.fields[U.plan] || "Gratis",
+            prueba: pruebaDias(recOauth.fields[U.prueba]),
+            club: clO ? clO.fields[CL.nombre] : "", comunidad: clO ? clO.fields[CL.comunidad] : "",
+            clubRec: clRecO || null, crest: clO ? (clO.fields[CL.escudo]?.[0]?.url || null) : null,
+            team: eqO ? teamOut(eqO, clubsO) : null,
+            invitacion: await invitacionOut(recOauth),
           },
         });
       }
