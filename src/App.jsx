@@ -12890,8 +12890,11 @@ function Auth({ lang, setLang, onLogin, onRegister, onOAuth, tema, cambiarTema, 
                 <LogoApple /> {t("a.appleBtn")}
               </button>
             )}
+            {/* colorScheme "light": la página va en modo oscuro y el iframe de
+                Google en claro; si no coinciden, Chrome pinta el iframe con
+                fondo blanco opaco y sale un rectángulo alrededor del botón. */}
             {googleWeb && (
-              <div ref={googleRef} className="w-full flex justify-center min-h-[44px]" aria-label={t("a.googleBtn")} />
+              <div ref={googleRef} className="w-full flex justify-center min-h-[44px]" style={{ colorScheme: "light" }} aria-label={t("a.googleBtn")} />
             )}
             {/* Google en la app: botón propio con su «G» de colores, fondo
                 blanco y borde gris, según sus normas de marca. */}
