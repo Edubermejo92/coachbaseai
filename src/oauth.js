@@ -12,14 +12,16 @@ const AIR = "/.netlify/functions/airtable";
 /* Client IDs públicos (no son secretos: van en el HTML/JS que descarga
    cualquiera). Se ponen en Netlify como variables VITE_* para que el build
    las incruste; sin ellas el botón de ese proveedor no se muestra. */
-export const OAUTH_GOOGLE_CLIENT_ID =
-  (typeof import.meta !== "undefined" && import.meta.env?.VITE_GOOGLE_CLIENT_ID) || "";
-export const OAUTH_APPLE_CLIENT_ID =
-  (typeof import.meta !== "undefined" && import.meta.env?.VITE_APPLE_CLIENT_ID) || "";
+/* `import.meta.env` lo sustituye Vite al construir por un objeto con las
+   variables; en Node (pruebas) no existe y queda {}. No usar `typeof
+   import.meta`: deja un import.meta suelto en el paquete final. */
+const ENV = import.meta.env || {};
+export const OAUTH_GOOGLE_CLIENT_ID = ENV.VITE_GOOGLE_CLIENT_ID || "";
+export const OAUTH_APPLE_CLIENT_ID = ENV.VITE_APPLE_CLIENT_ID || "";
 /* Apple exige una redirect URI registrada en el Service ID, aunque se use
    popup: tiene que ser la URL pública de la app. */
 export const OAUTH_APPLE_REDIRECT_URI =
-  (typeof import.meta !== "undefined" && import.meta.env?.VITE_APPLE_REDIRECT_URI) ||
+  ENV.VITE_APPLE_REDIRECT_URI ||
   (typeof window !== "undefined" ? window.location.origin : "https://coachbase-ai.netlify.app");
 
 export const oauthDisponible = (provider) =>
