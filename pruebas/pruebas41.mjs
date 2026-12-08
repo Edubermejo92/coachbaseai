@@ -1,8 +1,8 @@
 /* Publicidad (AdSense en la web, AdMob en la app de iPhone).
    1. Quién la ve: se evalúa la condición REAL de App.jsx (`pagaDeVerdad` y
-      `verPublicidad`) con varios tipos de cuenta. Solo el entrenador con plan
-      gratis que no paga debe verla; nunca familias, jugadores, clubes, PRO,
-      prueba, Master, demo ni el Chamartín.
+      `verPublicidad`) con varios tipos de cuenta. La ven el entrenador con plan
+      gratis que no paga y las familias; nunca jugadores, clubes, PRO, prueba,
+      Master, demo ni el Chamartín.
    2. Cómo se pide en iOS: no personalizada, apta para todos, sin pedir el
       permiso de seguimiento de Apple, y apagada si no hay ID de bloque real. */
 import { readFileSync } from "node:fs";
@@ -28,8 +28,10 @@ dice("sin sesión → no", !decide(null));
 dice("entrenador PRO → no", !decide({ ...base, pro: true }));
 dice("entrenador en prueba → no", !decide(base, { trialDaysLeft: 5 }));
 dice("entrenador de un club (plan oficial) → no", !decide({ ...base, plan: "oficial" }));
-dice("familia → no", !decide({ ...base, role: "familia" }));
-dice("familia con plan gratis → no", !decide({ ...base, role: "familia", plan: "free" }));
+dice("familia (plan oficial) → SÍ", decide({ ...base, role: "familia", plan: "oficial" }) === true);
+dice("familia con plan gratis → SÍ", decide({ ...base, role: "familia", plan: "free" }) === true);
+dice("familia del Chamartín → no", !decide({ ...base, role: "familia", plan: "oficial", club: "C.D. Chamartin Vergara 1995" }));
+dice("familia en la demo → no", !decide({ ...base, role: "familia", email: "demo" }));
 dice("jugador → no", !decide({ ...base, role: "jugador" }));
 dice("cuenta de club → no", !decide({ ...base, role: "club" }));
 dice("director → no", !decide({ ...base, role: "director" }));

@@ -1,7 +1,7 @@
 # Acciones futuras
 
 ## Publicidad con AdMob en la app de iPhone (v3.20.0, 9 dic 2026) — PREPARADA, APAGADA
-Ver MEMORIA_PROYECTO.md («Publicidad»). Solo el entrenador con plan gratis la vería.
+Ver MEMORIA_PROYECTO.md («Publicidad»). La verían el entrenador con plan gratis y las familias.
 1. [ ] **Edu — AdMob**: crear la app iOS «CoachBase AI» y un bloque de anuncios Banner en admob.google.com
        (cuenta edubermejo92, la que ya tiene AdMob).
 2. [ ] Cambiar en `ios/App/App/Info.plist` el `GADApplicationIdentifier` de PRUEBA de Google por el ID real de la app.

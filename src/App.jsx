@@ -13693,18 +13693,19 @@ export default function App() {
      que mira isPro o esTabPro. */
   const isPro = !!session && !verGratis && (session.role === "master" || session.role === "familia" || session.role === "jugador" || !!session.pro || trialDaysLeft > 0 || esClubChamartinVergara(session.club));
   /* ---- A quién se le enseña publicidad (AdSense en la web, AdMob en iOS) ----
-     SOLO al entrenador con plan gratis que no paga ni está en prueba. Nunca a
-     familias ni jugadores (ahí hay menores y sus datos, y la familia no paga
-     nunca por decisión de producto), nunca a cuentas de club, director,
-     segundo o delegado (son del club que se quiere captar), nunca a PRO,
-     prueba, Master ni al Chamartín. Decidido el 09/12/2026: la publicidad es
-     un motivo más para pasar a PRO, no un ingreso para todos.
+     Al entrenador con plan gratis que no paga ni está en prueba, y a las
+     familias (cuenta de un adulto que nunca paga: la publicidad es lo que
+     sostiene su portal gratis). Nunca a jugadores (pueden ser menores con
+     cuenta propia), nunca a cuentas de club, director, segundo o delegado
+     (son del club que se quiere captar), nunca a PRO, prueba, Master, demo
+     ni al Chamartín. Decidido por Edu el 09/12/2026. Siempre anuncios NO
+     personalizados (ver admob.js).
      No se puede resolver con `isPro`: ahí dentro están familia y jugador
      para que tengan su ficha completa sin pagar, y eso no es lo mismo que
      haber pagado. Así que la condición de publicidad mira aparte quién paga
      de verdad, el plan y el rol. */
   const pagaDeVerdad = !!session && !verGratis && (session.role === "master" || !!session.pro || trialDaysLeft > 0 || esClubChamartinVergara(session.club));
-  const verPublicidad = !!session && !pagaDeVerdad && session.plan === "free" && session.role === "entrenador" && session.email !== "demo";
+  const verPublicidad = !!session && !pagaDeVerdad && session.email !== "demo" && ((session.plan === "free" && session.role === "entrenador") || session.role === "familia");
   /* Banner nativo de AdMob (solo app de iPhone y solo si está configurado:
      sin VITE_ADMOB_IOS_BANNER_ID esto no hace nada). Se quita en cuanto deja
      de cumplirse verPublicidad: al pasar a PRO, cerrar sesión, etc. */

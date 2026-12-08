@@ -135,10 +135,10 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
-## Publicidad: solo el entrenador gratis, y AdMob en iOS preparado (v3.20.0, 9 dic 2026)
-- Decisión de Edu (9 dic): publicidad **solo** para el entrenador con plan gratis que no paga ni está en
-  prueba. Nunca familias ni jugadores (menores y sus datos), nunca cuentas de club/director/segundo/delegado,
-  PRO, prueba, Master, demo ni el Chamartín. Antes `verPublicidad` incluía también a las familias.
+## Publicidad: entrenador gratis y familias, y AdMob en iOS preparado (v3.20.0, 9 dic 2026)
+- Decisión de Edu (9 dic): publicidad para el entrenador con plan gratis que no paga ni está en prueba
+  **y para las familias** (cuenta de adulto que nunca paga). Nunca jugadores (pueden ser menores), nunca
+  cuentas de club/director/segundo/delegado, PRO, prueba, Master, demo ni el Chamartín (ni sus familias).
 - `verPublicidad` (App.jsx) gobierna los dos banners: AdSense en la web (sigue apagado, IDs XXXX) y AdMob en
   la app de iPhone (`src/admob.js`, plugin `@capacitor-community/admob` 9.0.0 enlazado en CapApp-SPM).
 - AdMob va APAGADO hasta que exista `VITE_ADMOB_IOS_BANNER_ID`. Anuncios no personalizados (npa), contenido
