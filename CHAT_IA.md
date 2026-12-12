@@ -90,6 +90,20 @@ sus tokens y su coste aproximado, y `chat_ia_uso` guarda los tokens del mes por 
 4. **Probar** en el deploy preview de la rama con una cuenta PRO, y revisar unas cuantas respuestas.
 5. **Fusionar** la rama a producción cuando te convenza.
 
+## Correcciones tras la prueba real (13 dic 2026, v3.21.1)
+
+| Problema en la prueba | Causa | Arreglo |
+|---|---|---|
+| «Menos minutos» no coincidía con «Menor participación» de Estadísticas (salía Oliver, faltaban Martín y Matteo) | El chat quitaba a los no disponibles del ranking (Estadísticas no) y no veía las convocatorias guardadas solo en el móvil | La app manda al servidor los minutos tal cual los calcula Estadísticas y el ranking usa su mismo criterio: toda la plantilla, de menos a más y, a igualdad, por dorsal. Los no disponibles y los de apoyo salen marcados |
+| «21 disponibles» y luego 24 jugadores en la alineación | El modelo contaba de cabeza | La disponibilidad usa el criterio de la app (lesionado o sancionado = no disponible, duda aparte) y el mismo número que «Disponibles» en Inicio. La alineación se pide como datos: el servidor quita a los no disponibles (y a los no convocados si hay convocatoria), repetidos y códigos inventados, deja exactamente 11 (o 7) titulares y escribe los recuentos él mismo |
+| Entrenamiento de 75′ con bloques que sumaban 71 | El modelo sumaba de cabeza | El entrenamiento se pide como datos y el servidor ajusta los bloques para que sumen exactamente la duración pedida (el ajuste va a la parte principal más larga; ningún bloque baja de 3′). La respuesta termina con «Total: 12 + 22 + … = 75′» |
+| Asteriscos a la vista | El visor solo entendía `**negrita**`; el modelo usaba `*cursiva*` | El visor pinta negrita, cursiva y negrita+cursiva, convierte las tablas en líneas y quita cualquier asterisco suelto. Arregla también las respuestas antiguas del historial |
+| Goleadores | Bien: sin goles por jugador lo dijo | Se mantiene y se refuerza: si un dato no existe, lo dice y recomienda cómo registrarlo |
+
+Las preguntas libres siguen igual (esfuerzo bajo). Alineación y entrenamiento usan respuesta con
+esquema JSON y esfuerzo medio (algo más de coste, ~0,002–0,004 $). Si la API rechazara el esquema, se
+repite la pregunta en texto normal.
+
 ## Pendiente / siguientes pasos
 
 - «Guardar como entrenamiento» y «Aplicar alineación» desde una respuesta.

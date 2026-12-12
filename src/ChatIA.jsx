@@ -148,13 +148,33 @@ const fechaBonita = (iso, lang) => {
 };
 const nuevaConversacion = () => `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
-/* ---- Markdown mínimo y seguro (sin HTML): títulos, listas y negritas ---- */
-const enLinea = (txt, k) => {
-  const partes = String(txt).split(/(\*\*[^*]+\*\*)/g);
-  return partes.map((p, i) => (p.startsWith("**") && p.endsWith("**") && p.length > 4
-    ? <strong key={`${k}-${i}`}>{p.slice(2, -2)}</strong>
-    : <span key={`${k}-${i}`}>{p}</span>));
+/* ---- Markdown mínimo y seguro (sin HTML): títulos, listas, negritas y
+   cursivas. Lo que no se reconoce no se pinta con asteriscos sueltos: se
+   quitan, para que nunca se vean «**» o «*» en la respuesta. ---- */
+const RE_MARCAS = /(\*\*\*[^*\n]+?\*\*\*|\*\*[^*\n]+?\*\*|__[^_\n]+?__|\*[^*\s][^*\n]*?\*|(?<![\p{L}\p{N}])_[^_\s][^_\n]*?_(?![\p{L}\p{N}]))/u;
+const limpiaSueltos = (t) => t.replace(/\*{1,3}/g, "").replace(/`/g, "");
+export const trozosEnLinea = (txt) => {
+  const out = [];
+  let resto = String(txt ?? "");
+  while (resto) {
+    const m = resto.match(RE_MARCAS);
+    if (!m) { out.push({ t: limpiaSueltos(resto) }); break; }
+    if (m.index > 0) out.push({ t: limpiaSueltos(resto.slice(0, m.index)) });
+    const s = m[0];
+    if (s.startsWith("***")) out.push({ t: s.slice(3, -3), b: true, i: true });
+    else if (s.startsWith("**") || s.startsWith("__")) out.push({ t: limpiaSueltos(s.slice(2, -2)), b: true });
+    else out.push({ t: limpiaSueltos(s.slice(1, -1)), i: true });
+    resto = resto.slice(m.index + s.length);
+  }
+  return out.filter((x) => x.t);
 };
+const enLinea = (txt, k) => trozosEnLinea(txt).map((p, i) => {
+  const key = `${k}-${i}`;
+  if (p.b && p.i) return <strong key={key}><em>{p.t}</em></strong>;
+  if (p.b) return <strong key={key}>{p.t}</strong>;
+  if (p.i) return <em key={key}>{p.t}</em>;
+  return <span key={key}>{p.t}</span>;
+});
 export function Respuesta({ texto, C }) {
   const lineas = String(texto || "").split("\n");
   const out = [];
@@ -167,6 +187,10 @@ export function Respuesta({ texto, C }) {
   };
   lineas.forEach((l, i) => {
     const t = l.trimEnd();
+    /* Tablas: la fila separadora se salta y cada fila se lee como una línea. */
+    if (/^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(t)) return;
+    const celdas = /^\s*\|.*\|\s*$/.test(t) ? t.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim()).filter(Boolean) : null;
+    if (celdas) { cerrarLista(); out.push(<p key={i} className="my-0.5">{enLinea(celdas.join(" · "), i)}</p>); return; }
     const h = t.match(/^#{1,4}\s+(.*)$/);
     const ul = t.match(/^\s*[-*•]\s+(.*)$/);
     const ol = t.match(/^\s*\d+[.)]\s+(.*)$/);
@@ -196,7 +220,7 @@ const IconoIA = ({ s = 22 }) => (
 /* cbFetch: el de App.jsx (lleva el token y bloquea escrituras en la demo).
    equipo: rec del equipo activo. sesionActual: la sesión de entrenamiento
    abierta en el móvil, opcional ({ objetivo, bloques: [{ titulo, min }] }). */
-export default function ChatIA({ lang = "es", C, AC, cbFetch, equipo, equipoNombre = "", ventas = true, onVerPro, sesionActual, oculto = false, esDemo = false }) {
+export default function ChatIA({ lang = "es", C, AC, cbFetch, equipo, equipoNombre = "", ventas = true, onVerPro, sesionActual, minutosApp, oculto = false, esDemo = false }) {
   const tx = textosChat(lang);
   const [abierto, setAbierto] = useState(false);
   const [estado, setEstado] = useState(null);
@@ -269,7 +293,10 @@ export default function ChatIA({ lang = "es", C, AC, cbFetch, equipo, equipoNomb
     try {
       const r = await cbFetch(`${FN}?action=preguntar`, {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ equipo, pregunta, conversacion, idioma: lang, sesion: sesionActual || undefined }),
+        /* Los minutos tal y como los enseña Estadísticas (incluye las
+           convocatorias guardadas solo en este móvil): así el asistente
+           dice lo mismo que la pantalla. */
+        body: JSON.stringify({ equipo, pregunta, conversacion, idioma: lang, sesion: sesionActual || undefined, minutos: (() => { try { return minutosApp?.() || undefined; } catch { return undefined; } })() }),
       });
       d = await r.json().catch(() => null);
       if (r.status === 401) d = { ok: false, motivo: "sesion" };

@@ -21,7 +21,9 @@ for (const modo of modos) {
       env: { ...process.env, PRUEBAS_SUPABASE: modo === "supabase" ? "1" : "" },
     });
     const salida = `${r.stdout || ""}${r.stderr || ""}`;
-    const resumen = salida.trim().split("\n").pop();
+    /* El resumen es la última línea con «correctas» de la salida normal: los
+       avisos que una función escribe por stderr no pueden taparlo. */
+    const resumen = String(r.stdout || "").trim().split("\n").reverse().find((l) => /\d+ correctas/.test(l)) || "";
     total += Number(resumen.match(/(\d+) correctas/)?.[1] || 0);
     if (r.status !== 0) {
       fallidos++;

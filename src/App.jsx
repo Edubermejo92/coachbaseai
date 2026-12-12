@@ -30842,6 +30842,7 @@ export default function App() {
           <ChatIA lang={lang} C={C} AC={MC} cbFetch={cbFetch} equipo={teamRec} equipoNombre={session.team?.name || ""}
             ventas={VENTAS} esDemo={session.email === "demo"} oculto={tab === "partido"}
             onVerPro={() => { setTab("premium"); window.scrollTo?.(0, 0); }}
+            minutosApp={() => Object.fromEntries(players.filter((p) => p.rec).map((p) => { const mc = minCon(p); return [p.rec, { m: mc.minutos, e: mc.estimados }]; }))}
             sesionActual={tab === "entrenamiento" && trainBlocks.length
               ? { objetivo: trainMeta.objetivo || "", bloques: trainBlocks.map((b) => ({ titulo: String(b.name || ""), min: Number(b.dur) || 0 })) }
               : undefined} />

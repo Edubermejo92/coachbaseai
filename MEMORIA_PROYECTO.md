@@ -154,6 +154,12 @@ Todo el detalle en `CHAT_IA.md`. Resumen:
 - Pruebas: `pruebas/pruebas42.mjs` (67). Navegador: gratis ve el candado, PRO pregunta y ve nombres,
   «Jugador 7» llega a la IA como su código, historial al reabrir, escritorio, oculto en Modo partido.
 
+- v3.21.1 (13 dic, tras la prueba real de Edu en Infantil B): minutos = los de Estadísticas (la app los
+  manda), ranking con su criterio; disponibilidad como la app; alineación y entrenamiento con esquema
+  JSON y cuadrados en el servidor (titulares exactos solo disponibles; bloques que suman lo pedido);
+  visor sin asteriscos. `pruebas/todas.mjs` ya cuenta bien el resumen de cada archivo (antes los
+  avisos por stderr lo tapaban): 1023 ✓ / 1162 ✓.
+
 ## Publicidad: entrenador gratis y familias, y AdMob en iOS preparado (v3.20.0, 9 dic 2026)
 - Decisión de Edu (9 dic): publicidad para el entrenador con plan gratis que no paga ni está en prueba
   **y para las familias** (cuenta de adulto que nunca paga). Nunca jugadores (pueden ser menores), nunca

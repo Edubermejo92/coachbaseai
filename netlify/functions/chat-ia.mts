@@ -2,7 +2,7 @@
    /.netlify/functions/chat-ia
      GET  ?action=estado&equipo=rec      → servicio, si puede usarlo y su cupo del mes
      GET  ?action=historial&equipo=rec   → sus últimas consultas de ese equipo
-     POST ?action=preguntar  { equipo, pregunta, conversacion, idioma, sesion? }
+     POST ?action=preguntar  { equipo, pregunta, conversacion, idioma, sesion?, minutos? }
      POST ?action=borrar     { id? }     → borra una consulta o todo su historial
 
    Todo pasa por la sesión firmada (x-cb-token): quién pregunta, su rol y su
@@ -25,7 +25,9 @@ import { leerSesion, type Sesion } from "../lib/sesion.mts";
 import { rest, supabaseActivo } from "../lib/supabase-airtable.mts";
 import {
   MODELO, LIMITE_MES, MAX_PREGUNTA, POR_MINUTO, TURNOS_MEMORIA, ROLES_CHAT,
-  INSTRUCCIONES, BIBLIOTECA, crearSeudonimos, construirContexto, estadoUso,
+  INSTRUCCIONES, BIBLIOTECA, crearSeudonimos, prepararEquipo, estadoUso, limpiarMinutosApp,
+  tipoConsulta, duracionPedida, jugadoresPedidos, pistaEstructura, ESQUEMA_ENTRENAMIENTO, ESQUEMA_ALINEACION,
+  textoEntrenamiento, textoAlineacion,
   hoyMadrid, mesMadrid, idiomaDe, sinAcentos, costeDe,
 } from "../lib/chat-ia.mts";
 
@@ -217,12 +219,20 @@ const atender = async (req: Request): Promise<Response> => {
     try {
       const datos = await datosDelEquipo(eq, perfil.clubId);
       const seud = crearSeudonimos((datos.jugadores || []).map((x: any) => ({ rec: x.id, nombre: x.nombre, dorsal: x.dorsal })));
-      const contexto = construirContexto({
+      const recs = new Set<string>((datos.jugadores || []).map((x: any) => String(x.id)));
+      const prep = prepararEquipo({
         hoy: hoyMadrid(), idioma: idiomaDe(b?.idioma), equipo: eq, club: datos.club,
         jugadores: datos.jugadores, actas: datos.actas, partidos: datos.partidos,
         convocatorias: datos.convocatorias, entrenamientos: datos.entrenamientos,
         sesionActual: sesionLimpia(b?.sesion),
+        minutosApp: limpiarMinutosApp(b?.minutos, recs),
       }, seud);
+      const contexto = prep.texto;
+      /* Crear un entrenamiento o proponer una alineación: la IA devuelve
+         datos y el servidor los comprueba y escribe la respuesta. */
+      let tipo = tipoConsulta(pregunta);
+      const total = tipo === "entrenamiento" ? duracionPedida(pregunta) : null;
+      const nJug = tipo === "entrenamiento" ? jugadoresPedidos(pregunta) : null;
 
       /* Memoria corta: los últimos turnos de ESTA conversación, con los
          nombres otra vez cambiados por códigos. */
@@ -234,23 +244,40 @@ const atender = async (req: Request): Promise<Response> => {
         messages.push({ role: "user", content: seud.seudonimizar(String(m.pregunta).slice(0, MAX_PREGUNTA)) });
         messages.push({ role: "assistant", content: seud.seudonimizar(String(m.respuesta).slice(0, 4000)) });
       }
-      messages.push({ role: "user", content: seud.seudonimizar(pregunta) });
+      messages.push({ role: "user", content: seud.seudonimizar(pregunta) + (tipo === "libre" ? "" : pistaEstructura(tipo, { total, jugadores: nJug, titulares: prep.titulares })) });
 
-      const client = new Anthropic({ apiKey: config().clave, maxRetries: 1, timeout: 45_000 });
+      /* Netlify corta a los 60 s: una sola oportunidad para las respuestas
+         largas con estructura, un reintento para las normales. */
+      const client = new Anthropic({ apiKey: config().clave, maxRetries: tipo === "libre" ? 1 : 0, timeout: tipo === "libre" ? 25_000 : 50_000 });
       /* Instrucciones y biblioteca son iguales para todos los entrenadores
          (caché compartida); el bloque del equipo, igual para toda la
          conversación (caché por equipo). */
-      const resp = await client.messages.create({
+      const sistema = [
+        { type: "text", text: INSTRUCCIONES },
+        { type: "text", text: BIBLIOTECA, cache_control: { type: "ephemeral" } },
+        { type: "text", text: contexto, cache_control: { type: "ephemeral" } },
+      ];
+      const pedir = (t: typeof tipo, msgs: Anthropic.MessageParam[]) => client.messages.create({
         model: MODELO,
-        max_tokens: 3000,
-        output_config: { effort: "low" },
-        system: [
-          { type: "text", text: INSTRUCCIONES },
-          { type: "text", text: BIBLIOTECA, cache_control: { type: "ephemeral" } },
-          { type: "text", text: contexto, cache_control: { type: "ephemeral" } },
-        ],
-        messages,
+        max_tokens: t === "libre" ? 3000 : 6000,
+        output_config: t === "libre"
+          ? { effort: "low" }
+          : { effort: "medium", format: { type: "json_schema", schema: t === "entrenamiento" ? ESQUEMA_ENTRENAMIENTO : ESQUEMA_ALINEACION } },
+        system: sistema,
+        messages: msgs,
       } as any);
+      let resp: Anthropic.Message;
+      try {
+        resp = await pedir(tipo, messages);
+      } catch (e) {
+        /* Si la API no aceptara el formato con esquema, la misma pregunta
+           en texto normal: mejor una respuesta sin cuadrar que ninguna. */
+        if (tipo === "libre" || !(e instanceof Anthropic.BadRequestError)) throw e;
+        console.error(`[chat-ia] ${tipo} con esquema rechazado, se repite en texto:`, e.message);
+        tipo = "libre";
+        messages[messages.length - 1] = { role: "user", content: seud.seudonimizar(pregunta) };
+        resp = await pedir("libre", messages);
+      }
 
       const u: any = resp.usage || {};
       if (resp.stop_reason === "refusal") {
@@ -262,7 +289,16 @@ const atender = async (req: Request): Promise<Response> => {
         const usadas = await cerrar(false, u);
         return j({ ok: false, motivo: "vacia", uso: estadoUso(usadas, limite) }, 502);
       }
-      if (resp.stop_reason === "max_tokens") texto += "\n\n…";
+      if (tipo !== "libre") {
+        let obj: any = null;
+        try { obj = JSON.parse(texto); } catch { obj = null; }
+        if (!obj || typeof obj !== "object") {
+          console.error(`[chat-ia] ${tipo}: JSON no válido (${resp.stop_reason})`);
+          const usadas = await cerrar(false, u);
+          return j({ ok: false, motivo: "vacia", uso: estadoUso(usadas, limite) }, 502);
+        }
+        texto = tipo === "entrenamiento" ? textoEntrenamiento(obj, total, nJug).texto : textoAlineacion(obj, prep);
+      } else if (resp.stop_reason === "max_tokens") texto += "\n\n…";
       const respuesta = seud.restaurar(texto);
       const usadas = await cerrar(true, u);
       const [fila] = await rest("chat_ia_mensajes", { method: "POST", prefer: "return=representation", body: [{

@@ -70,18 +70,63 @@ const nombres = ["Santiago", "Bonilla", "Enrique", "López", "Lopez", "Francisco
 dice("el contexto no lleva ningún nombre de jugador", nombres.every((n) => !ctx.includes(n)), nombres.filter((n) => ctx.includes(n)).join(","));
 dice("ni datos de salud ni el motivo de una falta", ["asma", "rodilla", "esguince", "Lesionado", "lesion", "enfermedad"].every((x) => !ctx.toLowerCase().includes(x.toLowerCase())));
 dice("lesionado → «no disponible»", /JG04 \| 11 \| Extremo \| no disponible/.test(ctx));
-dice("minutos del acta + el once de un partido sin acta (≈); la convocatoria futura no suma", /JG03 \| 7 \| Delantero \| disponible \| 1\/1 \| 1 \| ≈105 \| 2 \| 0/.test(ctx), ctx.split("\n").find((x) => x.startsWith("JG03")));
-dice("la asistencia de gol va a quien dio el pase (el 4)", /JG02 \| 4 \| Medio \| disponible \| 1\/1 \| 1 \| 70 \| 1 \| 1/.test(ctx));
-dice("minutos estimados de un partido sin acta, con «≈»", /JG04 \| 11 \| Extremo \| no disponible \| 0\/1 \| 0 \| ≈35/.test(ctx), ctx.split("\n").find((x) => x.startsWith("JG04")));
+dice("minutos del acta + el once de un partido sin acta (≈); la convocatoria futura no suma", /JG03 \| 7 \| Delantero \| disponible \| plantilla \| ≈105' \| 2 \| 0 \| 0 \| 1\/1 \| 1/.test(ctx), ctx.split("\n").find((x) => x.startsWith("JG03")));
+dice("la asistencia de gol va a quien dio el pase (el 4)", /JG02 \| 4 \| Medio \| disponible \| plantilla \| 70' \| 1 \| 1 \| 0 \| 1\/1 \| 1/.test(ctx));
+dice("minutos estimados de un partido sin acta, con «≈»", /JG04 \| 11 \| Extremo \| no disponible \| plantilla \| ≈35' \| 0 \| 0 \| 0 \| 0\/1 \| 0/.test(ctx), ctx.split("\n").find((x) => x.startsWith("JG04")));
 dice("asistencia a entrenar en %, sin motivo", ctx.includes("JG03 | 7") && /100% de 2 días/.test(ctx) && /0% de 2 días/.test(ctx));
 dice("rival bien detectado (no «vs» nuestro club)", ctx.includes("vs Rayo Norte (fuera)") && ctx.includes("vs A.D. Esperanza (casa)") && !/vs C\.D\. PRUEBAS/i.test(ctx));
 dice("los avisos de pretemporada no son partidos", !ctx.includes("pretemporada"));
 dice("convocatoria del próximo partido por códigos", ctx.includes("convocatoria guardada (3): JG03, JG02, JG01"));
-dice("goleadores y racha ya calculados", ctx.includes("Goleadores: JG03 2, JG02 1"));
+dice("goleadores y racha ya calculados", ctx.includes("Goleadores (solo partidos con acta): JG03 2, JG02 1"));
 dice("balance de la temporada", ctx.includes("1 jugados · 1G 0E 0P · goles 3 a favor, 1 en contra"));
 dice("entrenamientos guardados", ctx.includes("Salida de balón · 75'"));
 dice("la biblioteca va en las instrucciones fijas", L.BIBLIOTECA.includes("Rondo 4 contra 1 a dos toques") && L.BIBLIOTECA.split("\n").length > 60);
 dice("instrucciones: códigos, menores y no inventar", /JG01/.test(L.INSTRUCCIONES) && /menores/.test(L.INSTRUCCIONES) && /inventes/.test(L.INSTRUCCIONES));
+/* Lo que salió mal en la prueba real (12 dic) */
+dice("«Menor participación» con el criterio de Estadísticas: toda la plantilla, también no disponibles", ctx.includes("MENOR PARTICIPACIÓN (igual que la tarjeta de Estadísticas, de menos a más): JG01 10', JG04 ≈35' (no disponible), JG02 70', JG03 ≈105'"), (ctx.split("\n").find((x) => x.startsWith("MENOR")) || ""));
+const ctxApp = L.construirContexto({ ...datos, minutosApp: L.limpiarMinutosApp({ recA: { m: 200, e: 35 }, recB: { m: 0, e: 0 }, recFALSO: { m: 9, e: 0 }, recD: { m: -4, e: 0 } }, new Set(["recA", "recB", "recC", "recD"])) }, s);
+dice("los minutos que manda la app (los de Estadísticas) mandan sobre los del servidor", /JG03 \| 7 \| Delantero \| disponible \| plantilla \| ≈200'/.test(ctxApp) && /JG02 \| 4 \| Medio \| disponible \| plantilla \| 0'/.test(ctxApp) && ctxApp.includes("los mismos que la pantalla Estadísticas"));
+dice("minutos de la app: se ignoran recs ajenos y valores raros", /JG01 \| 1 \| Portero \| disponible \| plantilla \| 10'/.test(ctxApp));
+dice("disponibles: el mismo número que Inicio, con la lista", ctx.includes("DISPONIBILIDAD (mismo número que «Disponibles» en Inicio): 3 disponibles: JG01, JG02, JG03.") && ctx.includes("No disponibles (1): JG04."), ctx.split("\n").find((x) => x.startsWith("DISPONIBILIDAD")));
+const prepA = L.prepararEquipo({ ...datos, jugadores: [...datos.jugadores, { id: "recE", nombre: "Apoyo Uno", dorsal: 30, estado: "Disponible", apoyo: true }, { id: "recF", nombre: "Duda Dos", dorsal: 31, estado: "Duda" }, { id: "recG", nombre: "Sancion Tres", dorsal: 32, estado: "Sancionado" }] }, L.crearSeudonimos([...plantilla, { rec: "recE", nombre: "Apoyo Uno", dorsal: 30 }, { rec: "recF", nombre: "Duda Dos", dorsal: 31 }, { rec: "recG", nombre: "Sancion Tres", dorsal: 32 }]));
+dice("disponibilidad como la app: apoyo cuenta, duda aparte, sancionado fuera", prepA.texto.includes("4 disponibles (3 de la plantilla y 1 de apoyo)") && prepA.texto.includes("Duda (1): JG06.") && prepA.texto.includes("No disponibles (2): JG04, JG07."), prepA.texto.split("\n").filter((x) => /disponibles|Duda/.test(x)).join(" / "));
+dice("fútbol 11 → 11 titulares; alevín sin formato → 7", prepA.titulares === 11 && L.titularesDe("", "Alevín") === 7 && L.titularesDe("Fútbol 7", "Infantil") === 7);
+
+dice("tipo de consulta: las cuatro preguntas de la prueba", L.tipoConsulta("¿Quién ha jugado menos minutos?") === "libre" && L.tipoConsulta("¿Quién es nuestro máximo goleador y quién lleva tiempo sin marcar?") === "libre" && L.tipoConsulta("Propón una alineación para el próximo partido repartiendo minutos") === "alineacion" && L.tipoConsulta("Crea un entrenamiento de 75 minutos para 14 jugadores con objetivo salida de balón") === "entrenamiento");
+dice("tipo de consulta: preguntas sobre lo que ya hay siguen libres", L.tipoConsulta("¿Qué entrenamiento hicimos el martes?") === "libre" && L.tipoConsulta("¿Cuántos minutos lleva el once titular?") === "libre");
+dice("duración y jugadores pedidos", L.duracionPedida("Crea un entrenamiento de 75 minutos para 14 jugadores") === 75 && L.jugadoresPedidos("Crea un entrenamiento de 75 minutos para 14 jugadores") === 14 && L.duracionPedida("una sesión de hora y media") === 90 && L.duracionPedida("sesión para 14 jugadores") === null);
+
+/* Entrenamiento: el caso real (12 + 15 + 18 + 18 + 8 = 71 para 75) */
+const real = { titulo: "Salida de balón", objetivo: "Salir jugando desde atrás", consejos: "", bloques: [
+  { parte: "calentamiento", titulo: "Rondo 4 contra 1 a dos toques", minutos: 12, de_biblioteca: true, organizacion: "Dos rondos de 5", reglas: "Dos toques", material: "4 conos", variantes: "Un toque" },
+  { parte: "principal", titulo: "Pared y conducción en rombo", minutos: 15, de_biblioteca: true, organizacion: "x", reglas: "x", material: "x", variantes: "x" },
+  { parte: "principal", titulo: "Salir por el central contrario", minutos: 18, de_biblioteca: true, organizacion: "*Portero* + 4 contra 2", reglas: "**Presión** de dos", material: "x", variantes: "x" },
+  { parte: "principal", titulo: "Transición 3 contra 2", minutos: 18, de_biblioteca: true, organizacion: "x", reglas: "x", material: "x", variantes: "x" },
+  { parte: "vuelta_calma", titulo: "Pase de precisión a la pica", minutos: 8, de_biblioteca: true, organizacion: "x", reglas: "x", material: "x", variantes: "x" },
+] };
+const cu = L.cuadrarMinutos(real.bloques, 75);
+dice("los bloques suman exactamente 75 (antes 71)", cu.reduce((a, b) => a + b.minutos, 0) === 75 && cu[0].minutos === 12 && cu[4].minutos === 8, cu.map((b) => b.minutos).join("+"));
+const largo = L.cuadrarMinutos(real.bloques.map((b) => ({ ...b, minutos: b.minutos * 2 })), 60);
+dice("si se pasa, recorta sin bajar de 3' por bloque y suma lo pedido", largo.reduce((a, b) => a + b.minutos, 0) === 60 && largo.every((b) => b.minutos >= 3), largo.map((b) => b.minutos).join("+"));
+const te = L.textoEntrenamiento(real, 75, 14);
+dice("el texto del entrenamiento dice el total bien y sin asteriscos sueltos en los textos", te.total === 75 && te.texto.includes("= 75'**") && te.texto.includes("Jugadores:** 14") && !/\*Portero\*|\*\*Presión\*\*/.test(te.texto), te.texto.split("\n").filter((x) => x.includes("Total")).join(""));
+
+/* Alineación: el caso real (lista con no disponibles, repeticiones y recuento mal) */
+const plant = Array.from({ length: 16 }, (_, i) => ({ rec: `r${i + 1}`, codigo: `JG${String(i + 1).padStart(2, "0")}`, dorsal: i + 1, pos: "", disp: i >= 14 ? "no disponible" : "disponible", apoyo: false, min: (i * 7) % 40, est: 0 }));
+const prepAl = { texto: "", plantilla: plant, titulares: 11, proximo: { fecha: "2026-12-19", rival: "C.D. Rival", casa: false, convocados: null } };
+const propuesta = { sistema: "1-4-3-3", explicacion: "Reparto de minutos.", reparto_minutos: ["*JG12* entra en la segunda parte"],
+  titulares: [{ puesto: "Portero", codigo: "JG01" }, { puesto: "Lateral", codigo: "JG02" }, { puesto: "Central", codigo: "JG15" }, { puesto: "Central", codigo: "JG03" }, { puesto: "Lateral", codigo: "JG03" }, { puesto: "Medio", codigo: "JG04" }, { puesto: "Medio", codigo: "JG05" }, { puesto: "Medio", codigo: "JG06" }, { puesto: "Extremo", codigo: "JG07" }, { puesto: "Punta", codigo: "JG99" }],
+  banquillo: ["JG08", "JG03", "JG16", "JG09", "JG10"] };
+const ca = L.cuadrarAlineacion(propuesta, prepAl);
+const todos = [...ca.titulares.map((t) => t.codigo), ...ca.banquillo];
+dice("alineación: 11 titulares exactos y sin repetir", ca.titulares.length === 11 && new Set(todos).size === todos.length, ca.titulares.map((t) => t.codigo).join(","));
+dice("alineación: ningún no disponible (JG15, JG16 fuera) ni códigos inventados", !todos.includes("JG15") && !todos.includes("JG16") && !todos.includes("JG99") && ca.descartados.join(",") === "JG15,JG16");
+dice("alineación: el recuento lo hace la app (14 disponibles = titulares + banquillo + fuera)", ca.disponibles === 14 && ca.titulares.length + ca.banquillo.length + ca.fuera.length === 14);
+const ta = L.textoAlineacion(propuesta, prepAl);
+dice("texto de la alineación con los números de la app", ta.includes("**Disponibles: 14** · Titulares: 11") && ta.includes("No disponibles (fuera de la alineación): JG15 (15), JG16 (16).") && !/\*JG12\*/.test(ta), ta.split("\n").slice(0, 3).join(" / "));
+const ca2 = L.cuadrarAlineacion(propuesta, { ...prepAl, proximo: { ...prepAl.proximo, convocados: ["JG01", "JG02", "JG03", "JG04", "JG05", "JG06", "JG07", "JG08", "JG09", "JG10", "JG11", "JG12", "JG15"] } });
+dice("con convocatoria guardada: solo convocados disponibles, el resto al banquillo", ca2.titulares.length === 11 && [...ca2.titulares.map((t) => t.codigo), ...ca2.banquillo].every((c) => ["JG01", "JG02", "JG03", "JG04", "JG05", "JG06", "JG07", "JG08", "JG09", "JG10", "JG11", "JG12"].includes(c)) && ca2.titulares.length + ca2.banquillo.length === 12);
+
 const u80 = L.estadoUso(80, 100, new Date("2026-12-12T10:00:00Z"));
 dice("cupo: aviso al 80 % y renovación el día 1", u80.aviso && u80.quedan === 20 && u80.renueva === "2027-01-01" && !u80.agotado);
 dice("cupo agotado", L.estadoUso(100, 100).agotado && L.estadoUso(100, 100).quedan === 0);
@@ -276,6 +321,48 @@ r = await call("action=estado", { token: tk.pro });
 dice("sin ANTHROPIC_API_KEY → no_configurado", r.d?.servicio === "no_configurado");
 ENV.ANTHROPIC_API_KEY = "sk-ant-pruebas";
 
+/* Alineación y entrenamiento: la IA devuelve datos y el servidor escribe */
+respuestaIA = () => {
+  const body = enviados.at(-1).body;
+  const esq = body?.output_config?.format?.schema;
+  const json = esq?.properties?.bloques
+    ? { titulo: "Salida de balón", objetivo: "Salir jugando", consejos: "Corrige *poco*.", bloques: real.bloques }
+    : { sistema: "1-4-3-3", explicacion: "Por minutos.", reparto_minutos: ["JG01 juega entero"], titulares: [{ puesto: "Portero", codigo: "JG01" }, { puesto: "Medio", codigo: "JG04" }, { puesto: "Punta", codigo: "JG03" }], banquillo: ["JG02"] };
+  return { status: 200, body: { id: "m", type: "message", role: "assistant", model: "claude-haiku-5-5", stop_reason: "end_turn", stop_sequence: null, content: [{ type: "text", text: JSON.stringify(json) }], usage: { input_tokens: 50, output_tokens: 300 } } };
+};
+r = await preguntar(tk.dir, "Crea un entrenamiento de 75 minutos para 14 jugadores con objetivo salida de balón");
+const envE = enviados.at(-1).body;
+dice("entrenamiento: se pide con esquema JSON y esfuerzo medio", envE.output_config?.format?.type === "json_schema" && envE.output_config.effort === "medium" && /Duración total EXACTA: 75 minutos/.test(envE.messages.at(-1).content));
+dice("entrenamiento: la respuesta suma 75' exactos", r.d?.ok && r.d.respuesta.includes("= 75'**") && !r.d.respuesta.includes("71'"), (r.d?.respuesta || JSON.stringify(r.d)).split("\n").find((x) => x.includes("Total")));
+r = await preguntar(tk.dir, "Propón una alineación para el próximo partido repartiendo minutos");
+const envA = enviados.at(-1).body;
+dice("alineación: se pide con esquema JSON y el número de titulares", envA.output_config?.format?.type === "json_schema" && /Exactamente 11 titulares/.test(envA.messages.at(-1).content));
+dice("alineación: el lesionado no sale y los números son de la app", r.d?.ok && !/- [^\n]*Santiago Pérez/.test(r.d.respuesta.split("No disponibles (fuera")[0]) && r.d.respuesta.includes("**Disponibles: 3**") && r.d.respuesta.includes("Santiago Bonilla Ruiz (7)"), r.d?.respuesta?.split("\n").slice(0, 6).join(" / "));
+dice("alineación: con 3 disponibles para 11 puestos lo dice, no se inventa a nadie", r.d?.respuesta?.includes("Faltan titulares: solo hay 3 disponibles para 11 puestos"));
+r = await call("action=preguntar", { token: tk.dir, method: "POST", body: { equipo: "recIB", pregunta: "¿Quién ha jugado menos minutos?", minutos: { recA: { m: 300, e: 70 }, recB: { m: 20, e: 0 }, recOTRO: { m: 1, e: 0 } } } });
+const ctxSrv = enviados.at(-1).body.system[2].text;
+dice("los minutos que manda la app llegan al contexto (los de Estadísticas)", /JG03 \| 7 \| Delantero \| disponible \| plantilla \| ≈300'/.test(ctxSrv) && /JG02 \| 4 \| Medio \| disponible \| plantilla \| 20'/.test(ctxSrv), ctxSrv.split("\n").find((x) => x.startsWith("JG03")));
+
+/* Si la API rechazara el esquema, se repite en texto normal */
+let veces = 0;
+respuestaIA = () => {
+  veces++;
+  const body = enviados.at(-1).body;
+  if (body?.output_config?.format) return { status: 400, body: { type: "error", error: { type: "invalid_request_error", message: "format no soportado" } } };
+  return { status: 200, body: { id: "m", type: "message", role: "assistant", model: "claude-haiku-5-5", stop_reason: "end_turn", stop_sequence: null, content: [{ type: "text", text: "Sesión en texto." }], usage: { input_tokens: 5, output_tokens: 5 } } };
+};
+r = await call("action=preguntar", { token: tk.cv, method: "POST", body: { equipo: "recOTRO", pregunta: "Crea un entrenamiento de 60 minutos" } });
+dice("esquema rechazado → misma pregunta en texto, sin error para el entrenador", r.d?.ok && r.d.respuesta === "Sesión en texto." && veces === 2 && !enviados.at(-1).body.output_config.format, JSON.stringify(r.d));
+
+/* El visor del panel: nunca asteriscos a la vista */
+execSync(`npx esbuild ${tmp("../src/ChatIA.jsx")} --bundle --format=esm --platform=node --target=node20 --jsx=automatic --external:react --external:react-dom --outfile=${tmp("chatui.tmp.mjs")}`, { stdio: "pipe" });
+const UI = await import(tmp("chatui.tmp.mjs"));
+const trozos = (x) => UI.trozosEnLinea(x);
+const ver = (x) => trozos(x).map((p) => p.t).join("");
+dice("cursiva con un asterisco (*Parte A*) se pinta y no se ven asteriscos", JSON.stringify(trozos("*Parte A · Pared (15')* — Ejercicio")) === JSON.stringify([{ t: "Parte A · Pared (15')", i: true }, { t: " — Ejercicio" }]));
+dice("negrita, negrita+cursiva y asteriscos sueltos", ver("**Total: 75'** y ***clave*** con * suelto y **sin cerrar") === "Total: 75' y clave con  suelto y sin cerrar" && trozos("**Total: 75'**")[0].b === true);
+dice("guiones bajos dentro de palabras no se tocan", ver("vuelta_calma y _cursiva_") === "vuelta_calma y cursiva");
+
 /* Borrar */
 r = await call("action=borrar", { token: tk.pro, method: "POST", body: {} });
 r = await call("action=historial&equipo=recIB", { token: tk.pro });
@@ -288,6 +375,6 @@ const resto = (await fake.pg.query(`select (select count(*) from public.chat_ia_
 dice("borrar la cuenta borra su historial y su contador", Number(resto) === 0);
 
 const fs = await import("node:fs");
-for (const f of ["chatlib.tmp.mjs", "chatfn.tmp.mjs"]) fs.rmSync(tmp(f), { force: true });
+for (const f of ["chatlib.tmp.mjs", "chatfn.tmp.mjs", "chatui.tmp.mjs"]) fs.rmSync(tmp(f), { force: true });
 console.log(`\n${ok} correctas · ${mal} fallos`);
 process.exit(mal ? 1 : 0);

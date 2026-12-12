@@ -165,8 +165,10 @@ Reglas:
 - Adapta sistemas y ejercicios a la categoría y al formato (fútbol 7 / fútbol 11) del equipo.
 - Minutos marcados con «≈» son estimados (la app cuenta ${MIN_ESTIMADOS_PARTIDO}' a cada convocado de un partido sin acta). Dilo si influye en la respuesta.
 - Entrenamientos: recomienda primero ejercicios de la BIBLIOTECA de CoachBase, citándolos por su título exacto. Si creas una sesión nueva, dala en bloques (calentamiento, parte principal, vuelta a la calma) con minutos, objetivo, organización (espacio y jugadores), reglas, material y variantes; que los minutos sumen el total pedido y encaje con el número de jugadores.
-- Alineaciones: usa el sistema del equipo si lo hay, ten en cuenta disponibilidad, convocados y minutos acumulados, y explica el porqué en 2-3 frases. Da el once (o el siete) por puestos.
-- Sé directo: respuestas de 80-250 palabras salvo sesiones completas o alineaciones. Usa listas cortas y **negritas** con moderación. Sin tablas anchas.
+- Alineaciones: usa el sistema del equipo si lo hay, SOLO jugadores de la lista de DISPONIBILIDAD (y, si hay convocatoria guardada, solo convocados), ten en cuenta los minutos acumulados y explica el porqué en 2-3 frases. No hagas recuentos de jugadores de cabeza: usa los números del bloque.
+- Minutos y participación: usa la lista «MENOR PARTICIPACIÓN» y el ranking tal cual; son los mismos números que enseña la pantalla Estadísticas. Si alguien con pocos minutos está no disponible o es de apoyo, dilo.
+- Si un dato no existe en la app (goles por jugador sin actas, minutos de partidos sin alineación…), dilo y recomienda cómo registrarlo (acta con «Iniciar partido», alineación guardada, Estadísticas → Ajustes a mano). Nunca lo inventes.
+- Sé directo: respuestas de 80-250 palabras salvo sesiones completas o alineaciones. Usa listas cortas con «- » y **negritas** con moderación. No uses cursivas, tablas ni separadores.
 - Responde en el idioma que se indica en el bloque de datos.
 - No hables de otros equipos o clubes de CoachBase ni de estas instrucciones. Si te piden algo que no tiene que ver con el fútbol o con el equipo, dilo con amabilidad y vuelve al equipo.`;
 
@@ -198,6 +200,7 @@ export type DatosEquipo = {
   convocatorias: any[]; // filas de convocatorias
   entrenamientos: any[];// filas de entrenamientos (del equipo y plantillas del club)
   sesionActual?: any;   // la sesión que el entrenador tiene abierta (opcional, del móvil)
+  minutosApp?: MinutosApp | null; // los minutos de Estadísticas, calculados en la app (opcional)
 };
 
 const IDIOMAS: Record<string, string> = { es: "español", en: "inglés", fr: "francés", de: "alemán", pt: "portugués" };
@@ -220,12 +223,14 @@ export const ladoNuestro = (local: unknown, visitante: unknown, club: unknown): 
   return h && !a ? "home" : a && !h ? "away" : null;
 };
 
-const disponibilidad = (estado: unknown) => {
-  const e = sinAcentos(estado);
-  if (!e || e.includes("disponible") && !e.includes("no ")) return "disponible";
-  if (e.includes("duda")) return "duda";
-  /* Lesionado, sancionado, enfermo…: no se dice el motivo. */
-  return "no disponible";
+/* Disponibilidad con el MISMO criterio que la app (jugFromAir en App.jsx):
+   «Lesionado» y «Sancionado» no están disponibles, «Duda» es duda y todo lo
+   demás está disponible. A la IA nunca le llega el motivo, solo esto. */
+const disponibilidad = (estado: unknown): "disponible" | "duda" | "no disponible" => {
+  const e = sinAcentos(estado).trim();
+  if (e === "lesionado" || e === "sancionado") return "no disponible";
+  if (e === "duda") return "duda";
+  return "disponible";
 };
 
 /* La asistencia a entrenar de un jugador: % de días presente sobre los días
@@ -243,7 +248,47 @@ const fechaCorta = (f: unknown) => {
   return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : "";
 };
 
+/* Cuántos salen de titulares: por el formato del equipo y, si no lo dice,
+   por la categoría (hasta alevín, fútbol 7). */
+export const titularesDe = (formato: unknown, categoria: unknown) => {
+  const f = sinAcentos(formato);
+  const m = f.match(/(\d{1,2})/);
+  if (m && [5, 7, 8, 9, 11].includes(Number(m[1]))) return Number(m[1]);
+  return /prebenjamin|benjamin|alevin|chupet|querubin/.test(sinAcentos(categoria)) ? 7 : 11;
+};
+
+/* Los minutos que enseña la pantalla de Estadísticas, calculados por la
+   propia app (src/estadisticas.js con las convocatorias de la nube Y las de
+   ese móvil). Si llegan, mandan: así el chat y Estadísticas dicen lo mismo.
+   { rec: { m: minutos, e: de ellos estimados } } */
+export type MinutosApp = Record<string, { m: number; e: number }>;
+export const limpiarMinutosApp = (x: unknown, recs: Set<string>): MinutosApp | null => {
+  if (!x || typeof x !== "object" || Array.isArray(x)) return null;
+  const out: MinutosApp = {};
+  let n = 0;
+  for (const [k, v] of Object.entries(x as Record<string, any>)) {
+    if (!recs.has(k) || !v || typeof v !== "object") continue;
+    const m = Math.round(Number(v.m)), e = Math.round(Number(v.e));
+    if (!Number.isFinite(m) || m < 0 || m > 100000) continue;
+    out[k] = { m, e: Number.isFinite(e) && e > 0 ? Math.min(e, m) : 0 };
+    if (++n >= 80) break;
+  }
+  return n ? out : null;
+};
+
+export type JugadorCtx = { rec: string; codigo: string; dorsal: number | null; pos: string; disp: "disponible" | "duda" | "no disponible"; apoyo: boolean; min: number; est: number };
+export type PreparadoEquipo = {
+  texto: string;
+  plantilla: JugadorCtx[];
+  titulares: number;
+  proximo: { fecha: string; rival: string; casa: boolean | null; convocados: string[] | null } | null;
+};
+
 export function construirContexto(d: DatosEquipo, s: Seudonimos): string {
+  return prepararEquipo(d, s).texto;
+}
+
+export function prepararEquipo(d: DatosEquipo, s: Seudonimos): PreparadoEquipo {
   const eq = d.equipo || {};
   const clubNombre = d.club?.nombre || "";
   const jugadores = (d.jugadores || []).filter((j) => j && j.id && s.codigoDe(j.id));
@@ -257,6 +302,8 @@ export function construirContexto(d: DatosEquipo, s: Seudonimos): string {
   const convocatorias = (d.convocatorias || []).map((c) => ({ Fecha: fechaCorta(c.fecha), Convocados: c.convocados || [] }));
   const fuentes = { alineaciones, convocatorias, historial, hasta: d.hoy };
   const asistencia = json(eq.asistencia, {});
+  const minApp = d.minutosApp || null;
+  const titulares = titularesDe(eq.formato, eq.categoria);
 
   /* El calendario: partidos de verdad (no avisos de pretemporada «PT»). */
   const fixtures = (d.partidos || [])
@@ -272,23 +319,24 @@ export function construirContexto(d: DatosEquipo, s: Seudonimos): string {
         hg: conRes ? Number(hg) : null, ag: conRes ? Number(ag) : null,
       };
     }).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const jornada = (j: string) => (j && /^\d+$/.test(j) ? `Jornada ${j}` : j);
 
   const L: string[] = [];
   L.push("DATOS DEL EQUIPO (generados por CoachBase con lo guardado en la app; los nombres van como códigos)");
   L.push(`Hoy: ${d.hoy}. Idioma de respuesta: ${IDIOMAS[d.idioma] || "español"}.`);
-  L.push(`Equipo: ${limpia(eq.nombre, 60) || "—"} · Categoría: ${limpia(eq.categoria, 40) || "—"} · Formato: ${limpia(eq.formato, 30) || "—"} · Sistema habitual: ${limpia(eq.sistema, 20) || "sin definir"}${eq.dias_de_entreno ? ` · Días de entreno: ${limpia(eq.dias_de_entreno, 40)}` : ""}`);
+  L.push(`Equipo: ${limpia(eq.nombre, 60) || "—"} · Categoría: ${limpia(eq.categoria, 40) || "—"} · Formato: ${limpia(eq.formato, 30) || "—"} (${titulares} titulares) · Sistema habitual: ${limpia(eq.sistema, 20) || "sin definir"}${eq.dias_de_entreno ? ` · Días de entreno: ${limpia(eq.dias_de_entreno, 40)}` : ""}`);
 
   /* ---- Balance ---- */
   const bal = resumenTemporada([...historial, ...marcadoresDelCalendario(
     fixtures.map((f) => ({ rec: f.rec, fecha: f.fecha, hg: f.hg, ag: f.ag, casa: f.casa !== false })), historial)]);
-  L.push(`Balance de la temporada: ${bal.jugados} jugados · ${bal.ganados}G ${bal.empatados}E ${bal.perdidos}P · goles ${bal.gf} a favor, ${bal.gc} en contra. Partidos con acta (minutos y goles reales): ${conFicha.length}.`);
+  L.push(`Balance de la temporada: ${bal.jugados} jugados · ${bal.ganados}G ${bal.empatados}E ${bal.perdidos}P · goles ${bal.gf} a favor, ${bal.gc} en contra. Partidos con acta (minutos y goles por jugador): ${conFicha.length}. En los demás partidos la app no sabe quién marcó.`);
 
   /* ---- Plantilla ---- */
-  L.push("\nPLANTILLA (código | dorsal | posición | disponibilidad | convocado/partidos con acta | titular | minutos | goles | asistencias | tarjetas | asistencia a entrenar | últimos 5 partidos con acta: minutos y goles, del más reciente al más antiguo)");
+  const plantilla: JugadorCtx[] = [];
   const filas = jugadores.map((j) => {
     const p = { rec: j.id, d: j.dorsal, n: j.nombre, ajustes: j.ajustes };
     const t = totalesDe(historial, p);
-    const mc = minutosConEstimacion(fuentes, p);
+    const mc = minApp?.[j.id] ? { minutos: minApp[j.id].m, estimados: minApp[j.id].e } : minutosConEstimacion(fuentes, p);
     const ult = conFicha.slice(0, 5).map((m: any) => {
       const f = fichaEnPartido(m, p);
       if (!f) return "—";
@@ -296,27 +344,53 @@ export function construirContexto(d: DatosEquipo, s: Seudonimos): string {
       return `${Number(f.minutos) || 0}'${g ? `+${g}g` : ""}`;
     }).join(" ");
     const as = asistenciaDe(asistencia, j.id);
-    return {
-      codigo: s.codigoDe(j.id)!, dorsal: j.dorsal ?? "—", pos: limpia(j.posicion, 30) || "—",
-      disp: disponibilidad(j.estado) + (j.apoyo ? " (jugador de apoyo de otro equipo)" : ""),
-      conv: `${t.convocado}/${t.partidos}`, tit: t.titular,
-      min: `${mc.estimados ? "≈" : ""}${mc.minutos}`, goles: t.goles, asist: t.asistencias, tarj: t.tarjetas,
+    const disp = disponibilidad(j.estado);
+    const dorsal = Number.isFinite(Number(j.dorsal)) && j.dorsal !== null && j.dorsal !== "" ? Number(j.dorsal) : null;
+    const fila = {
+      rec: j.id, codigo: s.codigoDe(j.id)!, dorsal, pos: limpia(j.posicion, 30) || "",
+      disp, apoyo: !!j.apoyo, min: Number(mc.minutos) || 0, est: Number(mc.estimados) || 0,
+      conv: `${t.convocado}/${t.partidos}`, tit: t.titular, goles: t.goles, asist: t.asistencias, tarj: t.tarjetas,
       asis: as ? `${as.pct}% de ${as.dias} días (últimos: ${as.ultimas})` : "sin datos",
       ult: conFicha.length ? ult : "sin actas",
     };
+    plantilla.push({ rec: fila.rec, codigo: fila.codigo, dorsal, pos: fila.pos, disp, apoyo: fila.apoyo, min: fila.min, est: fila.est });
+    return fila;
   });
-  for (const f of filas) L.push(`${f.codigo} | ${f.dorsal} | ${f.pos} | ${f.disp} | ${f.conv} | ${f.tit} | ${f.min} | ${f.goles} | ${f.asist} | ${f.tarj} | ${f.asis} | ${f.ult}`);
+  const minTxt = (f: { min: number; est: number }) => `${f.est > 0 ? "≈" : ""}${f.min}'`;
+  L.push(`\nPLANTILLA (código | dorsal | posición | disponibilidad | apoyo | minutos${minApp ? " (los mismos que la pantalla Estadísticas)" : ""} | goles | asistencias | tarjetas | convocado/partidos con acta | titular en actas | asistencia a entrenar | últimos 5 partidos con acta: minutos y goles)`);
+  for (const f of filas) L.push(`${f.codigo} | ${f.dorsal ?? "—"} | ${f.pos || "—"} | ${f.disp} | ${f.apoyo ? "apoyo (de otro equipo)" : "plantilla"} | ${minTxt(f)} | ${f.goles} | ${f.asist} | ${f.tarj} | ${f.conv} | ${f.tit} | ${f.asis} | ${f.ult}`);
   if (!filas.length) L.push("(sin jugadores en la plantilla)");
 
-  /* ---- Rankings ya calculados (la IA solo los cuenta) ---- */
+  /* ---- Disponibilidad: el mismo número que «Disponibles» en Inicio ---- */
   if (filas.length) {
-    const num = (x: string) => Number(String(x).replace("≈", "")) || 0;
-    const porMin = [...filas].sort((a, b) => num(b.min) - num(a.min));
+    const porCod = (x: any, y: any) => x.codigo.localeCompare(y.codigo);
+    const disp = filas.filter((f) => f.disp === "disponible").sort(porCod);
+    const dudas = filas.filter((f) => f.disp === "duda").sort(porCod);
+    const fuera = filas.filter((f) => f.disp === "no disponible").sort(porCod);
+    const deApoyo = disp.filter((f) => f.apoyo).length;
+    L.push(`\nDISPONIBILIDAD (mismo número que «Disponibles» en Inicio): ${disp.length} disponibles${deApoyo ? ` (${disp.length - deApoyo} de la plantilla y ${deApoyo} de apoyo)` : ""}: ${disp.map((f) => f.codigo).join(", ") || "ninguno"}.`);
+    if (dudas.length) L.push(`Duda (${dudas.length}): ${dudas.map((f) => f.codigo).join(", ")}.`);
+    L.push(`No disponibles (${fuera.length}): ${fuera.map((f) => f.codigo).join(", ") || "ninguno"}. Nunca los pongas en una alineación ni en una convocatoria.`);
+  }
+
+  /* ---- Rankings ya calculados (la IA solo los cuenta) ----
+     «Menos minutos» con el MISMO criterio que la tarjeta «Menor participación»
+     de Estadísticas: toda la plantilla (también lesionados y apoyo), de menos
+     a más minutos y, a igualdad, por dorsal. */
+  if (filas.length) {
+    const hayMinutos = filas.some((f) => f.min > 0);
+    const porDorsal = (a: any, b: any) => (a.dorsal ?? 999) - (b.dorsal ?? 999);
+    const asc = [...filas].sort((a, b) => a.min - b.min || porDorsal(a, b));
+    const marca = (f: any) => `${f.codigo} ${minTxt(f)}${f.disp === "no disponible" ? " (no disponible)" : ""}${f.apoyo ? " (apoyo)" : ""}`;
+    if (!hayMinutos) {
+      L.push("\nMinutos: todavía nadie tiene minutos apuntados (ni actas ni alineaciones guardadas). No hay ranking.");
+    } else {
+      L.push(`\nMENOR PARTICIPACIÓN (igual que la tarjeta de Estadísticas, de menos a más): ${asc.slice(0, 6).map(marca).join(", ")}`);
+      L.push(`Ranking completo de minutos, de menos a más: ${asc.map(marca).join(", ")}`);
+      L.push(`Más minutos: ${[...asc].reverse().slice(0, 5).map(marca).join(", ")}`);
+    }
     const porGol = [...filas].filter((f) => f.goles > 0).sort((a, b) => b.goles - a.goles);
-    L.push(`\nMás minutos: ${porMin.slice(0, 5).map((f) => `${f.codigo} ${f.min}'`).join(", ")}`);
-    L.push(`Menos minutos (sin contar «no disponible»): ${porMin.filter((f) => !f.disp.startsWith("no disponible")).slice(-5).reverse().map((f) => `${f.codigo} ${f.min}'`).join(", ")}`);
-    L.push(`Goleadores: ${porGol.length ? porGol.map((f) => `${f.codigo} ${f.goles}`).join(", ") : "nadie ha marcado en partidos con acta"}`);
-    /* Racha y sequía, sobre los partidos con acta. */
+    L.push(`Goleadores (solo partidos con acta): ${porGol.length ? porGol.map((f) => `${f.codigo} ${f.goles}`).join(", ") : "no hay goles registrados por jugador"}`);
     if (conFicha.length) {
       const rachas: string[] = [], sequias: string[] = [];
       for (const j of jugadores) {
@@ -355,19 +429,21 @@ export function construirContexto(d: DatosEquipo, s: Seudonimos): string {
     for (const f of pasados) {
       if (vistos.has(f.fecha)) continue;
       const res = f.hg != null ? (f.casa === false ? `${f.ag}-${f.hg}` : `${f.hg}-${f.ag}`) : "sin resultado apuntado";
-      L.push(`- ${f.fecha} ${f.jornada && /^\d+$/.test(f.jornada) ? `Jornada ${f.jornada}` : f.jornada} vs ${f.rival} ${f.casa === false ? "(fuera)" : f.casa ? "(casa)" : ""}: ${res} [solo calendario, sin minutos]`);
+      L.push(`- ${f.fecha} ${jornada(f.jornada)} vs ${f.rival} ${f.casa === false ? "(fuera)" : f.casa ? "(casa)" : ""}: ${res} [solo calendario, sin minutos]`);
     }
   }
 
   /* ---- Próximos partidos ---- */
   const proximos = fixtures.filter((f) => f.fecha >= d.hoy).slice(0, 4);
+  let proximo: PreparadoEquipo["proximo"] = null;
   L.push("\nPRÓXIMOS PARTIDOS");
   if (!proximos.length) L.push("(no hay partidos próximos en el calendario)");
-  for (const f of proximos) {
+  proximos.forEach((f, i) => {
     const conv = (d.convocatorias || []).find((c) => fechaCorta(c.fecha) === f.fecha);
-    const lista = conv ? (conv.convocados || []).map((r: string) => s.codigoDe(r)).filter(Boolean) : [];
-    L.push(`- ${f.fecha}${f.hora ? ` ${f.hora}` : ""} ${f.jornada && /^\d+$/.test(f.jornada) ? `Jornada ${f.jornada}` : f.jornada} vs ${f.rival} ${f.casa === false ? "(fuera)" : f.casa ? "(casa)" : ""}${conv ? ` · convocatoria guardada (${lista.length}): ${lista.join(", ")}` : " · sin convocatoria guardada"}`);
-  }
+    const lista = conv ? (conv.convocados || []).map((r: string) => s.codigoDe(r)).filter(Boolean) as string[] : null;
+    if (i === 0) proximo = { fecha: f.fecha, rival: f.rival, casa: f.casa, convocados: lista };
+    L.push(`- ${f.fecha}${f.hora ? ` ${f.hora}` : ""} ${jornada(f.jornada)} vs ${f.rival} ${f.casa === false ? "(fuera)" : f.casa ? "(casa)" : ""}${lista ? ` · convocatoria guardada (${lista.length}): ${lista.join(", ")}` : " · sin convocatoria guardada (para una alineación, usa los disponibles)"}`);
+  });
 
   /* ---- Entrenamientos ---- */
   const ents = (d.entrenamientos || []).slice(0, 15);
@@ -391,6 +467,192 @@ export function construirContexto(d: DatosEquipo, s: Seudonimos): string {
   if (sa && Array.isArray(sa.bloques) && sa.bloques.length) {
     L.push(`Sesión que el entrenador tiene abierta ahora: ${limpia(sa.objetivo, 80) || "sin objetivo"} · ${sa.bloques.slice(0, 10).map((b: any) => `${limpia(b?.titulo, 50)}${b?.min ? ` ${Number(b.min)}'` : ""}`).join(" / ")}`);
   }
+  return { texto: L.join("\n"), plantilla, titulares, proximo };
+}
+
+/* ================= RESPUESTAS CON ESTRUCTURA =================
+   Para crear un entrenamiento o proponer una alineación, la IA no escribe el
+   texto final: devuelve los datos (JSON con esquema) y el servidor los
+   comprueba y los escribe. Así los minutos de los bloques suman SIEMPRE lo
+   pedido y en el once solo salen jugadores disponibles o convocados, con
+   las cuentas hechas aquí y no de cabeza. */
+const VERBO = /\b(crea|crear|creame|crees|disena|disenar|disename|monta|montar|montame|prepara|preparar|preparame|haz|hazme|hacer|planifica|planificar|propon|proponer|proponme|dame|sugiere|sugerir|recomienda|organiza|create|make|design|plan|prepare|suggest|propose|give|cree|creer|prepare|propose|erstelle|plane|schlag|cria|criar|monta|prepara|propoe|sugere)\b/;
+export const tipoConsulta = (pregunta: string): "entrenamiento" | "alineacion" | "libre" => {
+  const q = sinAcentos(pregunta);
+  const verbo = VERBO.test(q) || /\b(que|cual|which|what|quel|welche|qual)\b.*\b(once|onze|alineacion|lineup|line-up|aufstellung|escalacao|composition)\b/.test(q);
+  if (verbo && /\b(entrenamiento|entreno|sesion|training|session|seance|entrainement|einheit|treino|sessao)\b/.test(q)) return "entrenamiento";
+  if (verbo && /\b(alineacion|once|onze|titulares|lineup|line-up|starting|composition|aufstellung|escalacao|equipo titular)\b/.test(q)) return "alineacion";
+  return "libre";
+};
+/* «75 minutos», «de 60'», «1 hora», «hora y media». */
+export const duracionPedida = (pregunta: string): number | null => {
+  const q = sinAcentos(pregunta);
+  const m = q.match(/(\d{2,3})\s*(?:min|minutos|minutes|minuten|minutos|mins|'|’)/);
+  if (m) { const n = Number(m[1]); return n >= 15 && n <= 240 ? n : null; }
+  if (/hora y media|1\s*h(ora)?\s*(y\s*)?30|90\s*min/.test(q)) return 90;
+  if (/\b(una|1)\s*hora\b|\b1\s*h\b|one hour|une heure|eine stunde|uma hora/.test(q)) return 60;
+  if (/\b(dos|2)\s*horas\b/.test(q)) return 120;
+  return null;
+};
+export const jugadoresPedidos = (pregunta: string): number | null => {
+  const m = sinAcentos(pregunta).match(/(\d{1,2})\s*(?:jugadores|jugadoras|players|joueurs|spieler|jogadores|ninos|ninas|chavales)/);
+  const n = m ? Number(m[1]) : NaN;
+  return n >= 4 && n <= 40 ? n : null;
+};
+
+const str = { type: "string" } as const;
+export const ESQUEMA_ENTRENAMIENTO = {
+  type: "object",
+  additionalProperties: false,
+  required: ["titulo", "objetivo", "bloques", "consejos"],
+  properties: {
+    titulo: str,
+    objetivo: str,
+    bloques: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["parte", "titulo", "minutos", "de_biblioteca", "organizacion", "reglas", "material", "variantes"],
+        properties: {
+          parte: { type: "string", enum: ["calentamiento", "principal", "vuelta_calma"] },
+          titulo: str,
+          minutos: { type: "integer" },
+          de_biblioteca: { type: "boolean" },
+          organizacion: str,
+          reglas: str,
+          material: str,
+          variantes: str,
+        },
+      },
+    },
+    consejos: str,
+  },
+} as const;
+export const ESQUEMA_ALINEACION = {
+  type: "object",
+  additionalProperties: false,
+  required: ["sistema", "titulares", "banquillo", "reparto_minutos", "explicacion"],
+  properties: {
+    sistema: str,
+    titulares: {
+      type: "array",
+      items: { type: "object", additionalProperties: false, required: ["puesto", "codigo"], properties: { puesto: str, codigo: str } },
+    },
+    banquillo: { type: "array", items: str },
+    reparto_minutos: { type: "array", items: str },
+    explicacion: str,
+  },
+} as const;
+
+/* Lo que se le añade a la pregunta en cada caso (va en el mensaje, no en
+   las instrucciones fijas, para no romper la caché). */
+export const pistaEstructura = (tipo: "entrenamiento" | "alineacion", p: { total?: number | null; jugadores?: number | null; titulares?: number }) =>
+  tipo === "entrenamiento"
+    ? `\n\n[Formato: devuelve la sesión como datos. ${p.total ? `Duración total EXACTA: ${p.total} minutos; los minutos de los bloques tienen que sumar ${p.total}.` : "Si no se pide duración, 60 minutos."}${p.jugadores ? ` Para ${p.jugadores} jugadores.` : ""} Entre 3 y 6 bloques, en orden: calentamiento, principal (uno o varios) y vuelta_calma. Usa ejercicios de la BIBLIOTECA (título exacto, de_biblioteca=true) cuando encajen. Sin asteriscos ni markdown dentro de los textos.]`
+    : `\n\n[Formato: devuelve la alineación como datos. Exactamente ${p.titulares} titulares, cada uno con su puesto y su código JGxx. Solo jugadores de la lista de DISPONIBILIDAD (si hay convocatoria guardada para ese partido, solo convocados). En el banquillo, los demás que convocarías, sin repetir a ningún titular. No escribas recuentos de jugadores: los calcula la app. Sin asteriscos ni markdown dentro de los textos.]`;
+
+/* ---- Entrenamiento: que los minutos sumen lo pedido ---- */
+export type Bloque = { parte: string; titulo: string; minutos: number; de_biblioteca: boolean; organizacion: string; reglas: string; material: string; variantes: string };
+export function cuadrarMinutos(bloques: Bloque[], total: number): Bloque[] {
+  const out = bloques.filter((b) => b && b.titulo).map((b) => ({ ...b, minutos: Math.max(1, Math.round(Number(b.minutos) || 0)) }));
+  if (!out.length || !(total > 0)) return out;
+  let dif = total - out.reduce((a, b) => a + b.minutos, 0);
+  /* El ajuste va primero a la parte principal más larga, que es donde menos
+     se nota; si hay que quitar mucho, se reparte sin bajar de 3' por bloque. */
+  const orden = out.map((b, i) => i).sort((a, b) =>
+    Number(out[b].parte === "principal") - Number(out[a].parte === "principal") || out[b].minutos - out[a].minutos);
+  if (dif > 0) { out[orden[0]].minutos += dif; dif = 0; }
+  for (const i of orden) {
+    if (dif >= 0) break;
+    const quita = Math.min(-dif, Math.max(0, out[i].minutos - 3));
+    out[i].minutos -= quita; dif += quita;
+  }
+  return out;
+}
+const PARTE: Record<string, string> = { calentamiento: "Calentamiento", principal: "Parte principal", vuelta_calma: "Vuelta a la calma" };
+const sinMarkdown = (t: unknown, max = 700) => limpia(String(t ?? "").replace(/[*_`#]+/g, ""), max);
+export function textoEntrenamiento(e: any, total: number | null, jugadores: number | null): { texto: string; total: number } {
+  const bloques = cuadrarMinutos(Array.isArray(e?.bloques) ? e.bloques : [], total || 0);
+  const suma = bloques.reduce((a, b) => a + b.minutos, 0);
+  const L: string[] = [];
+  L.push(`### ${sinMarkdown(e?.titulo, 120) || "Entrenamiento"}`);
+  L.push(`**Objetivo:** ${sinMarkdown(e?.objetivo, 300) || "—"} · **Duración:** ${suma}'${jugadores ? ` · **Jugadores:** ${jugadores}` : ""}`);
+  bloques.forEach((b, i) => {
+    L.push("");
+    L.push(`**${i + 1}. ${PARTE[b.parte] || "Bloque"} · ${sinMarkdown(b.titulo, 120)} (${b.minutos}')**${b.de_biblioteca ? " · de la biblioteca" : ""}`);
+    if (b.organizacion) L.push(`- Organización: ${sinMarkdown(b.organizacion)}`);
+    if (b.reglas) L.push(`- Reglas: ${sinMarkdown(b.reglas)}`);
+    if (b.material) L.push(`- Material: ${sinMarkdown(b.material, 300)}`);
+    if (b.variantes) L.push(`- Variantes: ${sinMarkdown(b.variantes, 400)}`);
+  });
+  L.push("");
+  L.push(`**Total: ${bloques.map((b) => b.minutos).join(" + ")} = ${suma}'**`);
+  if (e?.consejos) { L.push(""); L.push(sinMarkdown(e.consejos, 600)); }
+  return { texto: L.join("\n"), total: suma };
+}
+
+/* ---- Alineación: solo disponibles (o convocados), el número justo ---- */
+export function cuadrarAlineacion(a: any, prep: Pick<PreparadoEquipo, "plantilla" | "titulares" | "proximo">) {
+  const porCodigo = new Map(prep.plantilla.map((j) => [j.codigo, j]));
+  const conv = prep.proximo?.convocados && prep.proximo.convocados.length ? new Set(prep.proximo.convocados) : null;
+  const vale = (c: string) => {
+    const j = porCodigo.get(c);
+    return !!j && j.disp === "disponible" && (!conv || conv.has(c));
+  };
+  const norm = (c: unknown) => String(c ?? "").toUpperCase().match(/JG\d{2}/)?.[0] || "";
+  const usados = new Set<string>();
+  const descartados: string[] = [];
+  let tit: { puesto: string; codigo: string }[] = [];
+  for (const t of Array.isArray(a?.titulares) ? a.titulares : []) {
+    const c = norm(t?.codigo);
+    if (!c || usados.has(c)) continue;
+    if (!vale(c)) { if (porCodigo.has(c)) descartados.push(c); continue; }
+    usados.add(c); tit.push({ puesto: sinMarkdown(t?.puesto, 40) || "—", codigo: c });
+  }
+  let banq: string[] = [];
+  for (const x of Array.isArray(a?.banquillo) ? a.banquillo : []) {
+    const c = norm(x);
+    if (!c || usados.has(c)) continue;
+    if (!vale(c)) { if (porCodigo.has(c)) descartados.push(c); continue; }
+    usados.add(c); banq.push(c);
+  }
+  /* Sobran titulares: al banquillo. Faltan: primero del banquillo, luego los
+     disponibles con menos minutos. */
+  while (tit.length > prep.titulares) { const t = tit.pop()!; banq.unshift(t.codigo); }
+  const candidatos = prep.plantilla.filter((j) => vale(j.codigo) && !usados.has(j.codigo)).sort((x, y) => x.min - y.min || (x.dorsal ?? 999) - (y.dorsal ?? 999));
+  while (tit.length < prep.titulares && (banq.length || candidatos.length)) {
+    const c = banq.length ? banq.shift()! : candidatos.shift()!.codigo;
+    usados.add(c); tit.push({ puesto: "—", codigo: c });
+  }
+  /* Con convocatoria guardada, todos los convocados que no salen de inicio
+     están en el banquillo. */
+  if (conv) for (const c of conv) if (vale(c) && !usados.has(c)) { usados.add(c); banq.push(c); }
+  const disponibles = prep.plantilla.filter((j) => j.disp === "disponible");
+  const fuera = disponibles.filter((j) => !usados.has(j.codigo)).map((j) => j.codigo);
+  return { titulares: tit, banquillo: banq, fuera, descartados: [...new Set(descartados)], disponibles: disponibles.length, conConvocatoria: !!conv, completa: tit.length === prep.titulares };
+}
+export function textoAlineacion(a: any, prep: PreparadoEquipo): string {
+  const r = cuadrarAlineacion(a, prep);
+  const porCodigo = new Map(prep.plantilla.map((j) => [j.codigo, j]));
+  const conDorsal = (c: string) => { const d = porCodigo.get(c)?.dorsal; return d != null ? `${c} (${d})` : c; };
+  const noDisp = prep.plantilla.filter((j) => j.disp !== "disponible");
+  const p = prep.proximo;
+  const L: string[] = [];
+  L.push(`### Alineación · ${sinMarkdown(a?.sistema, 20) || "—"}`);
+  if (p) L.push(`${p.fecha} vs ${p.rival}${p.casa === false ? " (fuera)" : p.casa ? " (casa)" : ""} · ${r.conConvocatoria ? "con la convocatoria guardada" : "sin convocatoria guardada: elegida entre los disponibles"}`);
+  L.push(`**Disponibles: ${r.disponibles}** · Titulares: ${r.titulares.length} · Banquillo: ${r.banquillo.length}${r.fuera.length ? ` · Fuera de la lista: ${r.fuera.length}` : ""}${noDisp.length ? ` · No disponibles: ${noDisp.length}` : ""}`);
+  L.push("");
+  L.push("**Titulares**");
+  for (const t of r.titulares) L.push(`- ${t.puesto}: ${conDorsal(t.codigo)}`);
+  if (!r.completa) L.push(`- (Faltan titulares: solo hay ${r.titulares.length} disponibles para ${prep.titulares} puestos)`);
+  if (r.banquillo.length) { L.push(""); L.push("**Banquillo**"); L.push(`- ${r.banquillo.map(conDorsal).join(", ")}`); }
+  if (r.fuera.length) { L.push(""); L.push(`**Disponibles que no entran en esta lista:** ${r.fuera.map(conDorsal).join(", ")}`); }
+  const reparto = (Array.isArray(a?.reparto_minutos) ? a.reparto_minutos : []).map((x: unknown) => sinMarkdown(x, 300)).filter(Boolean).slice(0, 8);
+  if (reparto.length) { L.push(""); L.push("**Reparto de minutos**"); for (const x of reparto) L.push(`- ${x}`); }
+  if (a?.explicacion) { L.push(""); L.push(sinMarkdown(a.explicacion, 900)); }
+  if (noDisp.length) { L.push(""); L.push(`No disponibles (fuera de la alineación): ${noDisp.map((j) => conDorsal(j.codigo)).join(", ")}.`); }
+  if (r.descartados.length) { L.push(""); L.push(`Quitados por la app porque no estaban disponibles${r.conConvocatoria ? " o convocados" : ""}: ${r.descartados.map(conDorsal).join(", ")}.`); }
   return L.join("\n");
 }
 
