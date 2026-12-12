@@ -135,6 +135,25 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## Asistente IA: chat PRO con Claude Haiku 5.5 (v3.21.0, rama `claude/chat-ia`, 12 dic 2026, SIN FUSIONAR)
+Todo el detalle en `CHAT_IA.md`. Resumen:
+- Botón flotante (no en Modo partido) → panel con historial, contador mensual y estado. Solo cuerpo
+  técnico y dirección; nunca familia ni jugador. PRO = mismo criterio que `isPro` (Stripe vigente,
+  «Prueba hasta», club Chamartín Vergara, Master), comprobado en el servidor en cada consulta.
+- `netlify/functions/chat-ia.mts` (SDK `@anthropic-ai/sdk`, modelo `claude-haiku-5-5`, esfuerzo bajo,
+  máx. 3000 tokens de salida). Instrucciones + biblioteca en caché compartida; datos del equipo en
+  caché por conversación. `netlify/lib/chat-ia.mts`: contexto desde Supabase y seudónimos JG01…
+  (los nombres nunca salen hacia Anthropic; la respuesta se restaura en el servidor). Nada de salud.
+- Cupo: `CHAT_IA_LIMITE` (100/mes, mes natural de Madrid), reserva atómica en Postgres, 5/min, 1000
+  caracteres. `CHAT_IA_ACTIVO=no` lo apaga. Sin `ANTHROPIC_API_KEY` → «no disponible».
+- Tablas nuevas (`chat_ia_uso`, `chat_ia_mensajes`, cascada al borrar usuario/equipo); migración
+  `20261212120000_chat_ia.sql` **sin aplicar** en Supabase a 12 dic.
+- Arreglo de paso en `estadisticas.js`: `partidosEstimados({..., hasta})`. La convocatoria de un
+  partido que aún no se ha jugado sumaba 35' estimados a cada convocado (en Estadísticas y en
+  «menos participación»); ahora solo cuenta hasta hoy.
+- Pruebas: `pruebas/pruebas42.mjs` (67). Navegador: gratis ve el candado, PRO pregunta y ve nombres,
+  «Jugador 7» llega a la IA como su código, historial al reabrir, escritorio, oculto en Modo partido.
+
 ## Publicidad: entrenador gratis y familias, y AdMob en iOS preparado (v3.20.0, 9 dic 2026)
 - Decisión de Edu (9 dic): publicidad para el entrenador con plan gratis que no paga ni está en prueba
   **y para las familias** (cuenta de adulto que nunca paga). Nunca jugadores (pueden ser menores), nunca

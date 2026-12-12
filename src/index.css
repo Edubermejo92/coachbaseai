@@ -97,3 +97,10 @@ button.w-full:not(:disabled):active { transform: scale(.985); }
    columna al lado del campo, y ahí sus filas se envuelven en lugar de
    deslizarse de lado (en una columna estrecha, deslizar escondía casi todo). */
 .wb-lateral .wb-scroll { flex-wrap: wrap; overflow-x: visible; }
+
+/* Botón del asistente IA: encima de la barra de abajo y de la pestaña de
+   accesibilidad en el móvil; abajo a la derecha en el ordenador. */
+.cb-chat-ia-boton { --cb-chat-abajo: 136px; }
+@media (min-width: 640px) { .cb-chat-ia-boton { --cb-chat-abajo: 92px; } }
+@media (min-width: 1024px) { .cb-chat-ia-boton { --cb-chat-abajo: 24px; } }
+@media print { .cb-chat-ia-boton { display: none !important; } }

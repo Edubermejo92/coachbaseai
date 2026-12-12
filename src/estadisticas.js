@@ -153,7 +153,10 @@ export const minutosDe = (historial, p) => totalesDe(historial, p).minutos;
 export const MIN_ESTIMADOS_PARTIDO = 35;
 const ES_FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const lista = (x) => (Array.isArray(x) ? x : []);
-export const partidosEstimados = ({ alineaciones, convocatorias, historial } = {}) => {
+/* `hasta` (AAAA-MM-DD, opcional): no se estima nada posterior. Una
+   convocatoria se manda el viernes para el partido del sábado; hasta que
+   se juega, esos convocados no han jugado nada todavía. */
+export const partidosEstimados = ({ alineaciones, convocatorias, historial, hasta } = {}) => {
   const conActa = new Set();
   const diasConActa = new Set();
   for (const m of partidosConFicha(historial)) {
@@ -191,8 +194,10 @@ export const partidosEstimados = ({ alineaciones, convocatorias, historial } = {
     recs.forEach((r) => e.recs.add(r));
     ids.forEach((i) => e.ids.add(i));
   }
+  const tope = ES_FECHA.test(String(hasta || "")) ? String(hasta) : null;
   return [...porDia.values()].filter((e) =>
-    !(ES_FECHA.test(e.clave) && diasConActa.has(e.clave)) && ![...e.claves].some((k) => conActa.has(k)));
+    !(ES_FECHA.test(e.clave) && diasConActa.has(e.clave)) && ![...e.claves].some((k) => conActa.has(k))
+    && !(tope && ES_FECHA.test(e.clave) && e.clave > tope));
 };
 /* ¿Jugó (se estima que jugó) ese partido? Por su rec; lo antiguo guardado
    por puesto, por su id. */

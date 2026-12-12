@@ -1,0 +1,101 @@
+# Asistente IA (chat PRO con Claude Haiku 5.5)
+
+Rama: `claude/chat-ia` (sale de producción v3.20.0). **No está fusionada**: producción no cambia
+hasta que se una. Versión 3.21.0.
+
+## Qué es
+
+Un botón flotante (abajo a la derecha, en toda la app salvo Modo partido) abre un chat en el que
+el cuerpo técnico pregunta por **su** equipo en lenguaje normal: quién juega más o menos, rachas,
+goleadores, alineación para el próximo partido, qué sistema encaja, y entrenamientos (de la
+biblioteca de CoachBase o creados a medida por categoría, objetivo y número de jugadores).
+
+- **Quién lo ve**: cuerpo técnico y dirección (entrenador, segundo, delegado, director, cuenta de
+  club, Master). **Nunca** familia ni jugador.
+- **Quién puede preguntar**: quien es PRO con el mismo criterio que la app (`isPro`): suscripción de
+  Stripe activa o en prueba, «Prueba hasta» vigente, club C.D. Chamartín Vergara o Master. El resto ve
+  el botón con la etiqueta PRO y, al tocarlo, una explicación con «Ver PRO» (en el iPhone, «No
+  incluido en tu plan», sin enlace de compra, por la regla 3.1.1 de Apple).
+- **Panel**: equipo activo, estado (Activo / Te quedan pocas / Sin consultas / No disponible / En
+  pausa), contador «12 de 100 consultas este mes · te quedan 88» con barra, historial de sus
+  consultas, «Nueva conversación», «Borrar historial», copiar respuesta y sugerencias.
+- **Límites**: 100 consultas al mes por persona (mes natural, hora de Madrid, se renueva el día 1);
+  aviso a partir del 80 %; corte al llegar. Además: máximo 5 preguntas por minuto y 1000 caracteres
+  por pregunta. Si la IA falla, rechaza la pregunta o la clave no vale, **la consulta no cuenta**.
+
+## Cómo encaja con lo que ya había
+
+| Pieza | Dónde |
+|---|---|
+| Función del servidor | `netlify/functions/chat-ia.mts` (`?action=estado`, `historial`, `preguntar`, `borrar`) |
+| Contexto, seudónimos e instrucciones (puro, probado) | `netlify/lib/chat-ia.mts` |
+| Sesión firmada (`x-cb-token`) | `netlify/lib/sesion.mts` (mismo token y secreto que el login) |
+| Tablas nuevas | `supabase/migrations/20261212120000_chat_ia.sql`: `chat_ia_uso`, `chat_ia_mensajes` y las funciones `chat_ia_reservar` / `chat_ia_cerrar` |
+| Panel | `src/ChatIA.jsx` (carga aparte, textos en 5 idiomas), montado en `App.jsx` |
+| Pruebas | `pruebas/pruebas42.mjs` (67 comprobaciones) |
+
+- **Premium** se decide en el servidor en cada consulta, no se fía de la app: lee `usuarios`
+  (estado, «Prueba hasta», club), `suscripciones` (por el correo **de la sesión**) y `clubes`.
+- **El equipo** tiene que ser el de su sesión; la dirección y la cuenta de club alcanzan a las
+  categorías de su club (igual que `puedeEquipo` en `airtable.mts`).
+- **El cupo** se reserva de forma atómica en Postgres (`chat_ia_reservar`): dos peticiones a la vez
+  no pueden pasarse del tope.
+- **Datos usados** (Supabase): ficha deportiva de `jugadores`, `actas` (minutos, goles, asistencias,
+  tarjetas), `partidos` (calendario y resultados), `convocatorias`, `equipos` (categoría, formato,
+  sistema, asistencia a entrenar, alineaciones guardadas, planificación), `entrenamientos` del equipo
+  y plantillas del club, y la biblioteca de ejercicios de CoachBase (va en el código). Los minutos
+  se calculan con `src/estadisticas.js`, igual que en la pantalla de Estadísticas (≈ = estimado).
+
+## Privacidad (los jugadores son menores)
+
+- A Anthropic **no** llega ningún nombre: cada jugador va como `JG01`, `JG02`… y el servidor vuelve a
+  poner el nombre en la respuesta. Si el entrenador escribe un nombre en la pregunta («¿y Santiago
+  Bo?»), se cambia por su código antes de enviarla (nombre completo, nombre + apellido aunque esté
+  abreviado, nombre de pila o apellido si son únicos; sin distinguir tildes). Un apodo que no esté en
+  la ficha no se reconoce.
+- **Nunca** se envía: salud (lesiones, molestias, avisos médicos, motivo de una falta: un lesionado
+  va como «no disponible»), fotos, fechas de nacimiento, familias, correos, pagos ni disciplina. La
+  consulta a Supabase pide solo las columnas deportivas.
+- El historial se guarda en Supabase con los nombres (no sale de ahí), lo puede borrar cada uno, se
+  borra solo al año y desaparece al eliminar la cuenta (borrado en cascada).
+- Política de privacidad y página de eliminar cuenta actualizadas (Anthropic como encargado).
+  **Conviene que lo revise quien lleve la privacidad de EBLDigital** antes de abrirlo a clubes.
+
+## Coste
+
+Haiku 5.5: 0,10 $ / millón de tokens de entrada y 0,50 $ / millón de salida (prompts ≤ 100.000
+tokens; aquí son unos 5.000–9.000). Las instrucciones y la biblioteca son iguales para todos y van
+en caché; los datos del equipo, en caché durante la conversación.
+
+| | Por consulta | 100 consultas (tope del mes) |
+|---|---|---|
+| Normal (≈6.000 entrada, 500 salida) | ≈0,0009 $ | ≈0,09 $ |
+| Larga (sesión completa, 9.000 / 2.000) | ≈0,002 $ | ≈0,20 $ |
+
+Con 100 entrenadores PRO al tope: unos 10–20 $ al mes. Cada consulta deja en el registro de Netlify
+sus tokens y su coste aproximado, y `chat_ia_uso` guarda los tokens del mes por persona.
+
+## Lo que tienes que hacer tú (Edu)
+
+1. **Clave de Anthropic**: en https://platform.claude.com crea una clave para CoachBase y pon un
+   **límite de gasto mensual** (p. ej. 20 $) con aviso por correo. La clave no se pasa por ningún
+   chat ni va al repositorio.
+2. **Netlify → Environment variables**:
+   - `ANTHROPIC_API_KEY` = la clave, **marcada como secreta**, ámbito Functions. Para probar, solo
+     en «Deploy previews» / «Branch deploys»; para producción, también en «Production».
+   - Opcionales: `CHAT_IA_LIMITE` (por defecto 100) y `CHAT_IA_ACTIVO=no` para apagarlo sin desplegar.
+   - **Nunca** con prefijo `VITE_`: Vite la metería en la web pública.
+3. **Supabase**: aplicar la migración `20261212120000_chat_ia.sql` (dos tablas y dos funciones
+   nuevas; no toca nada existente). Lo puedo hacer yo cuando me digas.
+4. **Probar** en el deploy preview de la rama con una cuenta PRO, y revisar unas cuantas respuestas.
+5. **Fusionar** la rama a producción cuando te convenza.
+
+## Pendiente / siguientes pasos
+
+- «Guardar como entrenamiento» y «Aplicar alineación» desde una respuesta.
+- Respuesta en streaming (ahora llega entera en 2–6 s).
+- Los planes de club (Club S/M/L) hoy solo amplían plazas: el cuerpo técnico de un club que paga
+  **no** es PRO en la app (ni, por tanto, en el asistente) si no paga cada uno. Es una decisión de
+  negocio pendiente, anterior a este chat.
+- Las sesiones de entrenamiento que solo están en el móvil no llegan al asistente (salvo la que
+  está abierta en Entrenamiento al preguntar): en la nube no hay ninguna todavía.

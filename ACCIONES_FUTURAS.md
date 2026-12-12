@@ -1,5 +1,17 @@
 # Acciones futuras
 
+## Asistente IA (chat PRO con Claude Haiku 5.5) — rama `claude/chat-ia`, SIN FUSIONAR (12 dic 2026)
+Ver `CHAT_IA.md`.
+1. [ ] **Edu — Anthropic**: crear la clave de API para CoachBase en platform.claude.com y poner límite
+       de gasto mensual (p. ej. 20 $) con aviso.
+2. [ ] Netlify: `ANTHROPIC_API_KEY` (secreta, ámbito Functions; primero solo previews). Opcionales:
+       `CHAT_IA_LIMITE`, `CHAT_IA_ACTIVO=no`. Nunca con prefijo `VITE_`.
+3. [ ] Supabase: aplicar `supabase/migrations/20261212120000_chat_ia.sql` (2 tablas + 2 funciones nuevas).
+4. [ ] Probar en el deploy preview con una cuenta PRO; revisar respuestas reales.
+5. [ ] Revisión de privacidad (encargado Anthropic) antes de abrirlo a clubes; fusionar con el OK de Edu.
+6. [ ] Decidir si los planes de club hacen PRO a su cuerpo técnico (hoy solo amplían plazas).
+7. [ ] Fase 2: «Guardar como entrenamiento», «Aplicar alineación», streaming.
+
 ## Publicidad con AdMob en la app de iPhone (v3.20.0, 9 dic 2026) — PREPARADA, APAGADA
 Ver MEMORIA_PROYECTO.md («Publicidad»). La verían el entrenador con plan gratis y las familias.
 1. [ ] **Edu — AdMob**: crear la app iOS «CoachBase AI» y un bloque de anuncios Banner en admob.google.com
