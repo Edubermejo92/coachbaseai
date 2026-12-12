@@ -6,7 +6,7 @@ Ver `CHAT_IA.md`.
        de gasto mensual (p. ej. 20 $) con aviso.
 2. [ ] Netlify: `ANTHROPIC_API_KEY` (secreta, ámbito Functions; primero solo previews). Opcionales:
        `CHAT_IA_LIMITE`, `CHAT_IA_ACTIVO=no`. Nunca con prefijo `VITE_`.
-3. [ ] Supabase: aplicar `supabase/migrations/20261212120000_chat_ia.sql` (2 tablas + 2 funciones nuevas).
+3. [x] Supabase: migración `20261212120000_chat_ia.sql` aplicada el 12 dic 2026.
 4. [ ] Probar en el deploy preview con una cuenta PRO; revisar respuestas reales.
 5. [ ] Revisión de privacidad (encargado Anthropic) antes de abrirlo a clubes; fusionar con el OK de Edu.
 6. [ ] Decidir si los planes de club hacen PRO a su cuerpo técnico (hoy solo amplían plazas).

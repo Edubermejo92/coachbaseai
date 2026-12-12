@@ -147,7 +147,7 @@ Todo el detalle en `CHAT_IA.md`. Resumen:
 - Cupo: `CHAT_IA_LIMITE` (100/mes, mes natural de Madrid), reserva atómica en Postgres, 5/min, 1000
   caracteres. `CHAT_IA_ACTIVO=no` lo apaga. Sin `ANTHROPIC_API_KEY` → «no disponible».
 - Tablas nuevas (`chat_ia_uso`, `chat_ia_mensajes`, cascada al borrar usuario/equipo); migración
-  `20261212120000_chat_ia.sql` **sin aplicar** en Supabase a 12 dic.
+  `20261212120000_chat_ia.sql` **aplicada** en Supabase el 12 dic (RLS sin políticas; funciones solo para service_role).
 - Arreglo de paso en `estadisticas.js`: `partidosEstimados({..., hasta})`. La convocatoria de un
   partido que aún no se ha jugado sumaba 35' estimados a cada convocado (en Estadísticas y en
   «menos participación»); ahora solo cuenta hasta hoy.

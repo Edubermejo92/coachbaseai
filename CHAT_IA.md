@@ -30,7 +30,7 @@ biblioteca de CoachBase o creados a medida por categoría, objetivo y número de
 | Función del servidor | `netlify/functions/chat-ia.mts` (`?action=estado`, `historial`, `preguntar`, `borrar`) |
 | Contexto, seudónimos e instrucciones (puro, probado) | `netlify/lib/chat-ia.mts` |
 | Sesión firmada (`x-cb-token`) | `netlify/lib/sesion.mts` (mismo token y secreto que el login) |
-| Tablas nuevas | `supabase/migrations/20261212120000_chat_ia.sql`: `chat_ia_uso`, `chat_ia_mensajes` y las funciones `chat_ia_reservar` / `chat_ia_cerrar` |
+| Tablas nuevas (aplicadas en Supabase) | `supabase/migrations/20261212120000_chat_ia.sql`: `chat_ia_uso`, `chat_ia_mensajes` y las funciones `chat_ia_reservar` / `chat_ia_cerrar` |
 | Panel | `src/ChatIA.jsx` (carga aparte, textos en 5 idiomas), montado en `App.jsx` |
 | Pruebas | `pruebas/pruebas42.mjs` (67 comprobaciones) |
 
@@ -85,8 +85,8 @@ sus tokens y su coste aproximado, y `chat_ia_uso` guarda los tokens del mes por 
      en «Deploy previews» / «Branch deploys»; para producción, también en «Production».
    - Opcionales: `CHAT_IA_LIMITE` (por defecto 100) y `CHAT_IA_ACTIVO=no` para apagarlo sin desplegar.
    - **Nunca** con prefijo `VITE_`: Vite la metería en la web pública.
-3. **Supabase**: aplicar la migración `20261212120000_chat_ia.sql` (dos tablas y dos funciones
-   nuevas; no toca nada existente). Lo puedo hacer yo cuando me digas.
+3. ~~Supabase~~: migración `20261212120000_chat_ia.sql` **aplicada** el 12 dic 2026 (tablas con
+   RLS y sin políticas; las funciones solo las puede ejecutar el servidor).
 4. **Probar** en el deploy preview de la rama con una cuenta PRO, y revisar unas cuantas respuestas.
 5. **Fusionar** la rama a producción cuando te convenza.
 
