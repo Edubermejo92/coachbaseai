@@ -2,7 +2,8 @@
    /.netlify/functions/chat-ia
      GET  ?action=estado&equipo=rec      → servicio, si puede usarlo y su cupo del mes
      GET  ?action=historial&equipo=rec   → sus últimas consultas de ese equipo
-     POST ?action=preguntar  { equipo, pregunta, conversacion, idioma, sesion?, minutos? }
+     POST ?action=preguntar  { equipo, pregunta, conversacion, idioma, minutos?, estadoApp?, permisos? }
+                             → { respuesta, acciones: [...] } (las acciones las ejecuta la app)
      POST ?action=borrar     { id? }     → borra una consulta o todo su historial
 
    Todo pasa por la sesión firmada (x-cb-token): quién pregunta, su rol y su
@@ -26,8 +27,8 @@ import { rest, supabaseActivo } from "../lib/supabase-airtable.mts";
 import {
   MODELO, LIMITE_MES, MAX_PREGUNTA, POR_MINUTO, TURNOS_MEMORIA, ROLES_CHAT,
   INSTRUCCIONES, BIBLIOTECA, crearSeudonimos, prepararEquipo, estadoUso, limpiarMinutosApp,
-  tipoConsulta, duracionPedida, jugadoresPedidos, pistaEstructura, ESQUEMA_ENTRENAMIENTO, ESQUEMA_ALINEACION,
-  textoEntrenamiento, textoAlineacion,
+  tipoConsulta, duracionPedida, jugadoresPedidos,
+  herramientas, limpiarEstadoApp, textoEstadoApp, interpretarHerramientas,
   hoyMadrid, mesMadrid, idiomaDe, sinAcentos, costeDe,
 } from "../lib/chat-ia.mts";
 
@@ -228,11 +229,15 @@ const atender = async (req: Request): Promise<Response> => {
         minutosApp: limpiarMinutosApp(b?.minutos, recs),
       }, seud);
       const contexto = prep.texto;
-      /* Crear un entrenamiento o proponer una alineación: la IA devuelve
-         datos y el servidor los comprueba y escribe la respuesta. */
-      let tipo = tipoConsulta(pregunta);
-      const total = tipo === "entrenamiento" ? duracionPedida(pregunta) : null;
-      const nJug = tipo === "entrenamiento" ? jugadoresPedidos(pregunta) : null;
+      /* El asistente como agente: herramientas para cambiar la alineación,
+         la convocatoria y el entrenamiento (solo las que su rol permite en
+         la app), y lo que hay ahora en sus pantallas. */
+      const tipo = tipoConsulta(pregunta);
+      const total = duracionPedida(pregunta);
+      const nJug = jugadoresPedidos(pregunta);
+      const pm = b?.permisos || {};
+      const tools = herramientas({ alineacion: !!pm.alineacion, convocatoria: !!pm.convocatoria, entrenamiento: !!pm.entrenamiento });
+      const estado = textoEstadoApp(limpiarEstadoApp(b?.estadoApp, recs), seud);
 
       /* Memoria corta: los últimos turnos de ESTA conversación, con los
          nombres otra vez cambiados por códigos. */
@@ -244,11 +249,13 @@ const atender = async (req: Request): Promise<Response> => {
         messages.push({ role: "user", content: seud.seudonimizar(String(m.pregunta).slice(0, MAX_PREGUNTA)) });
         messages.push({ role: "assistant", content: seud.seudonimizar(String(m.respuesta).slice(0, 4000)) });
       }
-      messages.push({ role: "user", content: seud.seudonimizar(pregunta) + (tipo === "libre" ? "" : pistaEstructura(tipo, { total, jugadores: nJug, titulares: prep.titulares })) });
+      const pista = total ? `\n[Duración pedida: ${total} minutos exactos.]` : "";
+      messages.push({ role: "user", content: `${seud.seudonimizar(pregunta)}${pista}${estado ? `\n\n${estado}` : ""}` });
 
-      /* Netlify corta a los 60 s: una sola oportunidad para las respuestas
-         largas con estructura, un reintento para las normales. */
-      const client = new Anthropic({ apiKey: config().clave, maxRetries: tipo === "libre" ? 1 : 0, timeout: tipo === "libre" ? 25_000 : 50_000 });
+      /* Netlify corta a los 60 s. Alineaciones y sesiones piensan un poco
+         más (esfuerzo medio); el resto, rápido. */
+      const largo = tipo !== "libre";
+      const client = new Anthropic({ apiKey: config().clave, maxRetries: largo ? 0 : 1, timeout: largo ? 50_000 : 30_000 });
       /* Instrucciones y biblioteca son iguales para todos los entrenadores
          (caché compartida); el bloque del equipo, igual para toda la
          conversación (caché por equipo). */
@@ -257,26 +264,23 @@ const atender = async (req: Request): Promise<Response> => {
         { type: "text", text: BIBLIOTECA, cache_control: { type: "ephemeral" } },
         { type: "text", text: contexto, cache_control: { type: "ephemeral" } },
       ];
-      const pedir = (t: typeof tipo, msgs: Anthropic.MessageParam[]) => client.messages.create({
+      const pedir = (conHerr: boolean) => client.messages.create({
         model: MODELO,
-        max_tokens: t === "libre" ? 3000 : 6000,
-        output_config: t === "libre"
-          ? { effort: "low" }
-          : { effort: "medium", format: { type: "json_schema", schema: t === "entrenamiento" ? ESQUEMA_ENTRENAMIENTO : ESQUEMA_ALINEACION } },
+        max_tokens: largo ? 6000 : 3000,
+        output_config: { effort: largo ? "medium" : "low" },
         system: sistema,
-        messages: msgs,
+        ...(conHerr && tools.length ? { tools, tool_choice: { type: "auto" } } : {}),
+        messages,
       } as any);
       let resp: Anthropic.Message;
       try {
-        resp = await pedir(tipo, messages);
+        resp = await pedir(true);
       } catch (e) {
-        /* Si la API no aceptara el formato con esquema, la misma pregunta
-           en texto normal: mejor una respuesta sin cuadrar que ninguna. */
-        if (tipo === "libre" || !(e instanceof Anthropic.BadRequestError)) throw e;
-        console.error(`[chat-ia] ${tipo} con esquema rechazado, se repite en texto:`, e.message);
-        tipo = "libre";
-        messages[messages.length - 1] = { role: "user", content: seud.seudonimizar(pregunta) };
-        resp = await pedir("libre", messages);
+        /* Si la API no aceptara las herramientas, la misma pregunta sin
+           ellas: mejor una respuesta que ninguna. */
+        if (!tools.length || !(e instanceof Anthropic.BadRequestError)) throw e;
+        console.error("[chat-ia] herramientas rechazadas, se repite sin ellas:", e.message);
+        resp = await pedir(false);
       }
 
       const u: any = resp.usage || {};
@@ -285,20 +289,14 @@ const atender = async (req: Request): Promise<Response> => {
         return j({ ok: false, motivo: "rechazo", uso: estadoUso(usadas, limite) }, 200);
       }
       let texto = resp.content.filter((x: any) => x.type === "text").map((x: any) => x.text).join("\n").trim();
+      const usos = resp.content.filter((x: any) => x.type === "tool_use").map((x: any) => ({ name: x.name, input: x.input }));
+      const hecho = interpretarHerramientas(usos, prep, { total, jugadores: nJug });
+      if (hecho.texto) texto = [texto, hecho.texto].filter(Boolean).join("\n\n");
       if (!texto) {
         const usadas = await cerrar(false, u);
         return j({ ok: false, motivo: "vacia", uso: estadoUso(usadas, limite) }, 502);
       }
-      if (tipo !== "libre") {
-        let obj: any = null;
-        try { obj = JSON.parse(texto); } catch { obj = null; }
-        if (!obj || typeof obj !== "object") {
-          console.error(`[chat-ia] ${tipo}: JSON no válido (${resp.stop_reason})`);
-          const usadas = await cerrar(false, u);
-          return j({ ok: false, motivo: "vacia", uso: estadoUso(usadas, limite) }, 502);
-        }
-        texto = tipo === "entrenamiento" ? textoEntrenamiento(obj, total, nJug).texto : textoAlineacion(obj, prep);
-      } else if (resp.stop_reason === "max_tokens") texto += "\n\n…";
+      if (resp.stop_reason === "max_tokens") texto += "\n\n…";
       const respuesta = seud.restaurar(texto);
       const usadas = await cerrar(true, u);
       const [fila] = await rest("chat_ia_mensajes", { method: "POST", prefer: "return=representation", body: [{
@@ -310,7 +308,7 @@ const atender = async (req: Request): Promise<Response> => {
       const haceUnAño = new Date(Date.now() - 365 * 86400_000).toISOString();
       rest(`chat_ia_mensajes?usuario=eq.${enc(s.id)}&creado=lt.${enc(haceUnAño)}`, { method: "DELETE" }).catch(() => null);
       console.log(`[chat-ia] ${s.id} ${eq.id} ok · in ${u.input_tokens || 0} cache+${u.cache_creation_input_tokens || 0}/${u.cache_read_input_tokens || 0} out ${u.output_tokens || 0} · $${costeDe({ entrada: u.input_tokens, salida: u.output_tokens, cacheLectura: u.cache_read_input_tokens, cacheEscritura: u.cache_creation_input_tokens }).toFixed(5)}`);
-      return j({ ok: true, respuesta, id: fila?.id ?? null, creado: fila?.creado ?? new Date().toISOString(), uso: estadoUso(usadas, limite) });
+      return j({ ok: true, respuesta, acciones: hecho.acciones, id: fila?.id ?? null, creado: fila?.creado ?? new Date().toISOString(), uso: estadoUso(usadas, limite) });
     } catch (e: any) {
       const usadas = await cerrar(false);
       /* Sin la clave buena o sin saldo en Anthropic, el panel dice «no

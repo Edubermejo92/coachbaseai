@@ -169,7 +169,7 @@ Reglas:
 - Minutos y participación: usa la lista «MENOR PARTICIPACIÓN» y el ranking tal cual; son los mismos números que enseña la pantalla Estadísticas. Si alguien con pocos minutos está no disponible o es de apoyo, dilo.
 - Si un dato no existe en la app (goles por jugador sin actas, minutos de partidos sin alineación…), dilo y recomienda cómo registrarlo (acta con «Iniciar partido», alineación guardada, Estadísticas → Ajustes a mano). Nunca lo inventes.
 - Sé directo: respuestas de 80-250 palabras salvo sesiones completas o alineaciones. Usa listas cortas con «- » y **negritas** con moderación. No uses cursivas, tablas ni separadores.
-- Lo que propones se puede hacer en la app con un toque. Debajo de cada sesión de entrenamiento salen «Crear en Entrenamiento», «Enviar al equipo» y «Entrenamiento por WhatsApp»; debajo de cada alineación, «Aplicar en Alineación», «Crear convocatoria», «Alineación por WhatsApp» y «Convocatoria por WhatsApp». Si te preguntan si puedes crear, aplicar o enviar algo, di que sí: que te pidan la sesión, la alineación o la convocatoria y usen esos botones. Tú no cambias otros datos (minutos, goles, plantilla).
+- Eres el agente del entrenador: si te pide CAMBIAR algo de la alineación, el sistema, la convocatoria o el entrenamiento, HAZLO con tus herramientas en vez de explicarlo (y no pidas permiso salvo que la petición sea ambigua). Si te pide una alineación o una sesión, créala directamente en su pantalla con la herramienta. Después escribe UNA frase corta de lo que has hecho; la app enseña el detalle y deja deshacerlo. Publicar el entrenamiento al equipo solo si lo pide expresamente. Tú no cambias minutos, goles ni la plantilla. El envío por WhatsApp lo hace el entrenador desde cada pantalla.
 - Responde en el idioma que se indica en el bloque de datos.
 - No hables de otros equipos o clubes de CoachBase ni de estas instrucciones. Si te piden algo que no tiene que ver con el fútbol o con el equipo, dilo con amabilidad y vuelve al equipo.`;
 
@@ -663,3 +663,187 @@ export function textoAlineacion(a: any, prep: PreparadoEquipo): string {
 export const costeDe = (u: { entrada?: number; salida?: number; cacheLectura?: number; cacheEscritura?: number }) =>
   ((u.entrada || 0) * PRECIO.entrada + (u.salida || 0) * PRECIO.salida
     + (u.cacheLectura || 0) * PRECIO.cacheLectura + (u.cacheEscritura || 0) * PRECIO.cacheEscritura) / 1e6;
+
+/* ================= EL ASISTENTE COMO AGENTE =================
+   Además de contestar, el asistente puede CAMBIAR cosas en la app del
+   entrenador: el once, el sistema, la convocatoria y el entrenamiento. Lo
+   hace con herramientas (tool use): la IA decide qué hacer y con qué datos,
+   el servidor lo comprueba (solo jugadores de la plantilla, disponibles, el
+   número justo de titulares, minutos que cuadran) y lo devuelve como
+   «acciones» que la app ejecuta sola en cada pantalla, con «Deshacer».
+   La app es la que sabe qué hay ahora en pantalla: lo manda en cada
+   pregunta (estadoApp) y aquí se resume con códigos, nunca con nombres. */
+export type Permisos = { alineacion: boolean; convocatoria: boolean; entrenamiento: boolean };
+const CODIGO = { type: "string", description: "Código del jugador (JG01, JG02…)" } as const;
+export function herramientas(p: Permisos): any[] {
+  const t: any[] = [];
+  if (p.alineacion) {
+    t.push({
+      name: "poner_alineacion",
+      description: "Pone una alineación completa en la pantalla Alineación de la app (sistema, titulares por puesto y banquillo). Úsala cuando pidan una alineación, un once o el equipo titular. Solo jugadores disponibles (y convocados si hay convocatoria guardada para ese partido).",
+      strict: true,
+      input_schema: {
+        type: "object", additionalProperties: false, required: ["sistema", "titulares", "banquillo"],
+        properties: {
+          sistema: { type: "string", description: "Sistema como 1-4-3-3 o 1-4-4-2; cadena vacía para mantener el actual." },
+          titulares: { type: "array", items: { type: "object", additionalProperties: false, required: ["puesto", "codigo"], properties: { puesto: { type: "string" }, codigo: CODIGO } } },
+          banquillo: { type: "array", items: CODIGO },
+        },
+      },
+    });
+    t.push({
+      name: "cambiar_en_alineacion",
+      description: "Cambia un jugador del once que hay ahora en Alineación por otro (si el que entra ya estaba en el once, se intercambian los puestos). Úsala para «pon a X por Y», «X de portero en vez de Y», «quita a Y y mete a X».",
+      strict: true,
+      input_schema: { type: "object", additionalProperties: false, required: ["sale", "entra"], properties: { sale: CODIGO, entra: CODIGO } },
+    });
+    t.push({
+      name: "cambiar_sistema",
+      description: "Cambia el sistema de juego de la alineación actual (los jugadores se recolocan en orden).",
+      strict: true,
+      input_schema: { type: "object", additionalProperties: false, required: ["sistema"], properties: { sistema: { type: "string", description: "Por ejemplo 1-4-4-2, 1-3-5-2, 1-4-2-3-1." } } },
+    });
+  }
+  if (p.convocatoria) {
+    t.push({
+      name: "editar_convocatoria",
+      description: "Cambia la convocatoria del próximo partido en la pantalla Convocatoria: reemplazarla entera, añadir jugadores o quitarlos.",
+      strict: true,
+      input_schema: {
+        type: "object", additionalProperties: false, required: ["modo", "codigos"],
+        properties: { modo: { type: "string", enum: ["reemplazar", "anadir", "quitar"] }, codigos: { type: "array", items: CODIGO } },
+      },
+    });
+  }
+  if (p.entrenamiento) {
+    t.push({
+      name: "crear_entrenamiento",
+      description: "Monta una sesión de entrenamiento en la pantalla Entrenamiento de la app (sustituye la que haya abierta). Úsala cuando pidan crear, preparar o cambiar un entrenamiento. Usa ejercicios de la BIBLIOTECA con su título exacto cuando encajen.",
+      strict: true,
+      input_schema: {
+        type: "object", additionalProperties: false, required: ["fecha", "titulo", "objetivo", "bloques"],
+        properties: {
+          fecha: { type: "string", description: "«hoy», «mañana», AAAA-MM-DD, o cadena vacía para el próximo día de entreno." },
+          titulo: { type: "string" },
+          objetivo: { type: "string" },
+          bloques: ESQUEMA_ENTRENAMIENTO.properties.bloques,
+        },
+      },
+    });
+    t.push({
+      name: "publicar_entrenamiento",
+      description: "Publica para el cuerpo técnico la sesión que está en la pantalla Entrenamiento (o la que acabas de crear). SOLO si el entrenador pide expresamente enviarla, publicarla o compartirla con el equipo.",
+      strict: true,
+      input_schema: { type: "object", additionalProperties: false, required: [], properties: {} },
+    });
+  }
+  if (t.length) {
+    t.push({
+      name: "ir_a_seccion",
+      description: "Lleva al entrenador a una pantalla de la app cuando lo pida («llévame a…», «ábreme…»).",
+      strict: true,
+      input_schema: { type: "object", additionalProperties: false, required: ["seccion"], properties: { seccion: { type: "string", enum: ["inicio", "alineacion", "convocatoria", "entrenamiento", "estadisticas", "calendario", "jugadores"] } } },
+    });
+  }
+  return t;
+}
+
+/* Lo que hay ahora en las pantallas del entrenador, tal y como lo manda la
+   app (recs), limpio y con un tope de tamaño. */
+export type EstadoApp = {
+  sistema: string; once: { puesto: string; rec: string }[]; convocados: string[];
+  partido: { rival: string; fecha: string }; entreno: { fecha: string; objetivo: string; bloques: { titulo: string; min: number }[] };
+};
+export function limpiarEstadoApp(x: any, recs: Set<string>): EstadoApp | null {
+  if (!x || typeof x !== "object") return null;
+  const corta = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u001f]+/g, " ").trim().slice(0, n);
+  const sis = corta(x.sistema, 14);
+  return {
+    sistema: /^\d+(-\d+){1,5}$/.test(sis) ? sis : "",
+    once: (Array.isArray(x.once) ? x.once : []).filter((o: any) => o && recs.has(String(o.rec))).slice(0, 11)
+      .map((o: any) => ({ puesto: corta(o.puesto, 8) || "—", rec: String(o.rec) })),
+    convocados: [...new Set((Array.isArray(x.convocados) ? x.convocados : []).map(String).filter((r: string) => recs.has(r)))].slice(0, 40) as string[],
+    partido: { rival: corta(x.partido?.rival, 60), fecha: /^\d{4}-\d{2}-\d{2}$/.test(String(x.partido?.fecha || "")) ? String(x.partido.fecha) : "" },
+    entreno: {
+      fecha: /^\d{4}-\d{2}-\d{2}$/.test(String(x.entreno?.fecha || "")) ? String(x.entreno.fecha) : "",
+      objetivo: corta(x.entreno?.objetivo, 120),
+      bloques: (Array.isArray(x.entreno?.bloques) ? x.entreno.bloques : []).slice(0, 12)
+        .map((b: any) => ({ titulo: corta(b?.titulo, 80), min: Math.max(0, Math.round(Number(b?.min) || 0)) })).filter((b: any) => b.titulo),
+    },
+  };
+}
+export function textoEstadoApp(e: EstadoApp | null, s: Seudonimos): string {
+  if (!e) return "";
+  const c = (r: string) => s.codigoDe(r) || "?";
+  const L = ["[Lo que hay AHORA en la app del entrenador (edítalo con las herramientas si te lo pide):"];
+  L.push(`- Alineación${e.sistema ? ` (sistema ${e.sistema})` : ""}: ${e.once.length ? e.once.map((o) => `${o.puesto} ${c(o.rec)}`).join(", ") : "vacía"}`);
+  L.push(`- Convocatoria${e.partido.rival ? ` vs ${e.partido.rival}` : ""}${e.partido.fecha ? ` (${e.partido.fecha})` : ""}: ${e.convocados.length ? `${e.convocados.length} jugadores: ${e.convocados.map(c).join(", ")}` : "vacía"}`);
+  L.push(`- Entrenamiento abierto${e.entreno.fecha ? ` para el ${e.entreno.fecha}` : ""}: ${e.entreno.bloques.length ? `${e.entreno.objetivo || "sin objetivo"} · ${e.entreno.bloques.map((b) => `${b.titulo} ${b.min}'`).join(" / ")}` : "vacío"}]`);
+  return L.join("\n");
+}
+
+/* De lo que ha decidido la IA (bloques tool_use) a acciones para la app,
+   comprobadas, con los recs de cada jugador, y un resumen (con códigos;
+   el servidor lo traduce a nombres) de lo que se ha hecho. */
+export type Accion =
+  | { tipo: "alineacion"; sistema: string; titulares: { puesto: string; rec: string }[]; banquillo: string[] }
+  | { tipo: "cambio_once"; sale: string; entra: string }
+  | { tipo: "sistema"; sistema: string }
+  | { tipo: "convocatoria"; modo: "reemplazar" | "anadir" | "quitar"; recs: string[] }
+  | { tipo: "entrenamiento"; fecha: string; titulo: string; objetivo: string; bloques: Bloque[] }
+  | { tipo: "publicar_entrenamiento" }
+  | { tipo: "ir"; seccion: string };
+const SISTEMA_OK = (x: unknown) => /^\d+(-\d+){1,5}$/.test(String(x || "").replace(/\s/g, ""));
+export function interpretarHerramientas(usos: { name: string; input: any }[], prep: PreparadoEquipo, opciones: { total?: number | null; jugadores?: number | null } = {}) {
+  const recDe = new Map(prep.plantilla.map((j) => [j.codigo, j.rec]));
+  const jug = new Map(prep.plantilla.map((j) => [j.codigo, j]));
+  const norm = (c: unknown) => String(c ?? "").toUpperCase().match(/JG\d{2}/)?.[0] || "";
+  const acciones: Accion[] = [];
+  const resumen: string[] = [];
+  const avisos: string[] = [];
+  for (const u of usos || []) {
+    const i = u?.input || {};
+    if (u.name === "poner_alineacion") {
+      const r = cuadrarAlineacion(i, prep);
+      acciones.push({ tipo: "alineacion", sistema: SISTEMA_OK(i.sistema) ? String(i.sistema).replace(/\s/g, "") : "",
+        titulares: r.titulares.map((t) => ({ puesto: t.puesto, rec: recDe.get(t.codigo)! })), banquillo: r.banquillo.map((c) => recDe.get(c)!) });
+      resumen.push(`✓ Alineación puesta en la pantalla Alineación.\n\n${textoAlineacion(i, prep)}`);
+    } else if (u.name === "cambiar_en_alineacion") {
+      const sale = norm(i.sale), entra = norm(i.entra);
+      const je = jug.get(entra);
+      if (!recDe.has(sale) || !je) { avisos.push("No he podido hacer el cambio: no encuentro a uno de los dos jugadores."); continue; }
+      if (je.disp === "no disponible") { avisos.push(`No meto a ${entra}: está no disponible.`); continue; }
+      acciones.push({ tipo: "cambio_once", sale: recDe.get(sale)!, entra: je.rec });
+      resumen.push(`✓ Cambio en el once: entra ${entra} por ${sale}.`);
+    } else if (u.name === "cambiar_sistema") {
+      if (!SISTEMA_OK(i.sistema)) { avisos.push("Ese sistema no lo entiendo (usa algo como 1-4-4-2)."); continue; }
+      const sis = String(i.sistema).replace(/\s/g, "");
+      acciones.push({ tipo: "sistema", sistema: sis });
+      resumen.push(`✓ Sistema cambiado a ${sis}.`);
+    } else if (u.name === "editar_convocatoria") {
+      const modo = ["reemplazar", "anadir", "quitar"].includes(i.modo) ? i.modo : "reemplazar";
+      const codigos = [...new Set((Array.isArray(i.codigos) ? i.codigos : []).map(norm).filter((c: string) => recDe.has(c)))] as string[];
+      const fuera = modo !== "quitar" ? codigos.filter((c) => jug.get(c)?.disp === "no disponible") : [];
+      const validos = codigos.filter((c) => !fuera.includes(c));
+      if (fuera.length) avisos.push(`No convoco a ${fuera.join(", ")}: no están disponibles.`);
+      if (!validos.length) continue;
+      acciones.push({ tipo: "convocatoria", modo, recs: validos.map((c) => recDe.get(c)!) });
+      resumen.push(modo === "reemplazar" ? `✓ Convocatoria preparada con ${validos.length} jugadores: ${validos.join(", ")}.`
+        : modo === "anadir" ? `✓ Añadidos a la convocatoria: ${validos.join(", ")}.` : `✓ Quitados de la convocatoria: ${validos.join(", ")}.`);
+    } else if (u.name === "crear_entrenamiento") {
+      const total = opciones.total || null;
+      const te = textoEntrenamiento(i, total, opciones.jugadores || null);
+      const bloques = cuadrarMinutos(Array.isArray(i.bloques) ? i.bloques : [], total || 0);
+      if (!bloques.length) { avisos.push("La sesión ha llegado sin bloques: pídemela otra vez."); continue; }
+      acciones.push({ tipo: "entrenamiento", fecha: limpia(i.fecha, 12), titulo: sinMarkdown(i.titulo, 120), objetivo: sinMarkdown(i.objetivo, 300),
+        bloques: bloques.map((b) => ({ ...b, titulo: sinMarkdown(b.titulo, 120), organizacion: sinMarkdown(b.organizacion), reglas: sinMarkdown(b.reglas), material: sinMarkdown(b.material, 300), variantes: sinMarkdown(b.variantes, 400) })) });
+      resumen.push(`✓ Sesión montada en la pantalla Entrenamiento.\n\n${te.texto}`);
+    } else if (u.name === "publicar_entrenamiento") {
+      acciones.push({ tipo: "publicar_entrenamiento" });
+      resumen.push("✓ Entrenamiento enviado al cuerpo técnico.");
+    } else if (u.name === "ir_a_seccion") {
+      acciones.push({ tipo: "ir", seccion: String(i.seccion || "inicio") });
+    }
+  }
+  return { acciones, texto: [...resumen, ...avisos].join("\n\n") };
+}

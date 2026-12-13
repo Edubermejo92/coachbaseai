@@ -160,6 +160,13 @@ Todo el detalle en `CHAT_IA.md`. Resumen:
   visor sin asteriscos. `pruebas/todas.mjs` ya cuenta bien el resumen de cada archivo (antes los
   avisos por stderr lo tapaban): 1023 ✓ / 1162 ✓.
 
+- v3.21.4 (misma rama, SIN FUSIONAR): el asistente pasa a ser un agente. Herramientas
+  (lib/chat-ia.mts `herramientas`, `interpretarHerramientas`, `textoEstadoApp`): poner_alineacion,
+  cambiar_en_alineacion, cambiar_sistema, editar_convocatoria, crear_entrenamiento,
+  publicar_entrenamiento, ir_a_seccion, filtradas por permisos. El cliente manda `estadoApp` y
+  `permisos`; el servidor devuelve `acciones` y App.ejecutarAccionesIA las aplica y devuelve
+  {lineas, seccion, deshacer}. Fuera los botones y enlaces de WhatsApp del chat (Edu: WhatsApp se
+  envía desde cada pantalla). Chat: «Ver en …» y «Deshacer».
 - v3.21.3 (misma rama): acciones también para alineación y convocatoria (ChatIA.leerAlineacion;
   App.aplicarAlineacionIA / convocarIA) y enlaces de WhatsApp que además lo dejan hecho. Las
   peticiones de convocatoria van por la vía estructurada de la alineación.

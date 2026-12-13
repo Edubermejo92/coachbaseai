@@ -321,38 +321,54 @@ r = await call("action=estado", { token: tk.pro });
 dice("sin ANTHROPIC_API_KEY → no_configurado", r.d?.servicio === "no_configurado");
 ENV.ANTHROPIC_API_KEY = "sk-ant-pruebas";
 
-/* Alineación y entrenamiento: la IA devuelve datos y el servidor escribe */
-respuestaIA = () => {
-  const body = enviados.at(-1).body;
-  const esq = body?.output_config?.format?.schema;
-  const json = esq?.properties?.bloques
-    ? { titulo: "Salida de balón", objetivo: "Salir jugando", consejos: "Corrige *poco*.", bloques: real.bloques }
-    : { sistema: "1-4-3-3", explicacion: "Por minutos.", reparto_minutos: ["JG01 juega entero"], titulares: [{ puesto: "Portero", codigo: "JG01" }, { puesto: "Medio", codigo: "JG04" }, { puesto: "Punta", codigo: "JG03" }], banquillo: ["JG02"] };
-  return { status: 200, body: { id: "m", type: "message", role: "assistant", model: "claude-haiku-5-5", stop_reason: "end_turn", stop_sequence: null, content: [{ type: "text", text: JSON.stringify(json) }], usage: { input_tokens: 50, output_tokens: 300 } } };
-};
-r = await preguntar(tk.dir, "Crea un entrenamiento de 75 minutos para 14 jugadores con objetivo salida de balón");
+/* El asistente como agente: decide acciones con herramientas y el servidor
+   las comprueba y las devuelve a la app (con recs) */
+const msgIA = (content, stop = "tool_use") => ({ status: 200, body: { id: "m", type: "message", role: "assistant", model: "claude-haiku-5-5", stop_reason: stop, stop_sequence: null, content, usage: { input_tokens: 50, output_tokens: 300 } } });
+const permisosTodos = { alineacion: true, convocatoria: true, entrenamiento: true };
+const estadoApp = { sistema: "1-4-3-3", once: [{ puesto: "POR", rec: "recD" }, { puesto: "DC", rec: "recA" }], convocados: ["recA", "recD"], partido: { rival: "Rayo", fecha: "2099-12-13" }, entreno: { fecha: "", objetivo: "", bloques: [] } };
+respuestaIA = () => msgIA([{ type: "text", text: "Hecho." }, { type: "tool_use", id: "t1", name: "crear_entrenamiento", input: { fecha: "hoy", titulo: "Salida de balón", objetivo: "Salir jugando", bloques: real.bloques } }]);
+r = await call("action=preguntar", { token: tk.dir, method: "POST", body: { equipo: "recIB", pregunta: "Crea un entrenamiento de 75 minutos para hoy", permisos: permisosTodos, estadoApp } });
 const envE = enviados.at(-1).body;
-dice("entrenamiento: se pide con esquema JSON y esfuerzo medio", envE.output_config?.format?.type === "json_schema" && envE.output_config.effort === "medium" && /Duración total EXACTA: 75 minutos/.test(envE.messages.at(-1).content));
-dice("entrenamiento: la respuesta suma 75' exactos", r.d?.ok && r.d.respuesta.includes("= 75'**") && !r.d.respuesta.includes("71'"), (r.d?.respuesta || JSON.stringify(r.d)).split("\n").find((x) => x.includes("Total")));
-r = await preguntar(tk.dir, "Propón una alineación para el próximo partido repartiendo minutos");
-const envA = enviados.at(-1).body;
-dice("alineación: se pide con esquema JSON y el número de titulares", envA.output_config?.format?.type === "json_schema" && /Exactamente 11 titulares/.test(envA.messages.at(-1).content));
-dice("alineación: el lesionado no sale y los números son de la app", r.d?.ok && !/- [^\n]*Santiago Pérez/.test(r.d.respuesta.split("No disponibles (fuera")[0]) && r.d.respuesta.includes("**Disponibles: 3**") && r.d.respuesta.includes("Santiago Bonilla Ruiz (7)"), r.d?.respuesta?.split("\n").slice(0, 6).join(" / "));
-dice("alineación: con 3 disponibles para 11 puestos lo dice, no se inventa a nadie", r.d?.respuesta?.includes("Faltan titulares: solo hay 3 disponibles para 11 puestos"));
+dice("agente: se mandan las herramientas que su rol permite", ["poner_alineacion", "cambiar_en_alineacion", "cambiar_sistema", "editar_convocatoria", "crear_entrenamiento", "publicar_entrenamiento", "ir_a_seccion"].every((n) => envE.tools?.some((t) => t.name === n && t.strict)) && envE.tool_choice?.type === "auto");
+dice("agente: ve lo que hay ahora en la app, con códigos y sin nombres", /Lo que hay AHORA en la app/.test(envE.messages.at(-1).content) && /POR JG01, DC JG03/.test(envE.messages.at(-1).content) && /2 jugadores: JG03, JG01/.test(envE.messages.at(-1).content) && !/Santiago|Francisco/.test(envE.messages.at(-1).content), envE.messages.at(-1).content.slice(-300));
+const accE = r.d?.acciones?.[0];
+dice("agente: la sesión vuelve como acción con los minutos cuadrados (75)", r.d?.ok && accE?.tipo === "entrenamiento" && accE.fecha === "hoy" && accE.bloques.reduce((n, b) => n + b.minutos, 0) === 75, JSON.stringify(accE)?.slice(0, 120));
+dice("agente: y la respuesta dice lo que ha hecho", r.d.respuesta.startsWith("Hecho.") && r.d.respuesta.includes("✓ Sesión montada en la pantalla Entrenamiento") && r.d.respuesta.includes("= 75'**"));
+respuestaIA = () => msgIA([{ type: "tool_use", id: "t2", name: "poner_alineacion", input: { sistema: "1-4-4-2", titulares: [{ puesto: "Portero", codigo: "JG01" }, { puesto: "Medio", codigo: "JG04" }, { puesto: "Punta", codigo: "JG03" }], banquillo: ["JG02"] } }]);
+r = await call("action=preguntar", { token: tk.dir, method: "POST", body: { equipo: "recIB", pregunta: "Haz la alineación del sábado", permisos: permisosTodos, estadoApp } });
+const accA = r.d?.acciones?.[0];
+dice("agente: la alineación vuelve con recs, sin el lesionado y con el sistema", accA?.tipo === "alineacion" && accA.sistema === "1-4-4-2" && accA.titulares.every((t) => ["recA", "recB", "recD"].includes(t.rec)) && !accA.titulares.some((t) => t.rec === "recC"), JSON.stringify(accA));
+dice("agente: el detalle de la alineación con nombres", r.d.respuesta.includes("✓ Alineación puesta en la pantalla Alineación") && r.d.respuesta.includes("Santiago Bonilla Ruiz (7)") && !/JG\d\d/.test(r.d.respuesta));
+respuestaIA = () => msgIA([{ type: "tool_use", id: "t3", name: "cambiar_en_alineacion", input: { sale: "JG03", entra: "JG04" } }, { type: "tool_use", id: "t4", name: "editar_convocatoria", input: { modo: "anadir", codigos: ["JG02", "JG04"] } }, { type: "tool_use", id: "t5", name: "cambiar_sistema", input: { sistema: "1-4-4-2" } }]);
+r = await call("action=preguntar", { token: tk.dir, method: "POST", body: { equipo: "recIB", pregunta: "Mete a Santiago Pérez por Santiago Bonilla, convoca a Enrique y Santiago Pérez y pasa a 4-4-2", permisos: permisosTodos, estadoApp } });
+dice("agente: no mete ni convoca a un no disponible y lo dice", r.d?.ok && !r.d.acciones.some((a) => a.tipo === "cambio_once") && r.d.acciones.some((a) => a.tipo === "convocatoria" && a.modo === "anadir" && a.recs.join() === "recB") && /No meto a Santiago Pérez: está no disponible/.test(r.d.respuesta) && /No convoco a Santiago Pérez/.test(r.d.respuesta), r.d?.respuesta);
+dice("agente: el sistema sí se cambia", r.d.acciones.some((a) => a.tipo === "sistema" && a.sistema === "1-4-4-2"));
+await fake.pg.query("delete from public.chat_ia_mensajes where usuario = 'recDIR'"); /* el freno de 5 por minuto */
+respuestaIA = () => msgIA([{ type: "tool_use", id: "t6", name: "cambiar_en_alineacion", input: { sale: "JG03", entra: "JG02" } }, { type: "tool_use", id: "t7", name: "publicar_entrenamiento", input: {} }, { type: "tool_use", id: "t8", name: "ir_a_seccion", input: { seccion: "alineacion" } }]);
+r = await call("action=preguntar", { token: tk.dir, method: "POST", body: { equipo: "recIB", pregunta: "Pon a Enrique por Santiago Bo, envía el entreno y llévame a alineación", permisos: permisosTodos, estadoApp } });
+dice("agente: cambio, publicar e ir a una pantalla", JSON.stringify(r.d?.acciones) === JSON.stringify([{ tipo: "cambio_once", sale: "recA", entra: "recB" }, { tipo: "publicar_entrenamiento" }, { tipo: "ir", seccion: "alineacion" }]) && /entra Enrique López por Santiago Bonilla Ruiz/.test(r.d.respuesta), JSON.stringify(r.d?.acciones));
+await fake.pg.query("delete from public.chat_ia_mensajes where usuario = 'recDIR'"); /* el freno de 5 por minuto */
+respuestaIA = () => msgIA([{ type: "text", text: "Solo puedo contarte." }], "end_turn");
+r = await call("action=preguntar", { token: tk.dir, method: "POST", body: { equipo: "recIB", pregunta: "¿Quién ha jugado menos?", permisos: { alineacion: false, convocatoria: false, entrenamiento: false } } });
+dice("agente: sin permisos no se le dan herramientas", !enviados.at(-1).body.tools && r.d?.acciones?.length === 0);
+r = await call("action=preguntar", { token: tk.dir, method: "POST", body: { equipo: "recIB", pregunta: "¿Quién ha jugado menos?", permisos: { convocatoria: true } } });
+dice("agente: solo las herramientas de lo que puede tocar", enviados.at(-1).body.tools.map((t) => t.name).join() === "editar_convocatoria,ir_a_seccion");
+await fake.pg.query("delete from public.chat_ia_mensajes where usuario = 'recDIR'"); /* el freno de 5 por minuto */
 r = await call("action=preguntar", { token: tk.dir, method: "POST", body: { equipo: "recIB", pregunta: "¿Quién ha jugado menos minutos?", minutos: { recA: { m: 300, e: 70 }, recB: { m: 20, e: 0 }, recOTRO: { m: 1, e: 0 } } } });
 const ctxSrv = enviados.at(-1).body.system[2].text;
 dice("los minutos que manda la app llegan al contexto (los de Estadísticas)", /JG03 \| 7 \| Delantero \| disponible \| plantilla \| ≈300'/.test(ctxSrv) && /JG02 \| 4 \| Medio \| disponible \| plantilla \| 20'/.test(ctxSrv), ctxSrv.split("\n").find((x) => x.startsWith("JG03")));
+dice("estado de la app: recs ajenos fuera y tamaños limitados", (() => { const e = L.limpiarEstadoApp({ sistema: "4-4-2; drop", once: [{ puesto: "POR", rec: "recX" }, { puesto: "DC", rec: "recA" }], convocados: ["recA", "recA", "recZ"], partido: { fecha: "mañana" }, entreno: { bloques: [{ titulo: "x".repeat(200), min: "7" }] } }, new Set(["recA"])); return e.sistema === "" && e.once.length === 1 && e.convocados.join() === "recA" && e.partido.fecha === "" && e.entreno.bloques[0].titulo.length === 80 && e.entreno.bloques[0].min === 7; })());
 
-/* Si la API rechazara el esquema, se repite en texto normal */
+/* Si la API rechazara las herramientas, se repite sin ellas */
 let veces = 0;
 respuestaIA = () => {
   veces++;
   const body = enviados.at(-1).body;
-  if (body?.output_config?.format) return { status: 400, body: { type: "error", error: { type: "invalid_request_error", message: "format no soportado" } } };
-  return { status: 200, body: { id: "m", type: "message", role: "assistant", model: "claude-haiku-5-5", stop_reason: "end_turn", stop_sequence: null, content: [{ type: "text", text: "Sesión en texto." }], usage: { input_tokens: 5, output_tokens: 5 } } };
+  if (body?.tools) return { status: 400, body: { type: "error", error: { type: "invalid_request_error", message: "tools no soportadas" } } };
+  return msgIA([{ type: "text", text: "Sesión en texto." }], "end_turn");
 };
-r = await call("action=preguntar", { token: tk.cv, method: "POST", body: { equipo: "recOTRO", pregunta: "Crea un entrenamiento de 60 minutos" } });
-dice("esquema rechazado → misma pregunta en texto, sin error para el entrenador", r.d?.ok && r.d.respuesta === "Sesión en texto." && veces === 2 && !enviados.at(-1).body.output_config.format, JSON.stringify(r.d));
+r = await call("action=preguntar", { token: tk.cv, method: "POST", body: { equipo: "recOTRO", pregunta: "Crea un entrenamiento de 60 minutos", permisos: permisosTodos } });
+dice("herramientas rechazadas → misma pregunta sin ellas, sin error para el entrenador", r.d?.ok && r.d.respuesta === "Sesión en texto." && veces === 2 && !enviados.at(-1).body.tools, JSON.stringify(r.d));
 
 /* El visor del panel: nunca asteriscos a la vista */
 execSync(`npx esbuild ${tmp("../src/ChatIA.jsx")} --bundle --format=esm --platform=node --target=node20 --jsx=automatic --external:react --external:react-dom --outfile=${tmp("chatui.tmp.mjs")}`, { stdio: "pipe" });
@@ -361,20 +377,8 @@ const trozos = (x) => UI.trozosEnLinea(x);
 const ver = (x) => trozos(x).map((p) => p.t).join("");
 dice("cursiva con un asterisco (*Parte A*) se pinta y no se ven asteriscos", JSON.stringify(trozos("*Parte A · Pared (15')* — Ejercicio")) === JSON.stringify([{ t: "Parte A · Pared (15')", i: true }, { t: " — Ejercicio" }]));
 dice("negrita, negrita+cursiva y asteriscos sueltos", ver("**Total: 75'** y ***clave*** con * suelto y **sin cerrar") === "Total: 75' y clave con  suelto y sin cerrar" && trozos("**Total: 75'**")[0].b === true);
-const sesionTxt = L.textoEntrenamiento(real, 75, 14).texto;
-const leida = UI.leerEntrenamiento(sesionTxt);
-dice("el panel lee la sesión del asistente (para crearla en Entrenamiento)", leida && leida.total === 75 && leida.bloques.length === 5 && leida.bloques.reduce((a, b) => a + b.minutos, 0) === 75 && leida.titulo === "Salida de balón" && leida.objetivo === "Salir jugando desde atrás", JSON.stringify(leida)?.slice(0, 200));
-dice("con partes, biblioteca y textos de cada bloque", leida?.bloques[0].parte === "calentamiento" && leida.bloques[4].parte === "vuelta_calma" && leida.bloques[0].deBiblioteca && leida.bloques[0].titulo === "Rondo 4 contra 1 a dos toques" && leida.bloques[0].organizacion === "Dos rondos de 5" && leida.bloques[2].reglas === "Presión de dos");
-dice("una respuesta normal no es una sesión", UI.leerEntrenamiento("**Minutos**\n- JG01 lleva 10'") === null && UI.leerEntrenamiento("") === null);
-dice("el asistente sabe que hay botones para crear, aplicar y enviar por WhatsApp", ["«Crear en Entrenamiento»", "«Enviar al equipo»", "«Aplicar en Alineación»", "«Crear convocatoria»", "«Convocatoria por WhatsApp»"].every((x) => L.INSTRUCCIONES.includes(x)));
-dice("«haz la convocatoria del sábado» va por la vía de la alineación", L.tipoConsulta("Haz la convocatoria para el partido del sábado") === "alineacion" && L.tipoConsulta("¿Quién estuvo convocado el sábado?") === "libre");
-/* La alineación del asistente, leída por el panel */
-const alTxt = L.textoAlineacion(propuesta, prepAl);
-const alLeida = UI.leerAlineacion(alTxt);
-dice("el panel lee la alineación (sistema, 11 titulares con puesto y dorsal, banquillo)", alLeida && alLeida.sistema === "1-4-3-3" && alLeida.titulares.length === 11 && alLeida.titulares[0].puesto === "Portero" && alLeida.titulares[0].nombre === "JG01" && alLeida.titulares[0].dorsal === 1 && alLeida.banquillo.length === ca.banquillo.length, JSON.stringify(alLeida)?.slice(0, 160));
-const alCorta = UI.leerAlineacion(L.textoAlineacion({ sistema: "1-4-3-3", titulares: [{ puesto: "Portero", codigo: "JG01" }], banquillo: [] }, { ...prepAl, plantilla: plant.slice(0, 2) }));
-dice("una alineación incompleta no cuela «(Faltan titulares…)» como jugador", alCorta && alCorta.titulares.length === 2 && alCorta.titulares.every((x) => /^JG\d\d$/.test(x.nombre)), JSON.stringify(alCorta));
-dice("una sesión no es una alineación y al revés", UI.leerAlineacion(sesionTxt) === null && UI.leerEntrenamiento(alTxt) === null);
+dice("el asistente sabe que es un agente: hace los cambios con sus herramientas", /HAZLO con tus herramientas/.test(L.INSTRUCCIONES) && /WhatsApp lo hace el entrenador/.test(L.INSTRUCCIONES));
+dice("«haz la convocatoria del sábado» piensa como una alineación", L.tipoConsulta("Haz la convocatoria para el partido del sábado") === "alineacion" && L.tipoConsulta("¿Quién estuvo convocado el sábado?") === "libre");
 dice("guiones bajos dentro de palabras no se tocan", ver("vuelta_calma y _cursiva_") === "vuelta_calma y cursiva");
 
 /* Borrar */

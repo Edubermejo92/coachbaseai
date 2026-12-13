@@ -119,23 +119,36 @@ inventados, con su organización, reglas, material y variantes. El panel lee la 
 respuesta (el servidor siempre la escribe con el mismo formato), así que no hace falta guardar nada
 nuevo en Supabase. Solo aparece para quien puede editar o proponer entrenamientos.
 
-## Que el asistente lo haga, no solo lo cuente (v3.21.3, misma rama)
+## El asistente como agente: lo cambia él mismo (v3.21.4, misma rama)
 
-Debajo de cada respuesta que se puede llevar a la app salen sus botones, y cada enlace de WhatsApp
-además lo deja hecho en su pantalla (mismo formato de mensaje que la app):
+Sustituye a los botones de la v3.21.2–3.21.3 (y quita los enlaces de WhatsApp del chat: WhatsApp se
+sigue enviando desde cada pantalla, como siempre). Ahora el entrenador le habla y el asistente
+**hace el cambio en la app** con herramientas (tool use de la API), sin pasos intermedios:
 
-| Pides | Botones |
+| Pides | Lo que hace |
 |---|---|
-| Un entrenamiento («haz un entrenamiento de 60′ para hoy») | Crear en Entrenamiento · Enviar al equipo · Entrenamiento por WhatsApp |
-| Una alineación o una convocatoria («propón el once del sábado», «haz la convocatoria») | Aplicar en Alineación (sistema y once en el campo) · Crear convocatoria (titulares + banquillo, con rival, fecha, hora y lugar del próximo partido) · Alineación por WhatsApp · Convocatoria por WhatsApp (además la apunta como enviada, igual que desde Convocatoria) |
+| «Pon el once para el sábado», «pon a Jugador 12 por Jugador 2», «cambia a 4-4-2» | Alineación: once completo, un cambio o el sistema (los jugadores se recolocan) |
+| «Haz la convocatoria», «añade a X», «quita a Y» | Convocatoria: reemplaza, añade o quita; si no hay partido puesto, usa el próximo del calendario |
+| «Crea el entrenamiento de hoy de 75′» | Entrenamiento: lo monta en Modo entrenamiento (fecha, objetivo, bloques con su pizarra si son de la biblioteca) |
+| «…y envíalo al equipo» | Además lo publica (o lo manda como propuesta si no puede publicar). Solo si se pide expresamente |
+| «Llévame a Convocatoria» | Abre esa pantalla |
 
-Cada botón sale solo a quien tiene permiso en esa pantalla (editar entrenamiento o proponerlo,
-editar alineación o proponerla, editar convocatoria). El panel lee los jugadores por nombre y dorsal
-de la respuesta, así que también funciona con las respuestas del historial.
+Debajo de la respuesta sale lo que ha hecho («✓ Alineación puesta», «✓ Cambio en el once: entra … por …»),
+**Ver en {pantalla}** (cierra el chat y la abre) y **↩ Deshacer** (vuelve a como estaba antes de esa
+respuesta).
+
+Cómo funciona:
+- El panel manda con cada pregunta el estado actual de la app (alineación y sistema, convocatoria,
+  entrenamiento abierto) con los jugadores ya en código (JG01…), y qué puede tocar ese usuario.
+- El servidor solo ofrece las herramientas permitidas (editar o proponer alineación / entrenamiento,
+  editar convocatoria) y las valida: nunca mete en el once ni convoca a un jugador no disponible
+  (lo dice en la respuesta), cuadra los minutos de la sesión y comprueba que el sistema existe.
+- Si la API rechazara las herramientas, repite la pregunta sin ellas (respuesta solo de texto).
+- Los cambios se aplican en el dispositivo como si los hiciera el entrenador a mano, así que se
+  guardan y sincronizan igual que siempre. No hay tablas nuevas en Supabase.
 
 ## Pendiente / siguientes pasos
 
-- «Guardar como entrenamiento» y «Aplicar alineación» desde una respuesta.
 - Respuesta en streaming (ahora llega entera en 2–6 s).
 - Los planes de club (Club S/M/L) hoy solo amplían plazas: el cuerpo técnico de un club que paga
   **no** es PRO en la app (ni, por tanto, en el asistente) si no paga cada uno. Es una decisión de
