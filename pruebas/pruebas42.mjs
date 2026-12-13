@@ -361,6 +361,12 @@ const trozos = (x) => UI.trozosEnLinea(x);
 const ver = (x) => trozos(x).map((p) => p.t).join("");
 dice("cursiva con un asterisco (*Parte A*) se pinta y no se ven asteriscos", JSON.stringify(trozos("*Parte A · Pared (15')* — Ejercicio")) === JSON.stringify([{ t: "Parte A · Pared (15')", i: true }, { t: " — Ejercicio" }]));
 dice("negrita, negrita+cursiva y asteriscos sueltos", ver("**Total: 75'** y ***clave*** con * suelto y **sin cerrar") === "Total: 75' y clave con  suelto y sin cerrar" && trozos("**Total: 75'**")[0].b === true);
+const sesionTxt = L.textoEntrenamiento(real, 75, 14).texto;
+const leida = UI.leerEntrenamiento(sesionTxt);
+dice("el panel lee la sesión del asistente (para crearla en Entrenamiento)", leida && leida.total === 75 && leida.bloques.length === 5 && leida.bloques.reduce((a, b) => a + b.minutos, 0) === 75 && leida.titulo === "Salida de balón" && leida.objetivo === "Salir jugando desde atrás", JSON.stringify(leida)?.slice(0, 200));
+dice("con partes, biblioteca y textos de cada bloque", leida?.bloques[0].parte === "calentamiento" && leida.bloques[4].parte === "vuelta_calma" && leida.bloques[0].deBiblioteca && leida.bloques[0].titulo === "Rondo 4 contra 1 a dos toques" && leida.bloques[0].organizacion === "Dos rondos de 5" && leida.bloques[2].reglas === "Presión de dos");
+dice("una respuesta normal no es una sesión", UI.leerEntrenamiento("**Minutos**\n- JG01 lleva 10'") === null && UI.leerEntrenamiento("") === null);
+dice("el asistente sabe que hay botones para crear y enviar sesiones", L.INSTRUCCIONES.includes("«Crear en Entrenamiento»") && L.INSTRUCCIONES.includes("«Enviar al equipo»"));
 dice("guiones bajos dentro de palabras no se tocan", ver("vuelta_calma y _cursiva_") === "vuelta_calma y cursiva");
 
 /* Borrar */

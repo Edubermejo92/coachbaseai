@@ -104,6 +104,21 @@ Las preguntas libres siguen igual (esfuerzo bajo). Alineación y entrenamiento u
 esquema JSON y esfuerzo medio (algo más de coste, ~0,002–0,004 $). Si la API rechazara el esquema, se
 repite la pregunta en texto normal.
 
+## Crear y enviar sesiones desde el chat (v3.21.2, rama `claude/chat-crear-entreno`, 13 dic 2026)
+
+Antes el asistente escribía la sesión pero no la creaba. Ahora, debajo de cada sesión (también las
+del historial) salen dos botones:
+- **Crear en Entrenamiento**: la monta en Modo entrenamiento (fecha, hora, objetivo, bloques y
+  duración) para revisarla; luego «Guardar sesión completa» la comparte, como siempre.
+- **Enviar al equipo**: además la publica para ese día (la ve el cuerpo técnico en Entrenamiento y en
+  Inicio). Un segundo entrenador que no puede publicar la manda como propuesta, igual que en la app.
+
+La fecha sale de la pregunta: «hoy», «mañana», «pasado mañana»; si no dice nada, el próximo día de
+entreno del calendario. Los ejercicios de la biblioteca entran con su pizarra y su ficha; los
+inventados, con su organización, reglas, material y variantes. El panel lee la sesión de la propia
+respuesta (el servidor siempre la escribe con el mismo formato), así que no hace falta guardar nada
+nuevo en Supabase. Solo aparece para quien puede editar o proponer entrenamientos.
+
 ## Pendiente / siguientes pasos
 
 - «Guardar como entrenamiento» y «Aplicar alineación» desde una respuesta.
