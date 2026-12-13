@@ -138,6 +138,7 @@ const DATOS = {
   [T.CLUBES]: [
     { id: "recCLUBA", fields: { Nombre: "C.D. Pruebas" } },
     { id: "recCLUBB", fields: { Nombre: "C.D. Chamartín Vergara" } },
+    { id: "recCLUBC", fields: { Nombre: "C.D. Con Plan" } },
   ],
   [T.EQUIPOS]: [
     { id: "recIB", fields: { Nombre: "Infantil B", "Categoría": "Infantil", Formato: "Fútbol 11", Sistema: "1-4-3-3", Club: ["recCLUBA"] } },
@@ -151,6 +152,8 @@ const DATOS = {
     { id: "recFAM", fields: { Nombre: "Familia", Email: "fam@a.com", Rol: "Familia", Estado: "Activo", Club: ["recCLUBA"], Equipo: ["recIB"], "Prueba hasta": futuro } },
     { id: "recCV", fields: { Nombre: "Chamartín", Email: "cv@b.com", Rol: "Entrenador principal", Estado: "Activo", Club: ["recCLUBB"], Equipo: ["recOTRO"] } },
     { id: "recSUSP", fields: { Nombre: "Susp", Email: "susp@a.com", Rol: "Entrenador principal", Estado: "Suspendido", Club: ["recCLUBA"], Equipo: ["recIB"], "Prueba hasta": futuro } },
+    { id: "recPAY", fields: { Nombre: "Paga club", Email: "pay@c.com", Rol: "Director deportivo", Estado: "Activo", Club: ["recCLUBC"] } },
+    { id: "recPC", fields: { Nombre: "Entrena club", Email: "pc@c.com", Rol: "Entrenador principal", Estado: "Activo", Club: ["recCLUBC"] } },
     { id: "recRAP", fields: { Nombre: "Rápido", Email: "rap@a.com", Rol: "Entrenador principal", Estado: "Activo", Club: ["recCLUBA"], Equipo: ["recIB"], "Prueba hasta": futuro } },
   ],
   [T.JUGADORES]: datos.jugadores.map((x) => ({ id: x.id, fields: {
@@ -160,7 +163,7 @@ const DATOS = {
   } })),
   [T.ACTAS]: [{ id: "recACT1", fields: { Fecha: "2026-12-06", Rival: "A.D. Esperanza", "Goles favor": 3, "Goles contra": 1, Datos: JSON.stringify(acta), Equipo: ["recIB"] } }],
   [T.PARTIDOS]: [{ id: "recP2", fields: { Fecha: "2099-12-13", Hora: "10:00", Jornada: "12", Local: "Rayo Norte", Visitante: "C.D. Pruebas \"B\"", Equipo: ["recIB"] } }],
-  [T.SUSCRIPCIONES]: [{ id: "recS1", fields: { Email: "sub@a.com", Estado: "Activa" } }],
+  [T.SUSCRIPCIONES]: [{ id: "recS1", fields: { Email: "sub@a.com", Estado: "Activa" } }, { id: "recS2", fields: { Email: "pay@c.com", Estado: "Activa", "Price ID": "price_1TxtqsHuBVT1cFkvSnpwAwgY" } }],
 };
 const fake = await crearFakeSupabase(DATOS);
 
@@ -207,6 +210,7 @@ const tk = {
   cv: await firmar({ id: "recCV", email: "cv@b.com", rol: "entrenador", equipo: "recOTRO" }),
   susp: await firmar({ id: "recSUSP", email: "susp@a.com", rol: "entrenador", equipo: "recIB" }),
   rap: await firmar({ id: "recRAP", email: "rap@a.com", rol: "entrenador", equipo: "recIB" }),
+  pc: await firmar({ id: "recPC", email: "pc@c.com", rol: "entrenador", equipo: null }),
 };
 const call = async (qs, { token = "", method = "GET", body } = {}) => {
   const r = await handler(new Request(`https://x/.netlify/functions/chat-ia?${qs}`, {
@@ -236,6 +240,8 @@ dice("cuenta suspendida no puede", r.status === 403 && enviados.length === 0);
 
 r = await call("action=estado", { token: tk.sub });
 dice("suscripción de Stripe activa (correo sin distinguir mayúsculas) → premium", r.d?.premium === true && r.d.motivo === "suscripcion", JSON.stringify(r.d));
+r = await call("action=estado", { token: tk.pc });
+dice("plan de club pagado (Club M) → su entrenador es premium en el asistente", r.d?.premium === true && r.d.motivo === "plan_club", JSON.stringify(r.d));
 r = await call("action=estado", { token: tk.cv });
 dice("club Chamartín Vergara → premium", r.d?.premium === true && r.d.motivo === "club");
 

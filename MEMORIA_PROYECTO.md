@@ -135,6 +135,21 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## Planes de club = PRO para todo su cuerpo técnico (v3.22.0, rama `claude/club-pro`, 13 dic 2026, SIN FUSIONAR)
+- Antes los planes Club S/M/L solo subían las plazas del club: solo era PRO quien pagaba con su
+  correo, aunque la pantalla Premium prometía «Todo el cuerpo técnico del club en PRO» (y las notas
+  para Apple, regla 3.1.3(c), lo daban por hecho).
+- `netlify/lib/plan-club.mts`: club con plan vigente = alguien del club (por correo) con suscripción
+  «Activa»/«Periodo de prueba» de un precio club_s/m/l. Alcanza a entrenador, segundo, delegado,
+  director y cuenta de club (no a familia ni jugador).
+- `stripe.mts ?action=estado` devuelve `{ pro: true, club: true, planClub: "Club M" }` (sin datos de
+  la suscripción de quien paga). `chat-ia.mts` lo comprueba igual (motivo `plan_club`).
+- App: `conPro()` sincroniza `pro` en las dos direcciones (antes, una vez PRO se quedaba guardado en
+  el móvil aunque se cancelara). `session.proClub` da los topes del plan oficial y en Premium sale
+  «Incluido en el plan Club M de tu club». Si el club deja de pagar, al entrar vuelve a básica.
+- Chamartín Vergara sigue con su excepción por nombre (se podría pasar a un plan de club con cupón
+  del 100 % y borrar la excepción). Pruebas: `pruebas/pruebas43.mjs`.
+
 ## Asistente IA: chat PRO con Claude Haiku 5.5 (v3.21.0–3.21.1, rama `claude/chat-ia`, unida a producción el 13 dic 2026)
 Todo el detalle en `CHAT_IA.md`. Resumen:
 - Botón flotante (no en Modo partido) → panel con historial, contador mensual y estado. Solo cuerpo

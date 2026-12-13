@@ -23,6 +23,7 @@ import { conCors } from "../lib/cors.mts";
 import { cuentaBorrada } from "../lib/cuentas-borradas.mts";
 import { leerSesion, type Sesion } from "../lib/sesion.mts";
 import { rest, supabaseActivo } from "../lib/supabase-airtable.mts";
+import { planDelClub, PRECIOS_CLUB, ROLES_PLAN_CLUB } from "../lib/plan-club.mts";
 import {
   MODELO, LIMITE_MES, MAX_PREGUNTA, POR_MINUTO, TURNOS_MEMORIA, ROLES_CHAT,
   INSTRUCCIONES, BIBLIOTECA, crearSeudonimos, prepararEquipo, estadoUso, limpiarMinutosApp,
@@ -72,6 +73,16 @@ async function perfilDe(s: Sesion): Promise<Perfil> {
     const vigente = (subs || []).some((r: any) => String(r.email || "").trim().toLowerCase() === email
       && CON_PRO.includes(sinAcentos(r.estado)) && (!r.periodo_fin || new Date(r.periodo_fin) > new Date()));
     if (vigente) return { permitido: true, premium: true, motivo: "suscripcion", usuario, clubId };
+  }
+  /* Plan de club pagado (Club S/M/L): todo su cuerpo técnico es PRO. */
+  if (clubId && ROLES_PLAN_CLUB.includes(rol)) {
+    const [miembros, subsClub] = await Promise.all([
+      rest(`usuarios?select=email&club=cs.${enc(`{${clubId}}`)}&limit=1000`).catch(() => []),
+      rest(`suscripciones?select=email,estado,periodo_fin,price_id&price_id=in.(${Object.values(PRECIOS_CLUB).join(",")})`).catch(() => []),
+    ]);
+    const plan = planDelClub((subsClub || []).map((r: any) => ({ email: r.email, estado: r.estado, fin: r.periodo_fin, price: r.price_id })),
+      (miembros || []).map((m: any) => String(m.email || "")));
+    if (plan) return { permitido: true, premium: true, motivo: "plan_club", usuario, clubId };
   }
   if (clubId) {
     const [club] = await rest(`clubes?select=nombre&id=eq.${enc(clubId)}`).catch(() => []);

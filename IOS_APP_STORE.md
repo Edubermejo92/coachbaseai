@@ -208,7 +208,8 @@ compras (StoreKit, se queda un 15–30 %), ni poner botones o enlaces que lleven
 
 - **Planes de club** (Club S/M/L): se contratan con EBLDigital como organización. La guía 3.1.3(c)
   («Enterprise Services») permite que la app dé acceso a lo que una organización ha contratado
-  fuera. Es el caso más claro.
+  fuera. Es el caso más claro. Desde la v3.22.0 es verdad en el código: todo el cuerpo técnico de un
+  club con plan vigente entra como PRO (antes solo quien pagaba).
 - **PRO individual de entrenador** (mensual/temporada): es una venta a un particular. Quien lo
   pagó en la web lo tiene también en el iPhone. Apple puede pedir, por la guía 3.1.3(b), que
   también se pueda comprar **dentro** de la app. Si lo piden en la revisión, la solución es añadir

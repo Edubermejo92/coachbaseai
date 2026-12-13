@@ -1,6 +1,7 @@
 import { conCors } from "../lib/cors.mts";
 import { contarLlamadas } from "../lib/uso-airtable.mts";
 import { instalarSupabase, supabaseActivo } from "../lib/supabase-airtable.mts";
+import { planDelClub, ROLES_PLAN_CLUB } from "../lib/plan-club.mts";
 // Suscripción CoachBase AI PRO (9,99 €/mes) con Stripe Checkout.
 // Todo el estado vive en la tabla Suscripciones (tblb6s8eKcLK9LCw9): en
 // Supabase si están SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY (este archivo
@@ -297,6 +298,25 @@ const atender = async (req: Request) => {
     const estado = rec?.fields?.[S.estado] || "Ninguna";
     const fin = rec?.fields?.[S.fin] || null;
     const vigente = CON_PRO.includes(estado) && (!fin || new Date(fin) > new Date());
+    /* Sin PRO propio: ¿su club tiene un plan de club pagado? Entonces es PRO
+       por el club (solo cuerpo técnico y dirección; ver lib/plan-club.mts).
+       No se devuelve nada de la suscripción de quien paga. */
+    if (!vigente && ROLES_PLAN_CLUB.includes(String(sesion.rol || ""))) {
+      try {
+        const usuarios = await atList(T_USUARIOS);
+        const yo = usuarios.find((r) => norm(r.fields[U_EMAIL]) === norm(email));
+        const clubId = (yo?.fields?.[U_CLUB] || [])[0];
+        if (clubId) {
+          const correos = usuarios.filter((r) => (r.fields[U_CLUB] || []).includes(clubId)).map((r) => String(r.fields[U_EMAIL] || ""));
+          const subs = (await atList(T_SUBS)).map((r) => ({ email: r.fields[S.email], estado: r.fields[S.estado], fin: r.fields[S.fin], price: r.fields[S.price] }));
+          const plan = planDelClub(subs, correos);
+          if (plan) {
+            return j({ pro: true, club: true, planClub: plan.nombre, estado: "Plan de club", periodoFin: null,
+              customerId: rec?.fields?.[S.customer] || null, cancelarAlFinal: false });
+          }
+        }
+      } catch (e) { console.error("[stripe estado] plan de club:", e); }
+    }
     return j({
       pro: !!vigente, estado, periodoFin: fin,
       customerId: rec?.fields?.[S.customer] || null,

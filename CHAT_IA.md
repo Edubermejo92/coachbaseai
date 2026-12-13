@@ -108,8 +108,7 @@ repite la pregunta en texto normal.
 
 - «Guardar como entrenamiento» y «Aplicar alineación» desde una respuesta.
 - Respuesta en streaming (ahora llega entera en 2–6 s).
-- Los planes de club (Club S/M/L) hoy solo amplían plazas: el cuerpo técnico de un club que paga
-  **no** es PRO en la app (ni, por tanto, en el asistente) si no paga cada uno. Es una decisión de
-  negocio pendiente, anterior a este chat.
+- Planes de club: desde la v3.22.0 (rama `claude/club-pro`) el cuerpo técnico de un club con Club
+  S/M/L vigente es PRO, también en el asistente (100 consultas al mes por persona).
 - Las sesiones de entrenamiento que solo están en el móvil no llegan al asistente (salvo la que
   está abierta en Entrenamiento al preguntar): en la nube no hay ninguna todavía.

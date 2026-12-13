@@ -9,7 +9,7 @@ Ver `CHAT_IA.md`.
 3. [x] Supabase: migración `20261212120000_chat_ia.sql` aplicada el 12 dic 2026.
 4. [x] Probar en el deploy preview con una cuenta PRO; revisar respuestas reales.
 5. [x] Fusionado con el OK de Edu (13 dic). [ ] Revisión de privacidad (encargado Anthropic) antes de ofrecerlo a otros clubes.
-6. [ ] Decidir si los planes de club hacen PRO a su cuerpo técnico (hoy solo amplían plazas).
+6. [x] Planes de club → PRO para todo su cuerpo técnico: hecho en la rama `claude/club-pro` (v3.22.0), pendiente de probar y fusionar.
 7. [ ] Fase 2: «Guardar como entrenamiento», «Aplicar alineación», streaming.
 
 ## Publicidad con AdMob en la app de iPhone (v3.20.0, 9 dic 2026) — PREPARADA, APAGADA
