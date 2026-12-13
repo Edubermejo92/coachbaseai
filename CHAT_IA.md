@@ -1,7 +1,7 @@
 # Asistente IA (chat PRO con Claude Haiku 5.5)
 
-Rama: `claude/chat-ia` (sale de producción v3.20.0). **No está fusionada**: producción no cambia
-hasta que se una. Versión 3.21.0.
+Rama: `claude/chat-ia` (sale de producción v3.20.0). **Unida a producción el 13 dic 2026 (v3.21.1)**,
+con `ANTHROPIC_API_KEY` puesta por Edu en Netlify.
 
 ## Qué es
 

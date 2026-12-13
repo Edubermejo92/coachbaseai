@@ -135,7 +135,7 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
-## Asistente IA: chat PRO con Claude Haiku 5.5 (v3.21.0, rama `claude/chat-ia`, 12 dic 2026, SIN FUSIONAR)
+## Asistente IA: chat PRO con Claude Haiku 5.5 (v3.21.0–3.21.1, rama `claude/chat-ia`, unida a producción el 13 dic 2026)
 Todo el detalle en `CHAT_IA.md`. Resumen:
 - Botón flotante (no en Modo partido) → panel con historial, contador mensual y estado. Solo cuerpo
   técnico y dirección; nunca familia ni jugador. PRO = mismo criterio que `isPro` (Stripe vigente,
