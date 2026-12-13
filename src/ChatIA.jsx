@@ -26,6 +26,7 @@ const TXT = {
     aviso: "Respuestas generadas por IA con los datos de tu equipo. Revísalas antes de aplicarlas. Los nombres de los jugadores no salen de CoachBase.",
     vacio: "Pregúntame por tu equipo. Por ejemplo:",
     sugerencias: ["¿Quién ha jugado menos minutos?", "¿Quién está en racha y quién lleva tiempo sin marcar?", "Propón una alineación para el próximo partido repartiendo minutos", "¿Qué sistema encaja mejor con mi plantilla?", "Crea un entrenamiento de 75 minutos para 14 jugadores: salida de balón", "Recomiéndame ejercicios de finalización de la biblioteca"],
+    aplicarAl: "Aplicar en Alineación", convocar: "Crear convocatoria", waEntreno: "Entrenamiento por WhatsApp", waAl: "Alineación por WhatsApp", waConv: "Convocatoria por WhatsApp", hecho: "Hecho",
     crear: "Crear en Entrenamiento", enviarEq: "Enviar al equipo", creando: "Creando…", enviando: "Enviando…",
     copiar: "Copiar", copiado: "Copiado",
     lockTitulo: "El asistente IA es de PRO",
@@ -51,6 +52,7 @@ const TXT = {
     aviso: "AI-generated answers based on your team's data. Check them before using them. Player names never leave CoachBase.",
     vacio: "Ask me about your team. For example:",
     sugerencias: ["Who has played the fewest minutes?", "Who is on a scoring streak and who hasn't scored in a while?", "Suggest a line-up for the next match sharing out minutes", "Which formation suits my squad best?", "Create a 75-minute session for 14 players: building from the back", "Recommend finishing drills from the library"],
+    aplicarAl: "Apply to Line-up", convocar: "Create call-up", waEntreno: "Session on WhatsApp", waAl: "Line-up on WhatsApp", waConv: "Call-up on WhatsApp", hecho: "Done",
     crear: "Create in Training", enviarEq: "Send to the team", creando: "Creating…", enviando: "Sending…",
     copiar: "Copy", copiado: "Copied",
     lockTitulo: "The AI assistant is a PRO feature",
@@ -76,6 +78,7 @@ const TXT = {
     aviso: "Réponses générées par IA avec les données de ton équipe. Vérifie-les avant de les appliquer. Les noms des joueurs ne quittent pas CoachBase.",
     vacio: "Pose-moi une question sur ton équipe. Par exemple :",
     sugerencias: ["Qui a joué le moins de minutes ?", "Qui est en forme et qui n'a pas marqué depuis longtemps ?", "Propose une composition pour le prochain match en répartissant les minutes", "Quel système convient le mieux à mon effectif ?", "Crée une séance de 75 minutes pour 14 joueurs : relance", "Recommande des exercices de finition de la bibliothèque"],
+    aplicarAl: "Appliquer à la composition", convocar: "Créer la convocation", waEntreno: "Séance par WhatsApp", waAl: "Composition par WhatsApp", waConv: "Convocation par WhatsApp", hecho: "Fait",
     crear: "Créer dans Entraînement", enviarEq: "Envoyer à l'équipe", creando: "Création…", enviando: "Envoi…",
     copiar: "Copier", copiado: "Copié",
     lockTitulo: "L'assistant IA est une fonction PRO",
@@ -101,6 +104,7 @@ const TXT = {
     aviso: "KI-Antworten auf Basis deiner Teamdaten. Prüfe sie, bevor du sie anwendest. Spielernamen verlassen CoachBase nicht.",
     vacio: "Frag mich etwas zu deinem Team. Zum Beispiel:",
     sugerencias: ["Wer hat die wenigsten Minuten gespielt?", "Wer ist in Form und wer hat lange nicht getroffen?", "Schlag eine Aufstellung für das nächste Spiel mit fairer Minutenverteilung vor", "Welches System passt am besten zu meinem Kader?", "Erstelle ein 75-Minuten-Training für 14 Spieler: Spielaufbau", "Empfiehl Abschlussübungen aus der Bibliothek"],
+    aplicarAl: "In Aufstellung übernehmen", convocar: "Kader erstellen", waEntreno: "Training per WhatsApp", waAl: "Aufstellung per WhatsApp", waConv: "Kader per WhatsApp", hecho: "Erledigt",
     crear: "Im Training anlegen", enviarEq: "An das Team senden", creando: "Wird angelegt…", enviando: "Wird gesendet…",
     copiar: "Kopieren", copiado: "Kopiert",
     lockTitulo: "Der KI-Assistent ist eine PRO-Funktion",
@@ -126,6 +130,7 @@ const TXT = {
     aviso: "Respostas geradas por IA com os dados da tua equipa. Revê-as antes de as aplicar. Os nomes dos jogadores não saem do CoachBase.",
     vacio: "Pergunta-me sobre a tua equipa. Por exemplo:",
     sugerencias: ["Quem jogou menos minutos?", "Quem está em boa fase e quem não marca há algum tempo?", "Propõe um onze para o próximo jogo repartindo minutos", "Que sistema encaixa melhor no meu plantel?", "Cria um treino de 75 minutos para 14 jogadores: saída de bola", "Recomenda exercícios de finalização da biblioteca"],
+    aplicarAl: "Aplicar na Escalação", convocar: "Criar convocatória", waEntreno: "Treino por WhatsApp", waAl: "Escalação por WhatsApp", waConv: "Convocatória por WhatsApp", hecho: "Feito",
     crear: "Criar em Treino", enviarEq: "Enviar à equipa", creando: "A criar…", enviando: "A enviar…",
     copiar: "Copiar", copiado: "Copiado",
     lockTitulo: "O assistente IA é uma função PRO",
@@ -244,6 +249,37 @@ export function leerEntrenamiento(texto) {
   return { titulo, objetivo: objetivo.trim(), total: Number(total[1]), bloques };
 }
 
+/* ---- Una alineación del asistente, leída de su propia respuesta ----
+   Mismo formato fijo (textoAlineacion en netlify/lib/chat-ia.mts):
+   «### Alineación · 1-4-3-3», «**Titulares**» con «- Puesto: Nombre (dorsal)»
+   y «**Banquillo**» con «- Nombre (d), Nombre (d)». */
+const jugadorTxt = (t) => {
+  const m = String(t || "").trim().match(/^(.*?)(?:\s*\((\d{1,3})\))?$/);
+  return m && m[1] ? { nombre: m[1].trim(), dorsal: m[2] != null ? Number(m[2]) : null } : null;
+};
+export function leerAlineacion(texto) {
+  const lineas = String(texto || "").split("\n");
+  const cab = lineas.find((l) => /^### Alineación · /.test(l));
+  if (!cab) return null;
+  const sistema = cab.replace(/^### Alineación · /, "").trim();
+  const titulares = [], banquillo = [];
+  let zona = null;
+  for (const l of lineas) {
+    if (/^\*\*Titulares\*\*/.test(l)) { zona = "t"; continue; }
+    if (/^\*\*Banquillo\*\*/.test(l)) { zona = "b"; continue; }
+    if (/^\*\*/.test(l)) { zona = null; continue; }
+    if (zona === "t") {
+      const m = l.match(/^- ([^:(]+): (.+)$/);
+      if (m) { const j = jugadorTxt(m[2]); if (j) titulares.push({ puesto: m[1].trim(), ...j }); }
+    } else if (zona === "b") {
+      const m = l.match(/^- (.+)$/);
+      if (m) for (const x of m[1].split(/,\s*/)) { const j = jugadorTxt(x); if (j) banquillo.push(j); }
+    }
+  }
+  if (!titulares.length) return null;
+  return { sistema, titulares, banquillo };
+}
+
 const IconoIA = ({ s = 22 }) => (
   <svg width={s} height={s} viewBox="0 0 24 24" fill="none" aria-hidden="true">
     <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.2 3.6c-.5.4-1.3.1-1.3-.6V16H6.5A2.5 2.5 0 0 1 4 13.5v-8Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
@@ -254,7 +290,7 @@ const IconoIA = ({ s = 22 }) => (
 /* cbFetch: el de App.jsx (lleva el token y bloquea escrituras en la demo).
    equipo: rec del equipo activo. sesionActual: la sesión de entrenamiento
    abierta en el móvil, opcional ({ objetivo, bloques: [{ titulo, min }] }). */
-export default function ChatIA({ lang = "es", C, AC, cbFetch, equipo, equipoNombre = "", ventas = true, onVerPro, sesionActual, minutosApp, onCrearEntreno, oculto = false, esDemo = false }) {
+export default function ChatIA({ lang = "es", C, AC, cbFetch, equipo, equipoNombre = "", ventas = true, onVerPro, sesionActual, minutosApp, acciones, oculto = false, esDemo = false }) {
   const tx = textosChat(lang);
   const [abierto, setAbierto] = useState(false);
   const [estado, setEstado] = useState(null);
@@ -268,14 +304,15 @@ export default function ChatIA({ lang = "es", C, AC, cbFetch, equipo, equipoNomb
   /* Lo que pasa con «Crear en Entrenamiento» / «Enviar al equipo» de cada
      respuesta: { [id]: { busy, msg, ok } }. */
   const [accion, setAccion] = useState({});
-  const usarEntreno = async (m, enviar) => {
-    const e = leerEntrenamiento(m.respuesta);
-    if (!e || !onCrearEntreno) return;
-    setAccion((a) => ({ ...a, [m.id]: { busy: enviar ? "enviar" : "crear" } }));
+  /* Ejecuta una acción de la app sobre una respuesta (crear, aplicar,
+     convocar, enviar…). `cerrar`: si sale bien se cierra el panel porque la
+     app ya ha saltado a la sección donde se ha hecho. */
+  const ejecutar = async (m, clave, fn, cerrar) => {
+    setAccion((a) => ({ ...a, [m.id]: { busy: clave } }));
     let r = null;
-    try { r = await onCrearEntreno(e, { enviar, pregunta: m.pregunta }); } catch { r = { ok: false, msg: tx.errores.caido }; }
+    try { r = await fn(); } catch { r = { ok: false, msg: tx.errores.caido }; }
     setAccion((a) => ({ ...a, [m.id]: { busy: null, msg: r?.msg || "", ok: !!r?.ok } }));
-    if (r?.ok && !enviar) setAbierto(false);
+    if (r?.ok && cerrar) setAbierto(false);
   };
   const fin = useRef(null);
   const caja = useRef(null);
@@ -374,6 +411,59 @@ export default function ChatIA({ lang = "es", C, AC, cbFetch, equipo, equipoNomb
   /* Separador entre conversaciones del historial. */
   const conCortes = useMemo(() => mensajes.map((m, i) => ({ m, corte: i > 0 && mensajes[i - 1].conversacion !== m.conversacion })), [mensajes]);
 
+  /* Los botones de cada respuesta: lo que la app puede hacer con ella. */
+  const Acciones = ({ m }) => {
+    if (!acciones) return null;
+    const e = acciones.entreno ? leerEntrenamiento(m.respuesta) : null;
+    const al = !e && acciones.alineacion ? leerAlineacion(m.respuesta) : null;
+    if (!e && !al) return null;
+    const st = accion[m.id] || {};
+    const btn = "text-[12px] px-2.5 py-1.5 rounded-lg disabled:opacity-50";
+    const prim = { background: AC, color: C.sobre || "#fff" };
+    const sec = { border: `1px solid ${C.line}`, color: C.chalk };
+    const wa = { background: "#25D366", color: "#fff" };
+    const enlace = (texto, clave, alPulsar) => (
+      <a href={`https://wa.me/?text=${encodeURIComponent(texto)}`} target="_blank" rel="noreferrer"
+        onClick={() => ejecutar(m, clave, alPulsar, false)} className={`${btn} font-semibold inline-block`} style={wa}>
+        💬 {tx[clave]}
+      </a>
+    );
+    return (
+      <div className="mt-2 pt-2 border-t space-y-1.5" style={{ borderColor: C.line }}>
+        <div className="flex flex-wrap gap-1.5">
+          {e && (
+            <>
+              <button onClick={() => ejecutar(m, "crear", () => acciones.entreno.crear(e, { pregunta: m.pregunta }), true)} disabled={!!st.busy} className={`${btn} font-semibold`} style={prim}>
+                {st.busy === "crear" ? tx.creando : `🏋️ ${tx.crear}`}
+              </button>
+              <button onClick={() => ejecutar(m, "enviar", () => acciones.entreno.crear(e, { pregunta: m.pregunta, enviar: true }), false)} disabled={!!st.busy} className={btn} style={sec}>
+                {st.busy === "enviar" ? tx.enviando : `📤 ${tx.enviarEq}`}
+              </button>
+              {enlace(acciones.entreno.whatsapp(e, m.pregunta), "waEntreno", () => acciones.entreno.crear(e, { pregunta: m.pregunta, quedarse: true }))}
+            </>
+          )}
+          {al && (
+            <>
+              {acciones.alineacion.aplicar && (
+                <button onClick={() => ejecutar(m, "aplicarAl", () => acciones.alineacion.aplicar(al), true)} disabled={!!st.busy} className={`${btn} font-semibold`} style={prim}>
+                  📋 {tx.aplicarAl}
+                </button>
+              )}
+              {acciones.alineacion.convocar && (
+                <button onClick={() => ejecutar(m, "convocar", () => acciones.alineacion.convocar(al), true)} disabled={!!st.busy} className={btn} style={sec}>
+                  ✅ {tx.convocar}
+                </button>
+              )}
+              {acciones.alineacion.aplicar && enlace(acciones.alineacion.whatsappAlineacion(al), "waAl", () => acciones.alineacion.aplicar(al, { quedarse: true }))}
+              {acciones.alineacion.convocar && enlace(acciones.alineacion.whatsappConvocatoria(al), "waConv", () => acciones.alineacion.convocar(al, { quedarse: true, enviada: true }))}
+            </>
+          )}
+        </div>
+        {st.msg && <div className="text-[11.5px]" role="status" style={{ color: st.ok ? (C.green || "#2E9E4F") : (C.red || "#E53935") }}>{st.msg}</div>}
+      </div>
+    );
+  };
+
   if (oculto) return null;
   const punto = semaforo && premium && (agotado || uso?.aviso || servicio !== "activo") ? semaforo.c : null;
 
@@ -463,21 +553,7 @@ export default function ChatIA({ lang = "es", C, AC, cbFetch, equipo, equipoNomb
                   <div className="flex justify-start">
                     <div className="max-w-[92%] rounded-2xl rounded-bl-sm px-3 py-2 border" style={{ borderColor: C.line, background: C.panel2 }}>
                       {m.pendiente ? <span className="text-sm" style={{ color: C.dim }}>{tx.pensando}</span> : <Respuesta texto={m.respuesta} C={C} />}
-                      {!m.pendiente && onCrearEntreno && leerEntrenamiento(m.respuesta) && (
-                        <div className="mt-2 pt-2 border-t space-y-1.5" style={{ borderColor: C.line }}>
-                          <div className="flex flex-wrap gap-1.5">
-                            <button onClick={() => usarEntreno(m, false)} disabled={!!accion[m.id]?.busy}
-                              className="text-[12px] px-2.5 py-1.5 rounded-lg font-semibold disabled:opacity-50" style={{ background: AC, color: C.sobre || "#fff" }}>
-                              {accion[m.id]?.busy === "crear" ? tx.creando : `🏋️ ${tx.crear}`}
-                            </button>
-                            <button onClick={() => usarEntreno(m, true)} disabled={!!accion[m.id]?.busy}
-                              className="text-[12px] px-2.5 py-1.5 rounded-lg border disabled:opacity-50" style={{ borderColor: C.line, color: C.chalk }}>
-                              {accion[m.id]?.busy === "enviar" ? tx.enviando : `📤 ${tx.enviarEq}`}
-                            </button>
-                          </div>
-                          {accion[m.id]?.msg && <div className="text-[11.5px]" role="status" style={{ color: accion[m.id].ok ? (C.green || "#2E9E4F") : (C.red || "#E53935") }}>{accion[m.id].msg}</div>}
-                        </div>
-                      )}
+                      {!m.pendiente && <Acciones m={m} />}
                       {!m.pendiente && (
                         <div className="flex justify-end mt-1">
                           <button onClick={() => copiar(m)} className="text-[11px] px-1.5 py-0.5 rounded" style={{ color: C.dim }}>{copiado === m.id ? `✓ ${tx.copiado}` : tx.copiar}</button>

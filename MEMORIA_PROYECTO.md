@@ -160,6 +160,9 @@ Todo el detalle en `CHAT_IA.md`. Resumen:
   visor sin asteriscos. `pruebas/todas.mjs` ya cuenta bien el resumen de cada archivo (antes los
   avisos por stderr lo tapaban): 1023 ✓ / 1162 ✓.
 
+- v3.21.3 (misma rama): acciones también para alineación y convocatoria (ChatIA.leerAlineacion;
+  App.aplicarAlineacionIA / convocarIA) y enlaces de WhatsApp que además lo dejan hecho. Las
+  peticiones de convocatoria van por la vía estructurada de la alineación.
 - v3.21.2 (rama `claude/chat-crear-entreno`, SIN FUSIONAR): botones «Crear en Entrenamiento» y
   «Enviar al equipo» bajo cada sesión del asistente (ChatIA.leerEntrenamiento lee el formato de
   textoEntrenamiento; App.crearEntrenoDesdeIA monta trainBlocks/trainMeta o usa publicarSesion).

@@ -366,7 +366,15 @@ const leida = UI.leerEntrenamiento(sesionTxt);
 dice("el panel lee la sesión del asistente (para crearla en Entrenamiento)", leida && leida.total === 75 && leida.bloques.length === 5 && leida.bloques.reduce((a, b) => a + b.minutos, 0) === 75 && leida.titulo === "Salida de balón" && leida.objetivo === "Salir jugando desde atrás", JSON.stringify(leida)?.slice(0, 200));
 dice("con partes, biblioteca y textos de cada bloque", leida?.bloques[0].parte === "calentamiento" && leida.bloques[4].parte === "vuelta_calma" && leida.bloques[0].deBiblioteca && leida.bloques[0].titulo === "Rondo 4 contra 1 a dos toques" && leida.bloques[0].organizacion === "Dos rondos de 5" && leida.bloques[2].reglas === "Presión de dos");
 dice("una respuesta normal no es una sesión", UI.leerEntrenamiento("**Minutos**\n- JG01 lleva 10'") === null && UI.leerEntrenamiento("") === null);
-dice("el asistente sabe que hay botones para crear y enviar sesiones", L.INSTRUCCIONES.includes("«Crear en Entrenamiento»") && L.INSTRUCCIONES.includes("«Enviar al equipo»"));
+dice("el asistente sabe que hay botones para crear, aplicar y enviar por WhatsApp", ["«Crear en Entrenamiento»", "«Enviar al equipo»", "«Aplicar en Alineación»", "«Crear convocatoria»", "«Convocatoria por WhatsApp»"].every((x) => L.INSTRUCCIONES.includes(x)));
+dice("«haz la convocatoria del sábado» va por la vía de la alineación", L.tipoConsulta("Haz la convocatoria para el partido del sábado") === "alineacion" && L.tipoConsulta("¿Quién estuvo convocado el sábado?") === "libre");
+/* La alineación del asistente, leída por el panel */
+const alTxt = L.textoAlineacion(propuesta, prepAl);
+const alLeida = UI.leerAlineacion(alTxt);
+dice("el panel lee la alineación (sistema, 11 titulares con puesto y dorsal, banquillo)", alLeida && alLeida.sistema === "1-4-3-3" && alLeida.titulares.length === 11 && alLeida.titulares[0].puesto === "Portero" && alLeida.titulares[0].nombre === "JG01" && alLeida.titulares[0].dorsal === 1 && alLeida.banquillo.length === ca.banquillo.length, JSON.stringify(alLeida)?.slice(0, 160));
+const alCorta = UI.leerAlineacion(L.textoAlineacion({ sistema: "1-4-3-3", titulares: [{ puesto: "Portero", codigo: "JG01" }], banquillo: [] }, { ...prepAl, plantilla: plant.slice(0, 2) }));
+dice("una alineación incompleta no cuela «(Faltan titulares…)» como jugador", alCorta && alCorta.titulares.length === 2 && alCorta.titulares.every((x) => /^JG\d\d$/.test(x.nombre)), JSON.stringify(alCorta));
+dice("una sesión no es una alineación y al revés", UI.leerAlineacion(sesionTxt) === null && UI.leerEntrenamiento(alTxt) === null);
 dice("guiones bajos dentro de palabras no se tocan", ver("vuelta_calma y _cursiva_") === "vuelta_calma y cursiva");
 
 /* Borrar */

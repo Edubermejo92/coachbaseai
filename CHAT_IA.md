@@ -119,6 +119,20 @@ inventados, con su organización, reglas, material y variantes. El panel lee la 
 respuesta (el servidor siempre la escribe con el mismo formato), así que no hace falta guardar nada
 nuevo en Supabase. Solo aparece para quien puede editar o proponer entrenamientos.
 
+## Que el asistente lo haga, no solo lo cuente (v3.21.3, misma rama)
+
+Debajo de cada respuesta que se puede llevar a la app salen sus botones, y cada enlace de WhatsApp
+además lo deja hecho en su pantalla (mismo formato de mensaje que la app):
+
+| Pides | Botones |
+|---|---|
+| Un entrenamiento («haz un entrenamiento de 60′ para hoy») | Crear en Entrenamiento · Enviar al equipo · Entrenamiento por WhatsApp |
+| Una alineación o una convocatoria («propón el once del sábado», «haz la convocatoria») | Aplicar en Alineación (sistema y once en el campo) · Crear convocatoria (titulares + banquillo, con rival, fecha, hora y lugar del próximo partido) · Alineación por WhatsApp · Convocatoria por WhatsApp (además la apunta como enviada, igual que desde Convocatoria) |
+
+Cada botón sale solo a quien tiene permiso en esa pantalla (editar entrenamiento o proponerlo,
+editar alineación o proponerla, editar convocatoria). El panel lee los jugadores por nombre y dorsal
+de la respuesta, así que también funciona con las respuestas del historial.
+
 ## Pendiente / siguientes pasos
 
 - «Guardar como entrenamiento» y «Aplicar alineación» desde una respuesta.
