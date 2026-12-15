@@ -1,3 +1,4 @@
+import Rffm from "./Rffm.jsx";
 import { useState, useEffect, useRef, useMemo, useCallback, lazy, Suspense } from "react";
 import { createPortal } from "react-dom";
 import { amazonES as amz } from "./materialAfiliado.js";
@@ -5960,13 +5961,14 @@ const jugFromAir = (r, i) => ({
    sin resultado. */
 const golOAir = (v) => (v === "" || v == null ? null : Number(v));
 const partToAir = (f, teamRec) => ({
-  Referencia: `${f.date || ""} ${f.home || ""}-${f.away || ""}`.trim().slice(0, 60),
+  Referencia: f.rffm || `${f.date || ""} ${f.home || ""}-${f.away || ""}`.trim().slice(0, 60),
   Fecha: f.date || null, Hora: f.time || "", Jornada: String(f.j || ""),
   Local: f.home || "", Visitante: f.away || "", Lugar: f.place || "",
   "Goles local": golOAir(f.hg), "Goles visitante": golOAir(f.ag),
   ...(teamRec ? { Equipo: [teamRec] } : {}),
 });
 const partFromAir = (r) => ({
+  rffm: /^RFFM:[LV]:\d+(?::\d{1,2})?$/.test(r.Referencia || "") ? r.Referencia : "",
   id: r.rec, rec: r.rec, date: r.Fecha || "", time: r.Hora || "", j: r.Jornada || "",
   home: r.Local || "", away: r.Visitante || "", place: r.Lugar || "",
   hg: r["Goles local"] ?? "", ag: r["Goles visitante"] ?? "",
@@ -15874,6 +15876,33 @@ export default function App() {
   }, [clubInfo.crest, crest]); // eslint-disable-line
   const [cloudMsg, setCloudMsg] = useState("");
   const teamRec = session?.team?.rec || "";
+  const [recargaRffm, setRecargaRffm] = useState(null);
+  useEffect(() => {
+    if (recargaRffm?.team !== teamRec || !teamRec) return;
+    let vivo = true;
+    airList("partidos", teamRec).then(rows => {
+      if (!vivo || !rows) return;
+      const nuevos = rows.map(partFromAir);
+      setFixtures(anteriores => {
+        const locales = anteriores.filter(f => !f.rec && !nuevos.some(n =>
+          n.date === f.date && normClub(n.home) === normClub(f.home) && normClub(n.away) === normClub(f.away)));
+        return [...nuevos, ...locales].sort((a,b) => a.date.localeCompare(b.date));
+      });
+    });
+    return () => { vivo=false; };
+  }, [recargaRffm, teamRec]);
+  const mostrarRffm = () => teamRec && !esDemo && can("editCal") &&
+    ["entrenador","director","club","master"].includes(session.role);
+  const panelRffm = inicio => mostrarRffm() && (
+    <Rffm key={teamRec} equipo={teamRec} club={session.club} nombre={session.team.name}
+      f7={session.team.f7} inicio={inicio} pro={isPro} color={C}
+      solicitar={async (ruta, init) => {
+        const respuesta = await cbFetch(AIR + ruta, init);
+        if (!respuesta.ok || respuesta.status === 202) throw new Error("rffm");
+        return respuesta.json();
+      }}
+      alActualizar={team => setRecargaRffm({team})} />
+  );
   /* Al cambiar de categoría (el club "trabaja con" otra, ver irACategoria)
      teamRec cambia y este efecto se repite: trae la plantilla y el
      calendario de la categoría nueva. Antes "if (js.length)" dejaba en
@@ -15939,13 +15968,19 @@ export default function App() {
   const subirCalendario = async () => {
     if (!teamRec) { setCloudMsg("Este equipo todavía no está en la nube."); return; }
     setCloudMsg("Guardando calendario…");
-    const remotos = (await airList("partidos", teamRec)) || [];
+    const remotos = await airList("partidos", teamRec);
+    if (!remotos) { setCloudMsg("No se pudo comprobar el calendario. Reintenta con conexión."); return; }
     const porRec = new Map(remotos.map((r) => [r.rec, r]));
     for (const f of fixtures) {
+      // La sincronización puede haber cambiado la hora desde la última lectura.
+      // Las ediciones de un partido se guardan por separado en guardarFixture.
+      if (f.rffm) continue;
       if (f.rec && porRec.has(f.rec)) { await airEdit("partidos", f.rec, partToAir(f, teamRec)); porRec.delete(f.rec); }
       else { const rec = await airNew("partidos", partToAir(f, teamRec), f.id); if (rec) f.rec = rec; }
     }
-    for (const sobra of porRec.keys()) await airDrop("partidos", sobra);
+    for (const [sobra, r] of porRec) {
+      if (!partFromAir(r).rffm) await airDrop("partidos", sobra);
+    }
     setCloudOn(true);
     setCloudMsg(`✓ Calendario guardado (${fixtures.length} partidos)`);
     setTimeout(() => setCloudMsg(""), 5000);
@@ -19122,6 +19157,7 @@ export default function App() {
     .replace(/\b(club|deportivo|deportiva|c ?d|a ?d|c ?f|f ?c|u ?d|s ?a ?d|escuela|futbol|de|del)\b/g, " ")
     .replace(/\b\d+\b/g, " ").replace(/\s+/g, " ").trim();
   const ladoNuestro = (f) => {
+    if (f.rffm) return f.rffm.startsWith("RFFM:L:") ? "home" : "away";
     const mio = normClub(session?.club);
     if (mio && normClub(f.home).includes(mio)) return "home";
     if (mio && normClub(f.away).includes(mio)) return "away";
@@ -19140,6 +19176,10 @@ export default function App() {
     return lado ? lado === "home" : normClub(f.place).trim() === "casa";
   };
   const useAsNext = (f) => {
+    const parteRffm = Number(f.rffm?.split(":")[3]);
+    if (!enJuego && parteRffm > 0 && parteRffm <= 60) {
+      setMatchCfg(c => ({ ...c, halfMin: parteRffm }));
+    }
     setMatchInfo({ rival: rivalDeFixture(f), fecha: f.date, hora: f.time || "—", lugar: f.place || "—", j: f.j || "", casa: jugamosEnCasa(f), partido: String(f.rec || f.id || "") });
     setTab("partido");
   };
@@ -20047,6 +20087,7 @@ export default function App() {
     const canEdit = can("editCal");
     return (
       <div className="space-y-4">
+        {panelRffm(false)}
         <Card title={t("ca.teamCrest")}>
           <div className="flex items-center gap-4">
             <Crest src={teamCrest} name={session.team.name} size={56} />
@@ -20129,8 +20170,7 @@ export default function App() {
             </div>
             {calMsg && <div className="text-xs mt-2" style={{ color: calMsg.startsWith("✓") ? C.green : C.warn }}>{calMsg}</div>}
             <div className="text-[11px] mt-3 leading-relaxed" style={{ color: C.dim }}>
-              El calendario es el de tu equipo y lo cargas tú: descárgalo de tu federación o de la app del club y súbelo aquí. CoachBase no
-              copia datos de webs de terceros.
+              También puedes importar un archivo de tu federación o añadir partidos a mano.
             </div>
           </Card>
         )}
@@ -23233,6 +23273,8 @@ export default function App() {
           );
         })()}
       </div>
+
+      {panelRffm(true)}
 
       {/* Notificaciones de propuestas del segundo entrenador. Antes solo las
           veía el entrenador principal (session?.role === "entrenador"): el
@@ -30485,7 +30527,7 @@ export default function App() {
         cerrarManual={() => setVerNovedades(false)} personalizar={abrirAccesos}
         puedeMostrar={["inicio", "mihijo"].includes(tab) && !running && !accountOpen && !profile && !guia && !proModal && !trialWarn && !sincroOpen && !accOpen && !hayVersion}
         probar={() => { setAccountOpen(false); probarMenu.current?.(); }}
-        grupos={modeloNav.grupos.length > 1} busqueda={modeloNav.opciones.length > 4} accesos={modeloNav.opciones.length > 1} />
+        rffm={!!mostrarRffm()} grupos={modeloNav.grupos.length > 1} busqueda={modeloNav.opciones.length > 4} accesos={modeloNav.opciones.length > 1} />
       {/* Asistente IA: cuerpo técnico y dirección, nunca familia ni jugador.
           Se esconde en Modo partido para no tapar el reloj ni los cambios.
           Si es PRO, si le quedan consultas y si el equipo es suyo lo decide

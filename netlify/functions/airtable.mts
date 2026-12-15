@@ -1,3 +1,4 @@
+import { opcionesRffm, vinculoRffm, sincronizarRffm } from "../lib/rffm.mts";
 import { conCors } from "../lib/cors.mts";
 import { anotarCuentaBorrada, cuentaBorrada } from "../lib/cuentas-borradas.mts";
 import { contarLlamadas, leerUso } from "../lib/uso-airtable.mts";
@@ -1107,6 +1108,32 @@ const atender = async (req: Request) => {
   const filasDeEquipo = (recurso: string, teamId: string) => filasDeEquipos(recurso, [teamId]);
 
   try {
+    if (res === "rffm") {
+      const team = url.searchParams.get("team") || "";
+      if (!supabaseActivo()) return j({ error: "sin_supabase" }, 503);
+      if (!ES_REC.test(team) || !sesion?.id || !["entrenador","director","club","master"].includes(rolKey(sesion.rol))
+          || !(await puedeEquipo(team))) return j({ error: "no_autorizado" }, 403);
+      try {
+        if (req.method === "GET") return j(url.searchParams.has("lista")
+          ? await opcionesRffm(url.searchParams) : { vinculo: await vinculoRffm(team) });
+        if (req.method === "DELETE") {
+          await sbRest(`rffm_equipos?equipo=eq.${team}`, {method:"DELETE", prefer:"return=minimal"});
+          return j({ok:true});
+        }
+        if (req.method !== "POST") return j({error:"metodo"},405);
+        const b=await req.json();
+        if (b.accion === "conectar") return j(await sincronizarRffm(team,b.seleccion,String(sesion.id)));
+        if (b.accion === "actualizar") {
+          const v=await vinculoRffm(team);
+          if (!v) return j({error:"desconectado"},409);
+          return j(await sincronizarRffm(team,v.seleccion,null));
+        }
+        return j({error:"accion"},400);
+      } catch {
+        return j({error:"rffm_no_disponible"},502);
+      }
+    }
+
     /* ================= EQUIPOS (gestión del Master) ================= */
     if (res === "equipos") {
       if (req.method === "GET") {

@@ -22,7 +22,7 @@ fs.rmSync(tmp);
 
 export const SB = "https://sb.test";
 /* Tablas que no vienen de Airtable (supabase/migrations/…_avisos.sql). */
-const EXTRA = ["push_material", "push_suscripciones", "push_programados", "push_enviados", "retransmisiones", "vivo_avisos", "avisos_propios", "avisos_silenciados", "chat_ia_uso", "chat_ia_mensajes"];
+const EXTRA = ["rffm_equipos", "push_material", "push_suscripciones", "push_programados", "push_enviados", "retransmisiones", "vivo_avisos", "avisos_propios", "avisos_silenciados", "chat_ia_uso", "chat_ia_mensajes"];
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json" } });
 const ident = (s) => {
   if (!/^[a-z_][a-z0-9_]*$/.test(s)) throw new Error(`identificador raro: ${s}`);
@@ -57,7 +57,7 @@ export async function crearFakeSupabase(datos) {
   };
   const jsonDe = async (sql, params) => {
     /* Las tablas de avisos no tienen _orden: se respeta el orden de la consulta. */
-    const orden = /public\."(push_\w+|retransmisiones|vivo_avisos|avisos_propios|avisos_silenciados|chat_ia_\w+)"/.test(sql) ? "" : " order by x._orden";
+    const orden = /public\."(rffm_equipos|push_\w+|retransmisiones|vivo_avisos|avisos_propios|avisos_silenciados|chat_ia_\w+)"/.test(sql) ? "" : " order by x._orden";
     const [r] = await filas(`with x as (${sql}) select coalesce(json_agg(x${orden}), '[]'::json)::text as j from x`, params);
     return JSON.parse(r.j);
   };
@@ -77,6 +77,12 @@ export async function crearFakeSupabase(datos) {
           : `select public.chat_ia_cerrar($1, $2, $3, $4, $5, $6) as v`;
         const params = fn === "chat_ia_reservar" ? [a.p_usuario, a.p_mes, a.p_limite] : [a.p_usuario, a.p_mes, a.p_ok, a.p_entrada, a.p_salida, a.p_cache];
         try { const [r] = await filas(sql, params); return J(r.v); } catch (e) { return J({ message: e.message }, 400); }
+      }
+      if (fn === "rffm_sincronizar") {
+        const a = JSON.parse(init.body);
+        const [r] = await filas("select public.rffm_sincronizar($1,$2,$3,$4) as v",
+          [a.p_equipo, JSON.stringify(a.p_seleccion), a.p_autor, JSON.stringify(a.p_partidos)]);
+        return J(r.v);
       }
       if (fn !== "_secreto") return J({ message: `rpc ${fn}` }, 404);
       const [r] = await filas(`select public._secreto($1) as v`, [JSON.parse(init.body).nombre]);
@@ -104,7 +110,7 @@ export async function crearFakeSupabase(datos) {
       if (m === "GET") {
         /* order=col.asc|desc, como PostgREST; sin él, el orden natural de la tabla. */
         const [oc, od] = String(url.searchParams.get("order") || "").split(".");
-        const ord = oc ? `${ident(oc)} ${od === "desc" ? "desc" : "asc"}` : !EXTRA.includes(tabla) ? "_orden" : tabla === "retransmisiones" || tabla === "avisos_silenciados" || tabla === "chat_ia_mensajes" ? "creado" : tabla === "chat_ia_uso" ? "usuario" : "id";
+        const ord = oc ? `${ident(oc)} ${od === "desc" ? "desc" : "asc"}` : !EXTRA.includes(tabla) ? "_orden" : tabla === "rffm_equipos" ? "equipo" : tabla === "retransmisiones" || tabla === "avisos_silenciados" || tabla === "chat_ia_mensajes" ? "creado" : tabla === "chat_ia_uso" ? "usuario" : "id";
         return J(await jsonDe(`select * from ${T} ${where} order by ${ord} ${limit != null ? `limit ${limit}` : ""} offset ${offset}`, params));
       }
       const cuerpo = init.body ? JSON.parse(init.body) : null;

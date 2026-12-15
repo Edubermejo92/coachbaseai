@@ -32,7 +32,7 @@ function leer(clave) {
   try { return localStorage.getItem(clave); } catch { return null; }
 }
 
-export default function Novedades({ usuario, version, lang, C, manual, cerrarManual, personalizar, puedeMostrar, busqueda, accesos, grupos, probar }) {
+export default function Novedades({ usuario, version, lang, C, manual, cerrarManual, personalizar, puedeMostrar, busqueda, accesos, grupos, probar, rffm }) {
   const clave = "cb_novedades:" + usuario;
   const build = paquete?.includes("/assets/") ? paquete : version;
   const [anterior] = useState(() => leer(clave));
@@ -64,8 +64,10 @@ export default function Novedades({ usuario, version, lang, C, manual, cerrarMan
   }[lang] || [];
   const accion = { es: "Probar menú", en: "Try menu", pt: "Testar menu", fr: "Essayer le menu", de: "Menü testen" };
   const filas = [
-    version === "3.23.1" && grupos && menu[0],
-    version === "3.23.1" && busqueda && menu[1],
+    version === "3.24.0" && rffm && "Vincula tu equipo de la RFFM desde Inicio o Calendario. Confirma la competición, el grupo y la letra del equipo.",
+    version === "3.24.0" && rffm && "Se actualizan fechas, campos y resultados. Los minutos individuales siguen en Modo partido.",
+    !rffm && grupos && menu[0],
+    !rffm && busqueda && menu[1],
     accesos && t[6], t[7],
   ].filter(Boolean);
   return (
