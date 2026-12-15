@@ -1,0 +1,30 @@
+.cb-news {
+  margin: auto;
+  width: min(27rem, calc(100vw - 28px));
+  max-height: 88vh;
+  max-height: 88dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: none;
+  padding: 0;
+  border-radius: 22px;
+  box-shadow: 0 20px 70px #00181150;
+}
+.cb-news::backdrop { background: #041b17aa; }
+html:has(.cb-news[open]) { overflow: hidden; }
+.cb-news header {
+  padding: 8px 12px 20px 20px;
+  background: radial-gradient(circle at 95% 115%, transparent 58px, #cdf58130 59px 60px, transparent 61px), #103c32;
+  color: #cdf581;
+}
+.cb-news-check {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  background: #cdf581;
+  color: #103c32;
+  border-radius: 50%;
+  font-weight: bold;
+  text-align: center;
+}
+.cb-news button:focus-visible { outline: 3px solid #579efe; outline-offset: -3px; }

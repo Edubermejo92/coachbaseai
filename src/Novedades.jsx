@@ -1,0 +1,87 @@
+import { useEffect, useRef, useState } from "react";
+import "./novedades.css";
+
+const textos = {
+  es: ["Novedades", "Tu app está al día", "Continuar", "Personalizar accesos",
+    "El inicio destaca lo que toca hoy y cambia entre entrenamiento, partido y descanso.",
+    "Encuentra tus herramientas por grupos y consulta la alineación con más contraste.",
+    "Elige cuatro accesos para el móvil. Puedes deshacer y rehacer tus cambios.",
+    "Vuelve a consultar las novedades desde Mi cuenta cuando quieras."],
+  en: ["What's new", "You're up to date", "Continue", "Customise shortcuts",
+    "Home adapts to today's training, match or rest day.", "Find tools by group and view lineups with improved contrast.",
+    "Choose four mobile shortcuts. You can undo and redo changes.", "See what's new again at any time in My account."],
+  fr: ["Nouveautés", "Votre appli est à jour", "Continuer", "Personnaliser les raccourcis",
+    "L’accueil s’adapte à la journée de match, d’entraînement ou de repos.", "Retrouvez les outils par groupe et la composition avec plus de contraste.",
+    "Choisissez quatre raccourcis mobiles. Vous pouvez annuler et rétablir les modifications.", "Retrouvez les nouveautés à tout moment dans Mon compte."],
+  pt: ["Novidades", "A aplicação está atualizada", "Continuar", "Personalizar atalhos",
+    "O início adapta-se ao treino, jogo ou descanso de hoje.", "Encontre as ferramentas por grupo e veja o onze com mais contraste.",
+    "Escolha quatro atalhos no telemóvel. Pode desfazer e refazer as alterações.", "Consulte as novidades em A minha conta quando quiser."],
+  de: ["Neuigkeiten", "Deine App ist aktuell", "Weiter", "Schnellzugriffe anpassen",
+    "Die Startseite passt sich an Training, Spiel oder Ruhetag an.", "Die Werkzeuge sind gruppiert und die Aufstellung hat mehr Kontrast.",
+    "Wähle vier mobile Schnellzugriffe. Änderungen kannst du rückgängig machen und wiederholen.", "Die Neuigkeiten findest du jederzeit unter Mein Konto."],
+};
+export const tituloNovedades = lang => (textos[lang] || textos.es)[0];
+
+// Cada compilación publicada lleva una ruta con hash, aunque no cambie la
+// versión de package.json. En desarrollo se usa la versión de la app.
+const paquete = document.querySelector('script[type="module"][src]')?.getAttribute("src");
+const desdeAviso = new URLSearchParams(location.search);
+const enlaceDirecto = ["tab", "material", "pro"].some(k => desdeAviso.has(k));
+
+function leer(clave) {
+  try { return localStorage.getItem(clave); } catch { return null; }
+}
+
+export default function Novedades({ usuario, version, lang, C, manual, cerrarManual, personalizar, puedeMostrar, equipo, alineacion, accesos }) {
+  const clave = "cb_novedades:" + usuario;
+  const build = paquete?.includes("/assets/") ? paquete : version;
+  const [anterior] = useState(() => leer(clave));
+  const [pendiente, setPendiente] = useState(() => anterior !== build && !enlaceDirecto);
+  const ref = useRef(null);
+  const mostrar = manual || (pendiente && puedeMostrar);
+  useEffect(() => {
+    const sincronizar = e => { if (e.key === clave && e.newValue === build) setPendiente(false); };
+    window.addEventListener("storage", sincronizar);
+    return () => window.removeEventListener("storage", sincronizar);
+  }, [clave, build]);
+  useEffect(() => {
+    if (!mostrar) return;
+    const ventana = ref.current;
+    ventana.showModal();
+    // Se registra al mostrarla, incluso si se recarga sin pulsar Continuar.
+    try { localStorage.setItem(clave, build); } catch { /* Se mantiene en memoria. */ }
+    return () => ventana.close();
+  }, [mostrar, clave, build]);
+
+  const t = textos[lang] || textos.es;
+  const cerrar = () => { setPendiente(false); cerrarManual(); };
+  const filas = [
+    version === "3.22.0" && equipo && t[4],
+    version === "3.22.0" && alineacion && t[5],
+    accesos && t[6], t[7],
+  ].filter(Boolean);
+  return (
+    <dialog ref={ref} className="cb-news" aria-labelledby="cb-news-title" onCancel={cerrar}
+      onClick={e => { if (e.target === e.currentTarget) cerrar(); }}
+      style={{ background: C.panel, color: C.chalk }}>
+      <div>
+        <header>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold tracking-widest uppercase">{t[0]} · v{version}</span>
+            <button type="button" className="size-11 text-xl" aria-label={t[2]} onClick={cerrar}>×</button>
+          </div>
+          <h2 id="cb-news-title" className="text-2xl font-bold text-white">{t[1]}</h2>
+        </header>
+        <ul className="px-5 py-4 space-y-3">
+          {filas.map(texto => <li key={texto} className="flex gap-3 text-sm leading-5">
+            <span aria-hidden="true" className="cb-news-check">✓</span><span>{texto}</span>
+          </li>)}
+        </ul>
+        <footer className="flex flex-col gap-1 px-5 pb-4">
+          <button type="button" autoFocus className="min-h-12 rounded-xl font-semibold" style={{ background: C.mando, color: C.sobre }} onClick={cerrar}>{t[2]}</button>
+          {accesos && <button type="button" className="min-h-11 text-sm underline" onClick={() => { cerrar(); personalizar(); }}>{t[3]}</button>}
+        </footer>
+      </div>
+    </dialog>
+  );
+}

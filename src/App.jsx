@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useMemo, useCallback, lazy, Suspense } fro
 import { createPortal } from "react-dom";
 import { amazonES as amz } from "./materialAfiliado.js";
 import { useMaterial, PreferenciasMaterial, SeleccionMaterial, personalizados } from "./MaterialAfiliado.jsx";
+import Novedades, { tituloNovedades } from "./Novedades.jsx";
 import InicioEquipo from "./InicioEquipo.jsx";
 import Navegacion, { AjustesNavegacion } from "./Navegacion.jsx";
 import { crearNavegacion, leerHistorial, editarAccesos } from "./navegacion.js";
@@ -17382,20 +17383,9 @@ export default function App() {
     setVersionTapada(versionNueva);
     try { localStorage.setItem("cb_version_oculta", versionNueva); } catch { /* se tapa hasta recargar */ }
   };
-  /* Recargar a secas no basta: el service worker sigue sirviendo el JS que
-     tiene guardado, y en un WebView eso puede durar días. Se tira su caché
-     y se le da de baja -main.jsx lo vuelve a registrar al cargar-, y recién
-     entonces se recarga. Pase lo que pase se recarga: si algo de esto falla,
-     peor es dejar a la persona mirando una franja que no hace nada. */
-  const actualizarVersion = async () => {
-    try {
-      if (typeof caches !== "undefined") await Promise.all((await caches.keys()).map((k) => caches.delete(k)));
-      const reg = await navigator.serviceWorker?.getRegistration();
-      if (reg) await reg.unregister();
-    } catch { /* se recarga igual */ }
-    /* Y no `reload()`: en un WebView una recarga puede volver a servir lo que
-       ya tenía. Se navega a una dirección que no ha visto nunca, que no hay
-       forma de sacar de ninguna caché. El `cb` se quita nada más cargar. */
+  /* La navegación va primero a la red y los assets tienen hash. Conservar
+     el service worker mantiene la suscripción push y el soporte offline. */
+  const actualizarVersion = () => {
     try {
       const u = new URL(window.location.href);
       u.searchParams.set("cb", String(Date.now()));
@@ -17445,6 +17435,15 @@ export default function App() {
     pushListo: notisOk && pushEstado === "ok",
     peticion: peticionMaterial, lang,
   });
+  const [verNovedades, setVerNovedades] = useState(false);
+  const abrirAccesos = () => {
+    setAccountOpen(true);
+    requestAnimationFrame(() => {
+      const bloque = document.querySelector(".cb-nav-settings");
+      bloque?.scrollIntoView({ block: "center" });
+      bloque?.querySelector("button")?.focus({ preventScroll: true });
+    });
+  };
   const [accountOpen, setAccountOpen] = useState(false);
   const [accCur, setAccCur] = useState("");
   const [accNew, setAccNew] = useState("");
@@ -17581,6 +17580,11 @@ export default function App() {
           📘 {t("gu.account")}
         </button>
 
+        <button type="button" onClick={() => setVerNovedades(true)}
+          className="w-full mb-4 min-h-11 flex justify-between items-center border rounded-lg px-3 text-sm"
+          style={{ borderColor: C.line, color: C.chalk }}>
+          <span>{tituloNovedades(lang)}</span><span>v{APP_VERSION} ›</span>
+        </button>
         {/* ---- MI EQUIPO ----
             Cambiarse de equipo es cosa de cada uno: la gente cambia a mitad de
             temporada y no puede depender de que el Master esté disponible. */}
@@ -30475,6 +30479,11 @@ export default function App() {
 
       {renderProfile()}
       {renderAccount()}
+      <Novedades key={session.userId || session.email} usuario={session.userId || session.email}
+        version={APP_VERSION} lang={lang} C={C} manual={verNovedades}
+        cerrarManual={() => setVerNovedades(false)} personalizar={abrirAccesos}
+        puedeMostrar={["inicio", "mihijo"].includes(tab) && !running && !accountOpen && !profile && !guia && !proModal && !trialWarn && !sincroOpen && !accOpen && !hayVersion}
+        equipo={tab === "inicio" && !esCuentaClub} alineacion={visibleTabs.includes("alineacion")} accesos={modeloNav.opciones.length > 1} />
       {/* Asistente IA: cuerpo técnico y dirección, nunca familia ni jugador.
           Se esconde en Modo partido para no tapar el reloj ni los cambios.
           Si es PRO, si le quedan consultas y si el equipo es suyo lo decide
