@@ -64,8 +64,9 @@ export default function Novedades({ usuario, version, lang, C, manual, cerrarMan
   }[lang] || [];
   const accion = { es: "Probar menú", en: "Try menu", pt: "Testar menu", fr: "Essayer le menu", de: "Menü testen" };
   const filas = [
-    version === "3.26.0" && rffm && "Abre el panel del club desde Inicio o Calendario para consultar el próximo partido y las jornadas de tu equipo.",
-    version === "3.26.0" && rffm && "Consulta la clasificación, los goleadores y los enlaces a las actas de la RFFM.",
+    version === "3.26.1" && lang === "es" && "En la pizarra, toca Eliminar y después la ficha o el trazo. Usa Deshacer para recuperarlo.",
+    version === "3.26.1" && lang === "es" && "En Herramientas encontrarás cada botón con su nombre, los colores y el grosor del trazo.",
+    version === "3.26.1" && rffm && "Abre el panel del club desde Inicio o Calendario para consultar el próximo partido, la clasificación y los goleadores.",
     !rffm && grupos && menu[0],
     !rffm && busqueda && menu[1],
     accesos && t[6], t[7],
