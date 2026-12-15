@@ -1,5 +1,5 @@
 import Rffm from "./Rffm.jsx";
-import GoleadoresRffm from "./GoleadoresRffm.jsx";
+import EstadisticasRffm from "./GoleadoresRffm.jsx";
 import { useState, useEffect, useRef, useMemo, useCallback, lazy, Suspense } from "react";
 import { createPortal } from "react-dom";
 import { amazonES as amz } from "./materialAfiliado.js";
@@ -4779,7 +4779,7 @@ const FIXTURES_INIT = [];
 const TAB_LABEL = { inicio: "Inicio", jugadores: "Jugadores", alineacion: "Alineación", convocatoria: "Convocatoria", partido: "Modo partido", usuarios: "Usuarios" };
 /* ---------------- Airtable (conexión app <-> base) ---------------- */
 const AIR = "/.netlify/functions/airtable";
-const obtenerGoleadores = async equipo => {
+const obtenerEstadisticasRffm = async equipo => {
   const r = await cbFetch(AIR + "?res=rffm&goleadores=1&team=" + encodeURIComponent(equipo), {cache:"no-store"});
   if (!r.ok) throw new Error("rffm");
   return r.json();
@@ -29289,9 +29289,8 @@ export default function App() {
     );
     return (
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Lo primero que mira cualquier entrenador -cómo va la temporada- no
-            estaba en ninguna parte de esta pantalla: había que sumar a mano
-            los resultados de los botones de abajo. */}
+        <EstadisticasRffm key={teamRec} equipo={!esDemo && ["entrenador","director","club","master"].includes(session.role) ? teamRec : ""}
+          jugadores={players} obtener={obtenerEstadisticasRffm} Card={Card} C={C} tienePartidos={sortedFix.some(f=>f.rffm)}>
         {balance.jugados > 0 && (
           <div className="lg:col-span-2">
             <Card title={t("st.balance")}>
@@ -29313,9 +29312,6 @@ export default function App() {
             </Card>
           </div>
         )}
-        {teamRec && !esDemo && ["entrenador","director","club","master"].includes(session.role) &&
-          sortedFix.some(f=>f.rffm) &&
-          <GoleadoresRffm key={teamRec} equipo={teamRec} jugadores={players} obtener={obtenerGoleadores} Card={Card} C={C} />}
         {/* ---- Partido a partido ----
              Los cuatro cuadros de arriba son la foto de hoy. Esto es la
              temporada: cada partido guardado con su acta y la ficha de cada
@@ -29501,6 +29497,7 @@ export default function App() {
             </Card>
           </div>
         )}
+        </EstadisticasRffm>
         {/* ---- La plantilla de hoy ----
              Debajo de la temporada a propósito: al entrar, lo primero que
              tiene que verse es cómo va el equipo -el balance y la tabla-, no

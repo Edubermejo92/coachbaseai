@@ -1115,8 +1115,8 @@ const atender = async (req: Request) => {
           || !(await puedeEquipo(team))) return j({ error: "no_autorizado" }, 403);
       try {
         if (req.method === "GET" && url.searchParams.has("goleadores")) {
-          const [v]=await sbRest(`rffm_equipos?select=goleadores,actualizado,seleccion&equipo=eq.${team}`);
-          return j(v ? {goleadores:v.goleadores, actualizado:v.actualizado, titulo:v.seleccion.titulo} : null);
+          const [v]=await sbRest(`rffm_equipos?select=balance,goleadores,actualizado,seleccion&equipo=eq.${team}`);
+          return j(v ? {balance:v.balance,goleadores:v.goleadores, actualizado:v.actualizado, titulo:v.seleccion.titulo, nombre:v.seleccion.nombre} : null);
         }
         if (req.method === "GET") return j(url.searchParams.has("lista")
           ? await opcionesRffm(url.searchParams) : { vinculo: await vinculoRffm(team) });

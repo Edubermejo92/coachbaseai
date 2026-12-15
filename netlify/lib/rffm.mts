@@ -6,7 +6,7 @@ function exigir(ok: unknown) { if (!ok) throw new Error("rffm_datos"); }
 const nombre = (v: unknown) => typeof v === "string" ? v.trim().slice(0, 170) : "";
 const cache = new Map<string,{hasta:number, datos:any}>();
 
-// Solo el selector público y el calendario. No se aceptan URLs del cliente.
+// Solo rutas de competición públicas. No se aceptan URLs del cliente.
 async function leer(ruta: string) {
   const copia = cache.get(ruta);
   if (copia && copia.hasta > Date.now()) return copia.datos;
@@ -23,6 +23,13 @@ async function leer(ruta: string) {
       const consulta = new URL(base + ruta).searchParams;
       consulta.forEach((v,k) => exigir(String(p.query?.[k]) === v));
       datos = extraerCalendario(p.calendar);
+    } else if (ruta.includes("/clasificaciones?")) {
+      const q = new URL(base + ruta).searchParams;
+      const s = p.standings;
+      exigir(p.season?.cod_temporada === q.get("temporada") && String(p.idGameType) === q.get("tipojuego")
+        && s?.estado === "1" && s.codigo_competicion === q.get("competicion") && s.codigo_grupo === q.get("grupo")
+        && String(s.jornada) === q.get("jornada") && Array.isArray(s.clasificacion));
+      datos = s.clasificacion;
     } else if (ruta.includes("/goleadores?")) {
       const q = new URL(base + ruta).searchParams;
       exigir(p.season?.cod_temporada === q.get("temporada") && String(p.idGameType) === q.get("tipojuego")
@@ -35,7 +42,7 @@ async function leer(ruta: string) {
   }
   exigir(datos);
   if (cache.size >= 30) cache.delete(cache.keys().next().value!);
-  cache.set(ruta,{datos,hasta:Date.now()+ (/\/(calendario|goleadores)\?/.test(ruta) ? 300000 : 3600000)});
+  cache.set(ruta,{datos,hasta:Date.now()+ (/\/(calendario|goleadores|clasificaciones)\?/.test(ruta) ? 300000 : 3600000)});
   return datos;
 }
 
@@ -137,6 +144,33 @@ async function leerGoleadores(team:string,s:any) {
   return {...repartirGoles(filas,equipo,plantilla), enlace:base+ruta};
 }
 
+// El calendario completo de la Federación permite reconstruir el balance
+// incluso si la clasificación está temporalmente vacía. No intervienen actas locales.
+export async function balanceLiga(s:any, partidos:any[]) {
+  const {temporada,tipojuego,competicion,grupo,equipo}=s;
+  const b={jugados:0,ganados:0,empatados:0,perdidos:0,gf:0,gc:0};
+  let ultima=0;
+  for (const m of partidos) {
+    if ((m.a!==equipo && m.b!==equipo) || m.gl==null || m.gv==null) continue;
+    const [gf,gc]=m.a===equipo ? [m.gl,m.gv] : [m.gv,m.gl];
+    b.jugados++; b.gf+=gf; b.gc+=gc;
+    if (gf>gc) b.ganados++; else if (gf<gc) b.perdidos++; else b.empatados++;
+    if (codigo(m.jornada)) ultima=Math.max(ultima,Number(m.jornada));
+  }
+  const respaldo={...b,enlace:s.enlace,fuente:"calendario"};
+  if (!ultima) return respaldo;
+  const jornada=String(ultima);
+  const ruta="/competicion/clasificaciones?"+new URLSearchParams({temporada,tipojuego,competicion,grupo,jornada});
+  const filas=await leer(ruta).catch(()=>[]);
+  const fila=filas.find((f:any)=>f.codequipo===equipo);
+  if (!fila) return respaldo;
+  const campos=[fila.jugados,fila.ganados,fila.empatados,fila.perdidos,fila.goles_a_favor,fila.goles_en_contra,fila.posicion,fila.puntos];
+  if (!campos.every((v,i)=>(i===7 ? /^-?\d+$/ : /^\d+$/).test(String(v)))) return respaldo;
+  const [jugados,ganados,empatados,perdidos,gf,gc,posicion,puntos]=campos.map(Number);
+  if (jugados!==ganados+empatados+perdidos || jugados<b.jugados || !posicion) return respaldo;
+  return {jugados,ganados,empatados,perdidos,gf,gc,posicion,puntos,jornada,enlace:base+ruta,fuente:"clasificacion"};
+}
+
 // Duración reglamentaria de la competición, independiente de los minutos
 // disputados por cada jugador. Solo el formato de dos partes encaja en el reloj.
 export function minutosParte(c:any) {
@@ -161,16 +195,18 @@ export async function sincronizarRffm(team:string,s:any,autor:string|null) {
   const seleccion={temporada,tipojuego,competicion,grupo,equipo,parte,nombre:elegido.nombre,titulo:cal.titulo,enlace:cal.enlace};
   // El calendario sigue funcionando si falla la tabla pública de goleadores.
   const desglose=leerGoleadores(team,seleccion).catch(()=>null);
+  const clasificacion=balanceLiga(seleccion,partidos);
   const resultado=await rest("rpc/rffm_sincronizar",{method:"POST",body:{
     p_equipo:team,p_seleccion:seleccion,p_autor:autor,p_partidos:partidos.map((m:any)=>({...m,parte})),
   }});
   if (!resultado?.actualizado) return resultado;
-  const datos=await desglose;
-  if (datos) {
-    // Impide que una lectura lenta sobrescriba otra sincronización o un cambio de grupo.
-    await rest("rffm_equipos?equipo=eq."+encodeURIComponent(team)+"&actualizado=eq."+encodeURIComponent(resultado.actualizado), {
-      method:"PATCH",prefer:"return=minimal",body:{goleadores:{...datos,actualizado:resultado.actualizado}}
-    }).catch(()=>console.warn("[RFFM] No se guardaron los goleadores"));
-  }
+  const [datos,balance]=await Promise.all([desglose,clasificacion]);
+  // Impide que una lectura lenta sobrescriba otra sincronización o un cambio de grupo.
+  await rest("rffm_equipos?equipo=eq."+encodeURIComponent(team)+"&actualizado=eq."+encodeURIComponent(resultado.actualizado), {
+    method:"PATCH",prefer:"return=minimal",body:{
+      balance:{...balance,actualizado:resultado.actualizado},
+      ...(datos ? {goleadores:{...datos,actualizado:resultado.actualizado}} : {})
+    }
+  }).catch(()=>console.warn("[RFFM] No se guardaron las estadísticas"));
   return resultado;
 }
