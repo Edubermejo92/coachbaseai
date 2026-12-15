@@ -32,7 +32,7 @@ function leer(clave) {
   try { return localStorage.getItem(clave); } catch { return null; }
 }
 
-export default function Novedades({ usuario, version, lang, C, manual, cerrarManual, personalizar, puedeMostrar, busqueda, accesos }) {
+export default function Novedades({ usuario, version, lang, C, manual, cerrarManual, personalizar, puedeMostrar, busqueda, accesos, grupos, probar }) {
   const clave = "cb_novedades:" + usuario;
   const build = paquete?.includes("/assets/") ? paquete : version;
   const [anterior] = useState(() => leer(clave));
@@ -56,15 +56,16 @@ export default function Novedades({ usuario, version, lang, C, manual, cerrarMan
   const t = textos[lang] || textos.es;
   const cerrar = () => { setPendiente(false); cerrarManual(); };
   const menu = {
-    es: ["Cambia de sección desde la barra inferior sin cerrar el menú.", "En Más, busca cualquier sección o personaliza los accesos del móvil."],
+    es: ["Abre Más y cambia de grupo en la barra inferior sin cerrar el menú, incluso con accesos personalizados.", "En Más, busca cualquier sección o personaliza los accesos del móvil."],
     en: ["Switch sections from the bottom bar without closing the menu.", "In More, search all sections or customise your mobile shortcuts."],
     fr: ["Changez de rubrique depuis la barre du bas sans fermer le menu.", "Dans Plus, recherchez une rubrique ou personnalisez vos raccourcis."],
     pt: ["Mude de secção na barra inferior sem fechar o menu.", "Em Mais, procure uma secção ou personalize os atalhos."],
     de: ["Wechsle unten den Bereich, ohne das Menü zu schließen.", "Unter Mehr kannst du Bereiche suchen und deine Schnellzugriffe anpassen."],
   }[lang] || [];
+  const accion = { es: "Probar menú", en: "Try menu", pt: "Testar menu", fr: "Essayer le menu", de: "Menü testen" };
   const filas = [
-    version === "3.23.0" && accesos && menu[0],
-    version === "3.23.0" && busqueda && menu[1],
+    version === "3.23.1" && grupos && menu[0],
+    version === "3.23.1" && busqueda && menu[1],
     accesos && t[6], t[7],
   ].filter(Boolean);
   return (
@@ -81,7 +82,13 @@ export default function Novedades({ usuario, version, lang, C, manual, cerrarMan
         </header>
         <ul className="px-5 py-4 space-y-3">
           {filas.map(texto => <li key={texto} className="flex gap-3 text-sm leading-5">
-            <span aria-hidden="true" className="cb-news-check">✓</span><span>{texto}</span>
+            <span aria-hidden="true" className="cb-news-check">✓</span>
+            {texto === menu[0] ? (
+              <button type="button" className="text-left" onClick={() => { cerrar(); probar(); }}>
+                {texto}
+                <span className="block pt-1 font-bold underline underline-offset-2">{accion[lang] || accion.es} →</span>
+              </button>
+            ) : <span>{texto}</span>}
           </li>)}
         </ul>
         <footer className="flex flex-col gap-1 px-5 pb-4">

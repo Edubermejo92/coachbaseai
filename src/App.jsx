@@ -17435,6 +17435,7 @@ export default function App() {
     pushListo: notisOk && pushEstado === "ok",
     peticion: peticionMaterial, lang,
   });
+  const probarMenu = useRef(null);
   const [verNovedades, setVerNovedades] = useState(false);
   const abrirAccesos = () => {
     setAccountOpen(true);
@@ -30316,7 +30317,7 @@ export default function App() {
       })()}
 
       <div className="cb-shell">
-        <Navegacion key={session.role} modelo={modeloNav} tab={tab} ir={irDesdeMenu}
+        <Navegacion probarMenu={probarMenu} key={session.role} modelo={modeloNav} tab={tab} ir={irDesdeMenu}
           t={t} lang={lang} label={navLabel} Icono={Icono} bloqueada={bloqueada}
           atajo={atajoWaConvocatoria} onAccesos={abrirAccesos} avisos={hayAvisosNav} equipo={session.team || {}}
           onGuia={() => setGuia({})} onCuenta={() => setAccountOpen(true)}
@@ -30483,7 +30484,8 @@ export default function App() {
         version={APP_VERSION} lang={lang} C={C} manual={verNovedades}
         cerrarManual={() => setVerNovedades(false)} personalizar={abrirAccesos}
         puedeMostrar={["inicio", "mihijo"].includes(tab) && !running && !accountOpen && !profile && !guia && !proModal && !trialWarn && !sincroOpen && !accOpen && !hayVersion}
-        busqueda={modeloNav.opciones.length > 4} accesos={modeloNav.opciones.length > 1} />
+        probar={() => { setAccountOpen(false); probarMenu.current?.(); }}
+        grupos={modeloNav.grupos.length > 1} busqueda={modeloNav.opciones.length > 4} accesos={modeloNav.opciones.length > 1} />
       {/* Asistente IA: cuerpo técnico y dirección, nunca familia ni jugador.
           Se esconde en Modo partido para no tapar el reloj ni los cambios.
           Si es PRO, si le quedan consultas y si el equipo es suyo lo decide
