@@ -2,7 +2,7 @@ import { conCors } from "../lib/cors.mts";
 import { anotarCuentaBorrada, cuentaBorrada } from "../lib/cuentas-borradas.mts";
 import { contarLlamadas, leerUso } from "../lib/uso-airtable.mts";
 import { instalarSupabase, supabaseActivo } from "../lib/supabase-airtable.mts";
-import { clavePublica, suscribir, desuscribir, programarReloj, programarPrueba, avisarPropuesta, ROLES_AVISO, PESTANAS_AVISO, TIPOS_AVISO } from "../lib/avisos.mts";
+import { clavePublica, preferenciasMaterial, suscribir, desuscribir, programarReloj, programarPrueba, avisarPropuesta, ROLES_AVISO, PESTANAS_AVISO, TIPOS_AVISO } from "../lib/avisos.mts";
 import { rest as sbRest } from "../lib/supabase-airtable.mts";
 import { CODIGO_OK, crearOReusar, actualizar as actualizarVivo, desactivar as desactivarVivo, equipoDe as equipoDeVivo,
   activaDeEquipo as vivoDeEquipo, leerPublico as leerVivo, suscribirPublico as suscribirVivo, desuscribirPublico as desuscribirVivo } from "../lib/vivo.mts";
@@ -1908,10 +1908,14 @@ const atender = async (req: Request) => {
        ?res=push          GET la clave pública · POST {sub} apuntarse · DELETE {endpoint}
        ?res=push-reloj    POST {endpoint, avisos:[{en, titulo, cuerpo, clave}]}
                           (sustituye los del reloj de ese móvil; [] los cancela) */
-    if (res === "push" || res === "push-reloj" || res === "push-prueba") {
+    if (res === "push-material" || res === "push" || res === "push-reloj" || res === "push-prueba") {
       if (!supabaseActivo()) return j({ ok: false, reason: "sin_supabase" }, 503);
       if (!sesion?.id || !ES_REC.test(String(sesion.id))) return j({ ok: false, reason: "no_autorizado" }, 401);
       const b = req.method === "GET" ? {} : await req.json().catch(() => ({}));
+      if (res === "push-material" && req.method === "POST") {
+        const resultado = await preferenciasMaterial(String(sesion.id), b);
+        return j(resultado, resultado.ok ? 200 : 400);
+      }
       if (res === "push") {
         if (req.method === "GET") return j({ ok: true, clave: await clavePublica() });
         if (req.method === "POST") return j(await suscribir(String(sesion.id), b.sub, req.headers.get("user-agent") || ""));

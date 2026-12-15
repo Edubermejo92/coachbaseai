@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import { build } from "esbuild";
+import { amazonES, avisoMaterial } from "../src/materialAfiliado.js";
+import { fake, login, call } from "./run.mjs";
+
+let n = 0;
+const igual = (a,b) => { assert.deepEqual(a,b); n++; };
+const url = new URL(amazonES("camiseta fútbol & dorsal"));
+igual(url.origin,"https://www.amazon.es");
+igual(url.searchParams.get("tag"), "coachai-21");
+igual(url.searchParams.get("k"),"camiseta fútbol & dorsal");
+igual(avisoMaterial("otra","es"), null);
+if (process.env.PRUEBAS_SUPABASE === "1") {
+  const b = await build({ entryPoints: ["netlify/lib/avisos.mts"], bundle:true, platform:"node", format:"esm", write:false });
+  const a = await import("data:text/javascript;base64," + Buffer.from(b.outputFiles[0].contents).toString("base64"));
+  const sql = s => fake.pg.query(s);
+  const usuario = await login("ent@a.com"), otro = await login("dir@a.com");
+  const sub = { endpoint:"https://push.test/material", keys:{ p256dh:"p", auth:"a" } };
+  const registro = token => call("?res=push",{ token, method:"POST", body:{sub} });
+  const pref = async (accion,extra={},token=usuario) => (await call("?res=push-material", { token, method:"POST",
+    body:{ endpoint:sub.endpoint, accion, categoria:"personal", idioma:"es", adulto:true, consentimiento:true, ...extra } })).body;
+  const mensajes = [];
+  globalThis.__enviarPushPrueba = async (_,m) => { mensajes.push(m); return "ok"; };
+  const revisar = (hora="17:00") => a.revisarMaterial(new Date("2026-12-16T"+hora+":00Z"));
+  await sql("update usuarios set plan='Gratis',club='{}' where id='recENT'");
+  await registro(usuario);
+  igual(await revisar(),0);
+  igual((await pref("alta",{adulto:false})).ok,false);
+  igual((await pref("alta",{consentimiento:false})).ok,false);
+  igual((await pref("alta",{categoria:"nombre de jugador"})).ok,false);
+  igual((await pref("alta",{},otro)).ok,false);
+  igual((await pref("alta")).ok,true);
+  await registro(usuario);
+  igual((await pref("estado")).categoria,"personal");
+  igual(await revisar("16:00"),0);
+  await sql("update usuarios set rol='Jugador' where id='recENT'");
+  igual(await revisar(),0);
+  igual((await pref("alta")).ok,false);
+  await sql("update usuarios set rol='Familia',prueba_hasta=current_date where id='recENT'");
+  igual(await revisar(),0);
+  await sql("update usuarios set prueba_hasta=null where id='recENT'");
+  await sql("insert into suscripciones(email,estado) values ('ent@a.com','Activa')");
+  igual(await revisar(),0);
+  await sql("delete from suscripciones where email='ent@a.com'");
+  igual(await revisar(),1);
+  igual(mensajes[0].url,"/?material=seleccion");
+  igual(await revisar("17:10"),0);
+  igual((await pref("baja")).ok,true);
+  igual((await pref("estado")).categoria,null);
+  igual(await a.revisarMaterial(new Date("2026-12-23T17:00Z")),0);
+  igual((await pref("alta")).ok,true);
+  await registro(otro);
+  await registro(usuario);
+  igual((await pref("estado")).categoria,null);
+}
+console.log(n + " correctas");

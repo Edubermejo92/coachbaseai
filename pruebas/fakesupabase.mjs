@@ -22,7 +22,7 @@ fs.rmSync(tmp);
 
 export const SB = "https://sb.test";
 /* Tablas que no vienen de Airtable (supabase/migrations/…_avisos.sql). */
-const EXTRA = ["push_suscripciones", "push_programados", "push_enviados", "retransmisiones", "vivo_avisos", "avisos_propios", "avisos_silenciados", "chat_ia_uso", "chat_ia_mensajes"];
+const EXTRA = ["push_material", "push_suscripciones", "push_programados", "push_enviados", "retransmisiones", "vivo_avisos", "avisos_propios", "avisos_silenciados", "chat_ia_uso", "chat_ia_mensajes"];
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json" } });
 const ident = (s) => {
   if (!/^[a-z_][a-z0-9_]*$/.test(s)) throw new Error(`identificador raro: ${s}`);

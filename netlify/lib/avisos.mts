@@ -28,6 +28,7 @@
    así que aunque la función pase diez veces por la misma ventana, llega una
    vez. Si el envío falla, se borra la marca y se reintenta en la siguiente
    pasada. */
+import { categorias, idiomas, avisoMaterial } from "../../src/materialAfiliado.js";
 import { rest } from "./supabase-airtable.mts";
 import { enviarWebPush } from "./webpush.mts";
 
@@ -432,4 +433,53 @@ export async function suscribir(usuario: string, sub: any, userAgent: string) {
 export async function desuscribir(usuario: string, endpoint: string) {
   await rest(`push_suscripciones?endpoint=eq.${enc(endpoint)}&usuario=eq.${enc(usuario)}`, { method: "DELETE" });
   return { ok: true };
+}
+
+/* Web Push comercial. No se usa la lista general de destinatarios ni sus
+   silencios: el permiso se concede por cuenta y navegador, por separado. */
+
+export async function preferenciasMaterial(usuario: string, b: any) {
+  const { endpoint, accion, categoria, idioma } = b || {};
+  if (typeof endpoint !== "string" || !endpoint.startsWith("https://") || endpoint.length > 1000)
+    return { ok: false, reason: "endpoint" };
+  const filtro = `usuario=eq.${enc(usuario)}&endpoint=eq.${enc(endpoint)}`;
+  if (accion === "estado") {
+    const [fila] = await rest(`push_suscripciones?select=material_categoria&${filtro}`);
+    return { ok: !!fila, categoria: fila?.material_categoria || null };
+  }
+  const alta = accion === "alta";
+  if (alta) {
+    if (b.adulto !== true || b.consentimiento !== true || !categorias.includes(categoria) || !idiomas.includes(idioma))
+      return { ok: false, reason: "consentimiento" };
+    const [apta] = await rest(`push_material?select=id&${filtro}`);
+    if (!apta) return { ok: false, reason: "no_disponible" };
+  } else if (accion !== "baja") return { ok: false, reason: "accion" };
+  // La baja funciona incluso si el usuario ha cambiado de plan o de rol.
+  const filas = await rest(`push_suscripciones?${filtro}&select=id`, {
+    method: "PATCH", prefer: "return=representation",
+    body: { material_categoria: alta ? categoria : null, material_idioma: alta ? idioma : null,
+      material_aceptado: alta ? new Date().toISOString() : null },
+  });
+  return { ok: filas.length === 1, categoria: alta ? categoria : null };
+}
+
+export async function revisarMaterial(ahora = new Date()) {
+  const m = enMadrid(ahora);
+  if (m.dow !== 3 || m.min < 1080 || m.min >= 1110) return 0;
+  let enviados = 0;
+  // Páginas por id para no saltarse bajas ni bloquear avisos deportivos.
+  let desde = "0";
+  for (;;) {
+    const filas = await rest(`push_material?select=id,usuario,endpoint,p256dh,auth,material_categoria,material_idioma&activo=eq.true&id=gt.${desde}&order=id.asc&limit=25`);
+    for (const sub of filas) {
+      const aviso = avisoMaterial(sub.material_categoria, sub.material_idioma);
+      const clave = `material|${m.fecha}|${sub.usuario}`;
+      if (!aviso || !(await marcar(clave))) continue;
+      const resultado = await mandar(sub, { ...aviso, clave });
+      if (resultado === "ok") enviados++;
+      if (resultado === "caducada") { await borrarSub(sub.endpoint); await desmarcar(clave); }
+    }
+    if (filas.length < 25) return enviados;
+    desde = String(filas.at(-1).id);
+  }
 }
