@@ -2,6 +2,9 @@ import { useState, useEffect, useRef, useMemo, useCallback, lazy, Suspense } fro
 import { createPortal } from "react-dom";
 import { amazonES as amz } from "./materialAfiliado.js";
 import { useMaterial, PreferenciasMaterial, SeleccionMaterial, personalizados } from "./MaterialAfiliado.jsx";
+import InicioEquipo from "./InicioEquipo.jsx";
+import Navegacion, { AjustesNavegacion } from "./Navegacion.jsx";
+import { crearNavegacion, leerHistorial, editarAccesos } from "./navegacion.js";
 import { crearSincro } from "./sincro.js";
 import { iniciarSuperwall, identificarSuperwall, resetSuperwall, estadoSuscripcionSuperwall, atributosSuperwall, paginaSuperwall, mostrarPaywall } from "./superwall.js";
 import { construirJugada, tokensDeEstado, trazosJugada, pasosDeJugada, posicionesEn, PIDE, CON_BALON, TIPOS_JUGADA } from "./jugada3d.js";
@@ -3980,16 +3983,11 @@ const FONTS = `
 .font-body { font-family: "DejaVu Sans", Verdana, "Segoe UI", system-ui, sans-serif; }
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-thumb { background: var(--linea); border-radius: 3px; }
-.safe-bottom { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
 /* Hueco del banner de AdMob en la app de iPhone (admob.js lo rellena; vale 0
    si no hay banner): la barra inferior y el contenido suben para no quedar
    tapados por el anuncio. */
 #cb-main { margin-bottom: var(--admob-alto, 0px); }
-/* Navegación: el hover apenas tiñe la fila de gris. Dónde estás se marca con el
-   filete de la izquierda y el peso del texto, no con un fondo de color. */
-.nav-item { transition: background-color .15s ease, color .15s ease; }
-.nav-item:hover { background-color: color-mix(in srgb, var(--texto) 6%, transparent) !important; }
-.nav-item[aria-current="page"]:hover { background-color: color-mix(in srgb, var(--texto) 10%, transparent) !important; }
+
 :focus-visible { outline: 2px solid var(--texto); outline-offset: 2px; border-radius: 6px; }
 /* ---- Acuse de recibo al pulsar ----
    Un botón que no se inmuta al tocarlo se acaba pulsando dos veces: no hay
@@ -6002,6 +6000,9 @@ const estadoLabel = (status) => (status === "activo" ? "Activo" : "Pendiente");
    Disciplina— y se ve idéntico en cualquier dispositivo, porque ya no depende
    de la fuente. */
 const ICONOS = {
+  mas: <><circle cx="4.5" cy="12" r="1.25" /><circle cx="12" cy="12" r="1.25" /><circle cx="19.5" cy="12" r="1.25" /></>,
+  cuenta: <><circle cx="12" cy="8" r="4" /><path d="M4.5 21a7.5 7.5 0 0 1 15 0" /></>,
+  guia: <><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" /></>,
   /* Inicio: una casa, sin más vueltas. */
   inicio: <><path d="M3.6 11 12 4l8.4 7" /><path d="M6 9.6V20h12V9.6" /><path d="M10 20v-4.6h4V20" /></>,
   /* Club: el escudo. Equipos (catálogo del Master): la parrilla de todos. */
@@ -6084,72 +6085,6 @@ const Icono = ({ n, s = 18, className = "", style }) => {
     </svg>
   );
 };
-/* Se mantiene el mapa por compatibilidad con lo que aún espera un carácter
-   (títulos de pestaña sueltos), pero la navegación ya usa <Icono>. */
-const TAB_ICON = {
-  inicio: "▦", equipos: "⬢", equipo: "▥", jugadores: "◉", calendario: "▤", convocatoria: "▣",
-  alineacion: "⬡", partido: "▶", liga: "◫", entrenamiento: "◈", temporada: "◱", ejercicios: "≡", pizarra: "✎",
-  disciplina: "⚑", normativa: "§", estadisticas: "◧", usuarios: "◍", asistencia: "☑",
-  material: "◇", parte: "▤", premium: "★", master: "❖",
-};
-/* Menú agrupado en siete apartados, en el orden real de la semana de un
-   entrenador: primero con quién cuentas, luego el partido, luego lo que
-   preparas entre semana, y al final lo transversal.
-   Los grupos anteriores mezclaban criterios (un rol, "Entrenador", junto a
-   tareas, "Prepara convocatoria", junto a momentos, "Día de partido") y tres
-   de ellos tenían una sola pestaña. Cada grupo se salta si el rol no tiene
-   ninguna de sus pestañas: el delegado y el segundo no ven las mismas.
-   `label` es una clave de i18n (navg.*), no texto literal. */
-const NAV_GROUPS = [
-  /* Apartado exclusivo de la cuenta Master. No hace falta filtrarlo aquí: sus
-     pestañas solo están en ROLES.master.tabs, así que a cualquier otro rol el
-     grupo le sale vacío y agruparNav lo descarta. */
-  { label: "navg.master", tabs: ["master", "equipos"] },
-  { label: "navg.equipo", tabs: ["equipo", "jugadores"] },
-  /* Cuatro momentos de la semana, cada uno con su grupo: el partido en sí
-     (convocatoria, alineación, modo partido), el entreno del día a día,
-     el plan de temporada -que se mira una vez al mes, no cada tarde- y el
-     calendario, que antes vivía metido en "Día de partido" aunque también
-     enseña los entrenos. Separado, cada uno se abre solo cuando toca. */
-  { label: "navg.partido", tabs: ["convocatoria", "alineacion", "partido", "liga"] },
-  { label: "navg.entrenamiento", tabs: ["entrenamiento", "lesiones", "ejercicios", "pizarra"] },
-  { label: "navg.temporada", tabs: ["temporada"] },
-  { label: "navg.calendario", tabs: ["calendario"] },
-  /* "parte" ya no está aquí: el Control de material es obligatorio en CADA
-     entreno para el entrenador, el segundo y el delegado, así que va fijo
-     arriba del todo, junto a Inicio, y no enterrado en un grupo. Ver
-     agruparNav, que lo excluye de las sueltas por el mismo motivo. */
-  { label: "navg.delegado", tabs: ["asistencia", "disciplina", "normativa"] },
-  { label: "navg.estadisticas", tabs: ["estadisticas"] },
-  { label: "navg.roles", tabs: ["usuarios"] },
-];
-/* A partir de las pestañas visibles de este rol, arma la lista de grupos que
-   le tocan (con sus pestañas, en el orden del grupo) más las que no entran en
-   ningún grupo (Material, Premium) al final. Inicio va aparte, fijo arriba. */
-const agruparNav = (visibleTabs, plano = false) => {
-  /* Familia y Jugador llevan el menú plano, sin encabezados. Los de esta app
-     están escritos desde el trabajo del cuerpo técnico ("Día de partido",
-     "Delegado"), y a un padre encabezarle Asistencia y Disciplina con
-     "DELEGADO" solo le dice que está mirando el menú de otro. Con siete
-     entradas tampoco hace falta índice. */
-  if (plano) return { grupos: [], sueltas: visibleTabs.filter((k) => k !== "inicio" && k !== "parte") };
-  /* Si a un rol le queda "normativa" suelta de todo el bloque del delegado,
-     encabezar esa única entrada con "DELEGADO" desconcierta igual: cuando no
-     hay disciplina, la normativa sale del grupo y baja con las sueltas. */
-  const soloNormativa = visibleTabs.includes("normativa") && !visibleTabs.includes("disciplina");
-  const grupos = NAV_GROUPS
-    .map((g) => ({
-      label: g.label,
-      tabs: g.tabs.filter((k) => visibleTabs.includes(k) && !(soloNormativa && k === "normativa")),
-    }))
-    .filter((g) => g.tabs.length > 0);
-  const enGrupo = new Set(grupos.flatMap((g) => g.tabs));
-  /* Inicio y Control de material se pintan aparte y fijos arriba; si se
-     dejaran caer aquí saldrían además duplicados al final. */
-  const sueltas = visibleTabs.filter((k) => k !== "inicio" && k !== "parte" && !enGrupo.has(k));
-  return { grupos, sueltas };
-};
-
 /* ---------------- Marketplace (demo) ---------------- */
 /* ---------------- Material del entrenador · Amazon Afiliados ---------------- */
 /* de "4 conos" saca una búsqueda útil: "conos fútbol entrenamiento" */
@@ -11389,6 +11324,37 @@ const AbpVista3D = ({ tokens, balon, marcado, nombres, acento, t, C }) => {
   );
 };
 
+/* El césped es oscuro en ambos temas. La cal y los rótulos del campo no
+   pueden heredar el color de texto de las tarjetas de la aplicación. */
+const CampoAlineacion = () => (
+  <svg viewBox="0 0 300 400" aria-hidden="true" className="absolute inset-0 w-full h-full rounded-xl pointer-events-none">
+    {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+      <rect key={i} x="0" y={i * 50} width="300" height="50" fill={i % 2 ? "#143E33" : "#10382F"} />
+    ))}
+    <g stroke="#FFFFFF" strokeOpacity="0.55" strokeWidth="1.25" fill="none">
+      <rect x="8" y="8" width="284" height="384" /><line x1="8" y1="200" x2="292" y2="200" /><circle cx="150" cy="200" r="34" />
+      <rect x="75" y="8" width="150" height="52" /><rect x="115" y="8" width="70" height="22" /><rect x="75" y="340" width="150" height="52" /><rect x="115" y="370" width="70" height="22" />
+      <path d="M 116 60 A 34 34 0 0 0 184 60" /><path d="M 116 340 A 34 34 0 0 1 184 340" />
+    </g>
+  </svg>
+);
+
+/* Ajustar el nombre al ancho entre compañeros de la misma línea y a la
+   banda. Solo cambia el espacio del texto, nunca la posición guardada. */
+const fichasEnCampo = (pos, abp = false) => {
+  const puestos = Object.entries(pos);
+  return puestos.map(([id, s]) => {
+    let ancho = 2 * Math.min(s.x, 100 - s.x);
+    for (const [k, vecino] of puestos) {
+      if (k !== id && Math.abs(vecino.y - s.y) < 9) ancho = Math.min(ancho, Math.abs(vecino.x - s.x));
+    }
+    return [id, s, {
+      left: `${s.x}%`, top: `${abp ? yAbp(s.y) : s.y}%`,
+      minWidth: 44, maxWidth: `clamp(44px, calc(${ancho}% - 4px), ${abp ? 80 : 112}px)`,
+    }];
+  });
+};
+
 /* El campo de los balones parados: media cancha apaisada, con la portería
    arriba -la que se ataca si la jugada es a favor, la que se defiende si es
    en contra- y los dos banderines de córner a la vista.
@@ -11398,7 +11364,8 @@ const AbpVista3D = ({ tokens, balon, marcado, nombres, acento, t, C }) => {
    frontal, así que es el ancho lo que hace falta.
    Lo usan dos pantallas: la del entrenador, que coloca las fichas, y la del
    jugador, que solo mira dónde le toca ponerse. */
-const CampoAbp = ({ chalk }) => {
+const CampoAbp = () => {
+  const chalk = "#FFFFFF";
   /* Las dos cuentas del tablero: a lo ancho es proporcional, a lo largo pasa
      por `yAbpU`, que da más sitio a la mitad de delante (ver src/abp.js). Las
      referencias son las de siempre, en profundidad de campo: línea de gol en
@@ -11414,9 +11381,9 @@ const CampoAbp = ({ chalk }) => {
   const rEsqY = (ABP_R_ESQ / 100) * ABP_ALTO, rEsqX = (ABP_R_ESQ_X / 100) * ABP_ANCHO;
   const dxArco = rArcoX * Math.sqrt(Math.max(0, 1 - ((yArea - yPen) / rArcoY) ** 2));
   return (
-    <svg viewBox={`0 0 ${ABP_ANCHO} ${ABP_ALTO}`} className="absolute inset-0 w-full h-full pointer-events-none">
+    <svg viewBox={`0 0 ${ABP_ANCHO} ${ABP_ALTO}`} aria-hidden="true" className="absolute inset-0 w-full h-full rounded-xl pointer-events-none">
       {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-        <rect key={i} x="0" y={(i * ABP_ALTO) / 8} width={ABP_ANCHO} height={ABP_ALTO / 8} fill={i % 2 ? "#17251D" : "#152219"} />
+        <rect key={i} x="0" y={(i * ABP_ALTO) / 8} width={ABP_ANCHO} height={ABP_ALTO / 8} fill={i % 2 ? "#143E33" : "#10382F"} />
       ))}
       <g stroke={chalk} strokeOpacity="0.5" strokeWidth="1.6" fill="none">
         <rect x={X(2)} y={yGol} width={X(96)} height={yFondo - yGol} />
@@ -13245,18 +13212,11 @@ const Card = ({ title, children, className = "" }) => (
      esta pantalla y a dónde saltar; `scrollMarginTop` deja libre la altura
      de la cabecera y de la propia barra, que si no tapan el título justo
      después de saltar. */
-  <div data-sec={title || undefined} className={`rounded-lg border p-4 min-w-0 ${className}`}
+  <div data-sec={title || undefined} className={`cb-card rounded-xl border p-4 min-w-0 ${className}`}
     style={{ background: C.panel, borderColor: C.line, scrollMarginTop: "calc(var(--cb-header, 57px) + 3.5rem)" }}>
     {title && (
       <div className="flex items-center gap-2.5 mb-3 min-w-0">
-        {/* Título de la tarjeta: antes iba con `shrink-0` y sin tope, así que un
-            título largo (el nombre de un club y su categoría, por ejemplo) no
-            se encogía nunca y empujaba la página entera más ancha que la
-            pantalla. En el móvil eso arrastra hasta a la barra inferior fija,
-            que sigue el ancho real de la página, no el de la pantalla. Con
-            `truncate` el título se recorta con puntos suspensivos si no cabe,
-            en vez de romper el ancho de todo lo demás. */}
-        <span className="font-display text-sm uppercase tracking-widest truncate min-w-0" style={{ color: C.chalk }}>{title}</span>
+        <span className="font-display text-sm tracking-tight min-w-0 break-words" style={{ color: C.chalk }}>{title}</span>
         <span className="h-px flex-1 min-w-[8px]" style={{ background: C.line }} />
       </div>
     )}
@@ -13325,20 +13285,16 @@ const BarraSecciones = ({ tab, t, AC }) => {
     );
   }
   return (
-    <div className="sticky z-10 -mx-4 sm:-mx-5 px-4 sm:px-5 py-2 mb-3 flex items-center gap-1.5 border-b overflow-x-auto wb-scroll"
+    <div className="cb-sections sticky z-10 -mx-4 sm:-mx-5 px-4 sm:px-5 py-1 mb-3 flex items-center gap-1.5 border-b overflow-x-auto wb-scroll"
       style={{ top: "var(--cb-header, 57px)", background: C.bg, borderColor: C.line }}
       role="navigation" aria-label={t("nav.sections")}>
       {secs.map((titulo, i) => (
-        /* El título entero no cabe -"Balance de la temporada" se come media
-           barra- y con uno solo a la vista la barra no sirve de mucho. Se
-           recorta a lo que entra de un vistazo: el dorsal de la pantalla es
-           la primera palabra. */
         <button key={`${titulo}-${i}`} onClick={() => ir(i)} title={titulo}
-          className="shrink-0 max-w-[7.5rem] truncate text-[10px] px-2 py-1 rounded-lg border font-display uppercase tracking-tight"
+          className="shrink-0 max-w-[70vw] truncate text-xs px-3 py-2 rounded-lg border font-semibold"
           style={{ borderColor: C.line, background: C.panel2, color: C.chalk }}>{titulo}</button>
       ))}
       <button onClick={() => cambiar(true)} aria-label={t("nav.hideSections")} title={t("nav.hideSections")}
-        className="shrink-0 ml-auto sticky right-0 text-[11px] w-7 h-7 rounded-lg border flex items-center justify-center"
+        className="shrink-0 ml-auto sticky right-0 text-xs w-9 h-9 rounded-lg border flex items-center justify-center"
         style={{ borderColor: C.line, background: C.bg, color: C.dim, boxShadow: `-8px 0 8px -4px ${C.bg}` }}>✕</button>
     </div>
   );
@@ -13399,19 +13355,13 @@ const CaraLista = ({ p, size = 56, ring }) => {
    porque, definida dentro, se recrearía en cada render de la app entera y
    perdería el estado de "ha fallado" en cada tecla que se pulsara en
    cualquier otro sitio. */
-const PitchToken = ({ p, label, selected, accent, borderColor, textColor, sinFoto }) => {
+const PitchToken = ({ p, label, selected, borderColor, sinFoto, capitan, mision }) => {
   const [fallo, setFallo] = useState(false);
-  /* La foto se queda también cuando la ficha está elegida. Antes se escondía
-     -el fondo pasaba al color de acento y encima iba el dorsal-, y con el
-     tema claro ese acento es NEGRO y el dorsal se pintaba en #141414: negro
-     sobre negro, contraste 1,14:1. La ficha elegida se veía como un círculo
-     apagado sin número ni cara, igual que un hueco vacío, así que al tocar a
-     un titular parecía que se hubiera caído del once ("si cojo a un titular
-     aparece como suplente", Edu, 16 nov 2026).
-     Ahora el dorsal va en `C.sobre`, que es el color pensado para ir encima
-     del acento -blanco sobre negro en claro, negro sobre blanco en oscuro-,
-     y lo que señala que está elegida es un aro alrededor, que se ve tenga
-     foto o no. */
+  const nombre = p?.n?.split(" ")[0] || "";
+  const lima = "#C4F477", tinta = "#09261F";
+  /* La medida sigue el ancho del campo, también al cambiar de orientación
+     o pasar a dos columnas en una tableta. */
+  const lado = sinFoto ? "clamp(32px, 10cqw, 44px)" : "clamp(36px, 12cqw, 48px)";
   /* `sinFoto` es el balón parado: ahí la ficha lleva el dorsal y nada más
      ("quita la imagen de los chicos deja el número solo", Edu, 16 nov 2026).
      Once caras de carné a 44px apiladas en el área no se distinguen, y lo
@@ -13419,21 +13369,35 @@ const PitchToken = ({ p, label, selected, accent, borderColor, textColor, sinFot
      es justo el número, que así va grande y centrado. */
   const conFoto = !!p?.photo && !fallo && !sinFoto;
   return (
-    <div className={`relative w-11 h-11 rounded-full flex items-center justify-center font-display ${sinFoto ? "text-xl" : "text-lg"} font-bold border-2 overflow-hidden`}
-      style={{ background: selected ? accent : C.panel2, color: selected ? C.sobre : textColor, borderColor,
-        ...(selected ? { boxShadow: `0 0 0 3px ${accent}` } : null) }}>
-      {conFoto && (
-        <img src={p.photo} alt="" onError={() => setFallo(true)} className="absolute inset-0 w-full h-full object-cover" />
-      )}
-      {!conFoto && (p ? p.d : label)}
-      {/* Con foto, el dorsal desaparecía del todo detrás de la imagen: se ve
-          el jugador pero no quién es. Se pone como insignia encima, en vez
-          de sustituir la foto. */}
-      {conFoto && (
-        <span className="absolute -bottom-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full text-[10px] leading-4 font-display font-bold text-center border overflow-visible"
-          style={{ background: C.panel, borderColor: accent, color: accent }}>{p.d}</span>
-      )}
-    </div>
+    <>
+      <div className={`relative w-11 h-11 rounded-full flex items-center justify-center font-display ${p ? "text-lg" : "text-xs"} font-bold border-2`}
+        style={{ width: lado, height: lado, background: selected ? lima : C.panel2,
+          color: selected ? tinta : C.chalk, borderColor: selected ? tinta : borderColor,
+          boxShadow: selected ? `0 0 0 2px ${lima}` : "0 2px 4px #0004" }}>
+        {conFoto ? (
+          <>
+            <img src={p.photo} alt="" draggable={false} onError={() => setFallo(true)} className="absolute inset-0 w-full h-full object-cover rounded-full" />
+            <span className="absolute -bottom-0.5 -right-1 min-w-[16px] px-1 rounded-full text-[10px] leading-4 text-center"
+              style={{ background: selected ? lima : "#FFFFFF", color: tinta }}>{p.d}</span>
+          </>
+        ) : (p ? p.d : label)}
+        {/* La demarcación va en la ficha para que no compita con los
+            nombres largos de una defensa de cuatro o cinco jugadores. */}
+        {p && !sinFoto && (
+          <span className={`absolute px-1 rounded text-[9px] leading-[13px] ${label === "POR" ? "-bottom-0.5 -left-1" : "-top-1 -left-1"}`}
+            style={{ background: "#071E19", color: "#FFFFFF" }}>{label}</span>
+        )}
+        {capitan && (
+          <span className="absolute -top-1 -right-1 px-1 rounded text-[10px] leading-[14px]"
+            style={{ background: "#FFDA73", color: tinta }}>{capitan}</span>
+        )}
+        {mision && <span className="absolute -top-0.5 -left-0.5 w-3 h-3 rounded-full border-2" style={{ background: lima, borderColor: tinta }} />}
+      </div>
+      <div title={nombre} className={`relative max-w-full truncate rounded px-1 font-semibold ${sinFoto ? "-mt-1 text-[10px] leading-[14px] sm:text-xs" : "text-[11px] leading-[15px] sm:text-xs"}`}
+        style={{ background: selected ? lima : "#071E19", color: selected ? tinta : "#FFFFFF", visibility: nombre ? "visible" : "hidden" }}>
+        {nombre || label}
+      </div>
+    </>
   );
 };
 
@@ -13961,7 +13925,6 @@ export default function App() {
     }
   };
   const [mkCat, setMkCat] = useState("all");
-  const [menuOpen, setMenuOpen] = useState(false);
   /* Altura real de la cabecera, publicada como --cb-header. La cabecera se
      reparte en una, dos o tres líneas según el ancho y según lo que quepa
      (el equipo, el rol, la versión, el idioma), así que su alto cambia con la
@@ -14072,23 +14035,18 @@ export default function App() {
   const [rejectMotivo, setRejectMotivo] = useState("");
   /* Categoría actualmente seleccionada si el usuario tiene múltiples */
   const [selectedCategory, setSelectedCategory] = useState(session?.currentCategory);
-  /* Orden del menú fijo de abajo (móvil), a elegir por cada persona: por
-     defecto sale Inicio + hasta tres secciones más (Pizarra, Entrenamiento,
-     Modo partido), pero un delegado no vive de eso — puede preferir tener
-     Disciplina o Asistencia como principales. Se guarda por dispositivo y
-     por cuenta (email), no viaja a la nube ni entre dispositivos. */
+  /* Los accesos fijados en Mi cuenta tienen preferencia sobre la barra por grupos. */
   const navOrderKey = `cb_navorder_${session?.email || "anon"}`;
-  const [navOrder, setNavOrderState] = useState(null);
-  useEffect(() => {
-    if (!session) return;
-    try { setNavOrderState(JSON.parse(localStorage.getItem(navOrderKey) || "null")); } catch { setNavOrderState(null); }
-  }, [navOrderKey]); // eslint-disable-line
-  const setNavOrder = (orden) => {
-    setNavOrderState(orden);
+  const [historialNav, setHistorialNav] = useState(() => leerHistorial(navOrderKey));
+  useEffect(() => { setHistorialNav(leerHistorial(navOrderKey)); }, [navOrderKey]);
+  const cambiarAccesos = (accion, orden) => {
+    const siguiente = editarAccesos(historialNav, accion, orden);
+    setHistorialNav(siguiente);
     try {
-      if (orden && orden.length) localStorage.setItem(navOrderKey, JSON.stringify(orden));
+      if (siguiente.actual) localStorage.setItem(navOrderKey, JSON.stringify(siguiente.actual));
       else localStorage.removeItem(navOrderKey);
-    } catch { /* noop */ }
+      localStorage.setItem(navOrderKey + "_historial", JSON.stringify(siguiente));
+    } catch { /* Se conserva en memoria. */ }
   };
   /* Las jugadas las guarda la pizarra en localStorage; el modo partido las lee
      de la misma clave para poder listar los ABP sin duplicar el almacén. Se
@@ -17274,22 +17232,15 @@ export default function App() {
      hasta el final y buscar el botón-. Sale solo cuando ya hay gente
      convocada: sin nadie marcado el mensaje iría con la lista vacía, y eso no
      es un atajo, es un mensaje que hay que borrar. */
-  /* En el menú lateral del ordenador va en su propia línea, debajo
-     (`enLinea`): al lado de la fila, el botón de 40 px dejaba a la palabra
-     131 px y con la fuente de respaldo de Windows "Convocatoria" no cabía y
-     salía cortada. En el móvil hay ancho de sobra y sigue al lado. */
-  const atajoWaConvocatoria = (alPulsar, enLinea = false) => {
+  const atajoWaConvocatoria = (alPulsar) => {
     if (!called.size) return null;
     return (
       <a href={`https://wa.me/?text=${encodeURIComponent(waText())}`} target="_blank" rel="noreferrer"
         onClick={(e) => { e.stopPropagation(); marcarConvocatoriaEnviada(); alPulsar?.(); }}
         title={t("cl.waOpen")} aria-label={`${t("cl.waOpen")} — ${navLabel("convocatoria")}`}
-        className={enLinea
-          ? "ml-10 mr-1 mb-1 flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-xs hover:opacity-80"
-          : "shrink-0 w-10 h-10 rounded-lg border flex items-center justify-center"}
-        style={{ borderColor: C.line, color: "#25D366" }}>
-        <Icono n="whatsapp" s={enLinea ? 15 : 18} />
-        {enLinea && <span style={{ color: C.chalk }}>{t("cl.waOpen")}</span>}
+        className="shrink-0 h-11 w-11 rounded-xl border flex items-center justify-center"
+        style={{ borderColor: C.line, color: C.green }}>
+        <Icono n="whatsapp" s={20} />
       </a>
     );
   };
@@ -17616,7 +17567,7 @@ export default function App() {
   };
 
   const renderAccount = () => accountOpen && (
-    <div className="fixed inset-0 z-40 flex items-center justify-center p-4" style={{ background: "rgba(10,14,12,0.8)" }} onClick={cerrarCuenta}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(10,14,12,0.8)" }} onClick={cerrarCuenta}>
       <div className="w-full max-w-sm rounded-lg border p-5 max-h-[92vh] overflow-y-auto" style={{ background: C.panel, borderColor: AC }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-1">
           <div className="font-display text-xl font-semibold uppercase tracking-wide" style={{ color: AC }}>{t("p.account")}</div>
@@ -17718,50 +17669,7 @@ export default function App() {
           </div>
         )}
 
-        {/* ---- MENÚ DE LA BARRA INFERIOR (MÓVIL) ----
-            Los 4 primeros de esta lista son los que salen fijos abajo en el
-            móvil; el resto se ve al tocar "Más". Cada persona elige el suyo:
-            un delegado no vive del día de partido y puede preferir tener
-            Disciplina o Asistencia ahí en vez de Pizarra o Modo partido.
-            Se guarda solo en este dispositivo, por cuenta. */}
-        <div className="pt-4 mt-4 border-t" style={{ borderColor: C.line }}>
-          <div className="flex items-center justify-between mb-1">
-            <div className="font-display text-sm uppercase tracking-widest" style={{ color: C.dim }}>Menú de abajo (móvil)</div>
-            {navOrder && navOrder.length > 0 && (
-              <button onClick={() => setNavOrder(null)} className="text-[11px] underline shrink-0" style={{ color: C.dim }}>Restablecer</button>
-            )}
-          </div>
-          <div className="text-[11px] mb-2" style={{ color: C.dim }}>
-            Las 4 primeras quedan fijas abajo del móvil. Cambia el orden con las flechas.
-          </div>
-          {(() => {
-            const base = (navOrder && navOrder.length) ? navOrder.filter((k) => visibleTabs.includes(k)) : mobileTabsDefault;
-            const orden = [...base, ...visibleTabs.filter((k) => !base.includes(k))];
-            const mover = (k, dir) => {
-              const i = orden.indexOf(k);
-              const j = i + dir;
-              if (j < 0 || j >= orden.length) return;
-              const copia = [...orden];
-              [copia[i], copia[j]] = [copia[j], copia[i]];
-              setNavOrder(copia);
-            };
-            return (
-              <div className="flex flex-col gap-1 max-h-56 overflow-y-auto">
-                {orden.map((k, i) => (
-                  <div key={k} className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-sm"
-                    style={{ borderColor: i < 4 ? MC : C.line, background: i < 4 ? conAlpha(MC, 12) : "transparent", color: C.chalk }}>
-                    <span className="w-4 shrink-0 flex justify-center" style={{ color: i < 4 ? MC : C.dim }}><Icono n={k} s={15} /></span>
-                    <span className="flex-1 truncate">{navLabel(k)}</span>
-                    <button onClick={() => mover(k, -1)} disabled={i === 0} aria-label={`Subir ${navLabel(k)}`}
-                      className="w-6 h-6 shrink-0 disabled:opacity-25" style={{ color: C.dim }}>▲</button>
-                    <button onClick={() => mover(k, 1)} disabled={i === orden.length - 1} aria-label={`Bajar ${navLabel(k)}`}
-                      className="w-6 h-6 shrink-0 disabled:opacity-25" style={{ color: C.dim }}>▼</button>
-                  </div>
-                ))}
-              </div>
-            );
-          })()}
-        </div>
+        <AjustesNavegacion modelo={modeloNav} historial={historialNav} cambiar={cambiarAccesos} Icono={Icono} label={navLabel} lang={lang} />
 
         {/* ---- COLOR DEL MENÚ, A PARTIR DEL ESCUDO ----
             Solo pinta el menú (esta lista de arriba, la barra lateral, la
@@ -22969,8 +22877,6 @@ export default function App() {
        en el calendario salía nuestro propio club como rival. */
     ? rivalDeFixture(nextMatchFix)
     : matchInfo.rival;
-  const horaProx = nextMatchFix ? nextMatchFix.time : matchInfo.hora;
-  const lugarProx = nextMatchFix ? nextMatchFix.place : matchInfo.lugar;
   /* Días que faltan. Se compara a mediodía para que el cambio de hora no
      desplace un día entero la cuenta. */
   /* Los dos marcadores de la tarjeta de Inicio. Vacíos hasta que se escribe
@@ -22990,26 +22896,6 @@ export default function App() {
     const [y, m, d] = nextMatchFix.date.split("-").map(Number);
     return new Date(y, m - 1, d).toLocaleDateString(lang === "es" ? "es-ES" : lang, { weekday: "long", day: "numeric", month: "long" });
   })();
-
-  /* Qué es lo urgente HOY para el cartel de Inicio. Si hay partido hoy
-     (diasProx === 0) eso manda, igual que antes. Si no, y hoy es día
-     laborable, lo urgente deja de ser un partido que puede caer la semana
-     que viene: pasa a ser el entrenamiento de hoy si toca según los días
-     fijos del equipo, o el descanso si no toca. Fin de semana sin partido
-     se queda con el cartel de siempre -sábado y domingo no son "laborables"
-     y ahí sí interesa ver cuándo es el próximo partido. */
-  const hoyDow = new Date().getDay();
-  const esLaborable = hoyDow >= 1 && hoyDow <= 5;
-  const hayPartidoHoy = diasProx === 0;
-  const hoyEntrena = trainDays.includes(hoyDow);
-  const focoEntreno = esLaborable && !hayPartidoHoy && hoyEntrena;
-  const focoDescanso = esLaborable && !hayPartidoHoy && !hoyEntrena;
-  /* La sesión de hoy en concreto, no "la próxima que haya": la publicada
-     manda si es de hoy, si no el borrador local si es de hoy, y si el día
-     toca entrenar pero no hay nada montado para hoy se avisa igual, sin
-     inventar un objetivo que no existe. */
-  const sesionHoyPub = proximaSesionPublicada?.fecha === hoyISO() ? proximaSesionPublicada : null;
-  const sesionHoyBorrador = !sesionHoyPub && trainMeta.fecha === hoyISO() && (trainBlocks.length || trainMeta.objetivo) ? trainMeta : null;
 
   /* ---- Inicio de la cuenta del club ----
      La portada del entrenador arranca con el próximo partido y el botón de
@@ -23168,131 +23054,87 @@ export default function App() {
     );
   };
 
-  const renderHomeEquipo = () => (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-      {renderTarjetaGuia()}
-      {/* ================= CARTEL DE PARTIDO =================
-          Antes esto era el escudo y el nombre del club centrados, que no
-          cuentan nada nuevo: ya están en la cabecera. Un entrenador abre la
-          app un viernes para saber contra quién juega, cuándo y con cuántos
-          cuenta — así que eso es lo que ocupa el sitio bueno.
-          La cuenta atrás en grande porque es el único dato que cambia solo y
-          el que se busca de un vistazo. */}
-      <div className="lg:col-span-3 rounded-lg border overflow-hidden" style={{ borderColor: C.line, background: C.panel }}>
-        <div className="flex items-center gap-2.5 px-4 pt-3.5">
-          <span className="font-display text-[11px] uppercase tracking-[0.18em] shrink-0" style={{ color: AC }}>
-            {focoEntreno ? t("h.trainToday") : focoDescanso ? t("h.restToday") : t("h.nextMatch")}
-            {!focoEntreno && !focoDescanso && nextMatchFix?.j ? ` · ${t("h.round")} ${nextMatchFix.j}` : ""}
-          </span>
-          <span className="h-px flex-1" style={{ background: C.line }} />
-        </div>
+  const renderHomeEquipo = () => {
+    /* Misma agenda que Asistencia, incluidos los entrenos extraordinarios y
+       los amistosos del fin de semana. Si coinciden, manda el partido. */
+    const agendaHoy = queHayElDia(todayISO);
+    const partidoHoy = diasProx === 0 ? nextMatchFix : agendaHoy.partidos[0];
+    const hayPartidoHoy = !!partidoHoy || (matchInfo.fecha === todayISO && !!matchInfo.rival);
+    const focoEntreno = !hayPartidoHoy && agendaHoy.entreno;
+    const sesionHoyPub = sesionesPublicadas.find((s) => s.fecha === todayISO);
+    const sesionHoyBorrador = !sesionHoyPub && trainMeta.fecha === todayISO && (trainBlocks.length || trainMeta.objetivo)
+      ? { ...trainMeta, duracion: trainTotal, borrador: true } : null;
+    const foco = hayPartidoHoy ? "partido" : focoEntreno ? "entrenamiento" : "descanso";
+    const guiaPendiente = renderTarjetaGuia();
+    const permisos = { asistencia: "editSquad", alineacion: "editLineup", entrenamiento: "editTraining", partido: "events", estadisticas: "viewStats", parte: "parte" };
+    const permite = (k) => visibleTabs.includes(k) && (!permisos[k] || verApartado(permisos[k]));
+    const acciones = (hayPartidoHoy ? ["partido", "convocatoria", "alineacion"]
+      : focoEntreno ? ["entrenamiento", "asistencia"] : ["entrenamiento", "estadisticas"]).filter(permite);
+    /* Un delegado no dirige el entreno. Si le falta una de las dos acciones,
+       ofrecerle su parte de material o el calendario en lugar de un hueco. */
+    for (const k of ["parte", "calendario"]) {
+      if (acciones.length < 2 && permite(k)) acciones.push(k);
+    }
+    const atajos = ["convocatoria", "alineacion", "asistencia", "jugadores", "calendario", "parte", "lesiones", "estadisticas", "ejercicios", "temporada", "entrenamiento"]
+      .filter((k) => permite(k) && !acciones.includes(k)).slice(0, 6);
 
-        <div className="px-4 pb-4 pt-2 flex flex-col sm:flex-row sm:items-center sm:flex-wrap gap-x-6 gap-y-4">
-          <div className="flex items-center gap-3 min-w-0 flex-1">
-            <Crest src={clubInfo.crest || crest || escudoDe(session.club)} name={session.club} size={56} />
-            {focoEntreno || focoDescanso ? (
-              <div className="min-w-0">
-                <div className="font-display text-2xl sm:text-4xl font-semibold leading-tight" style={{ color: C.chalk }}>
-                  {focoEntreno
-                    ? (sesionHoyPub?.objetivo || sesionHoyBorrador?.objetivo || t("h.trainNoPlanToday"))
-                    : t("h.restMsg")}
-                </div>
-                {focoEntreno && (sesionHoyPub || sesionHoyBorrador) && (
-                  <div className="text-sm mt-1" style={{ color: C.dim }}>
-                    {[sesionHoyPub?.hora || sesionHoyBorrador?.hora,
-                      sesionHoyPub?.duracion ? `${sesionHoyPub.duracion} ${t("tr.min")}` : (trainTotal ? `${trainTotal} ${t("tr.min")}` : null),
-                    ].filter(Boolean).join(" · ")}
-                  </div>
-                )}
-                {/* El partido no desaparece, solo deja de ser lo grande: sigue
-                    aquí debajo, en pequeño, para quien quiera adelantarlo. */}
-                {rivalProx && (
-                  <div className="text-[12px] mt-2" style={{ color: C.dim }}>
-                    {t("h.nextMatch")}: {fechaProx}{horaProx && ` · ${horaProx}`} · <span style={{ color: AC }}>vs {rivalProx}</span>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="min-w-0">
-                <div className="font-display text-2xl sm:text-4xl font-semibold leading-none truncate" style={{ color: C.chalk }}>
-                  {session.team?.name}
-                </div>
-                <div className="font-display text-lg sm:text-2xl leading-tight truncate" style={{ color: AC }}>
-                  <span className="text-sm" style={{ color: C.dim }}>vs </span>{rivalProx}
-                </div>
-                <div className="text-[12px] mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5" style={{ color: C.dim }}>
-                  <span>{fechaProx}</span>
-                  {horaProx && <span>· {horaProx}</span>}
-                  {lugarProx && <span>· {lugarProx}</span>}
-                  {clubInfo.maps && (
-                    <a href={clubInfo.maps} target="_blank" rel="noreferrer" className="underline" style={{ color: AC }}>
-                      {t("h.howTo")}
-                    </a>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Cuenta atrás y disponibles: los dos números que decides mirar.
-              En móvil, fila propia a todo el ancho (justify-between) para que
-              no le quite sitio al nombre del equipo y del rival de arriba —
-              antes competían en la misma fila y los truncaba a "I...". */}
-          <div className="flex items-center justify-between sm:justify-start gap-6 sm:shrink-0">
-            {/* La cuenta atrás solo aparece si hay una fecha real que contar
-                Y hoy no está ya ocupado por el entrenamiento o el descanso:
-                si no, competía con el objetivo de la sesión por ser "lo
-                grande" de la tarjeta, y aquí solo puede haber un foco.
-                Sin calendario importado la fecha es texto libre ("Domingo
-                27"), y poner "— SIN FECHA" al lado de una fecha que sí se ve
-                escrita se contradice. Mejor no decir nada. */}
-            {!focoEntreno && !focoDescanso && diasProx != null && (
-              <div className="text-center">
-                <div className="font-display text-5xl sm:text-6xl font-bold leading-none tabular-nums" style={{ color: diasProx === 0 ? C.green : C.chalk }}>
-                  {diasProx === 0 ? "▶" : diasProx}
-                </div>
-                <div className="font-display text-[10px] uppercase tracking-[0.18em] mt-1" style={{ color: diasProx === 0 ? C.green : C.dim }}>
-                  {diasProx === 0 ? t("h.today") : diasProx === 1 ? t("h.day") : t("h.days")}
-                </div>
-              </div>
-            )}
-            <div className="text-center">
-              <div className="font-display text-5xl sm:text-6xl font-bold leading-none tabular-nums" style={{ color: avail < 11 ? C.warn : C.chalk }}>{avail}</div>
-              <div className="font-display text-[10px] uppercase tracking-[0.18em] mt-1" style={{ color: C.dim }}>{t("h.available")}</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Lo que se hace de verdad antes de un partido, en orden.
-            En rejilla de dos y no en fila que se envuelve: cada botón medía
-            lo que medía su palabra, así que en un móvil caían uno por línea
-            y con anchos distintos -"Convocatoria" largo, "Alineación" más
-            corto, "Iniciar partido" otra vez largo- y la tarjeta parecía una
-            escalera. En dos columnas todos miden lo mismo y quedan
-            alineados; de tableta para arriba caben en fila y se dejan como
-            estaban. */}
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 px-4 pb-4">
-          {visibleTabs.includes("convocatoria") && (
-            <button onClick={() => setTab("convocatoria")} className="flex items-center justify-center gap-1.5 font-display uppercase tracking-wide text-xs sm:text-sm px-3 py-2.5 rounded-lg border" style={{ borderColor: C.line, background: C.panel2, color: C.chalk }}>
-              <Icono n="convocatoria" s={16} /> {t("nav.convocatoria")}
-            </button>
-          )}
-          {visibleTabs.includes("alineacion") && (
-            <button onClick={() => setTab("alineacion")} className="flex items-center justify-center gap-1.5 font-display uppercase tracking-wide text-xs sm:text-sm px-3 py-2.5 rounded-lg border" style={{ borderColor: C.line, background: C.panel2, color: C.chalk }}>
-              <Icono n="alineacion" s={16} /> {t("nav.alineacion")}
-            </button>
-          )}
-          {focoEntreno && visibleTabs.includes("entrenamiento") && (
-            <button onClick={() => setTab("entrenamiento")} className="flex items-center justify-center gap-1.5 font-display uppercase tracking-wide text-xs sm:text-sm px-3 py-2.5 rounded-lg font-semibold" style={{ background: AC, color: C.sobre }}>
-              <Icono n="entrenamiento" s={16} /> {t("nav.entrenamiento")}
-            </button>
-          )}
-          {can("events") && (
-            <button onClick={() => setTab("partido")} className="flex items-center justify-center gap-1.5 font-display uppercase tracking-wide text-xs sm:text-sm px-3 py-2.5 rounded-lg font-semibold" style={{ background: AC, color: C.sobre }}>
-              <Icono n="partido" s={16} /> {t("h.startMatch")}
-            </button>
-          )}
-        </div>
+    const encuentro = hayPartidoHoy ? partidoHoy : nextMatchFix;
+    const enCasa = encuentro ? jugamosEnCasa(encuentro) : matchInfo.casa !== false;
+    const lugar = encuentro ? encuentro.place : matchInfo.lugar;
+    const mapa = enCasa ? clubInfo.maps || session.team?.maps
+      : lugar && lugar !== "—" ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lugar)}` : "";
+    const partido = {
+      rival: encuentro ? rivalDeFixture(encuentro) : matchInfo.rival,
+      jornada: encuentro?.j ? etiquetaJornada(encuentro) : "",
+      hora: encuentro ? encuentro.time : matchInfo.hora,
+      fecha: fechaProx, lugar, maps: mapa, dias: diasProx,
+    };
+    const ir = (k, avisoSustituir) => {
+      if (!permite(k)) return;
+      if (bloqueada(k)) return irDesdeMenu(k);
+      if (k === "asistencia") {
+        setAsistFecha(todayISO);
+        setAsistPick(null);
+      }
+      if (k === "entrenamiento" && focoEntreno) {
+        /* No pisar otra sesión ni descartar cambios locales al abrir la
+           publicada. El id de un bloque se regenera al cargar la plantilla. */
+        if (sesionHoyPub) {
+          let bloques;
+          try { bloques = JSON.parse(sesionHoyPub.bloques); } catch { bloques = []; }
+          if (Array.isArray(bloques) && bloques.length) {
+            const contenido = (bs) => JSON.stringify(bs.map(({ id, ...b }) => b));
+            const yaAbierta = trainMeta.fecha === todayISO && trainMeta.hora === sesionHoyPub.hora
+              && trainMeta.objetivo === sesionHoyPub.objetivo && contenido(trainBlocks) === contenido(bloques);
+            if (!yaAbierta) {
+              if ((trainBlocks.length || trainMeta.objetivo || trainMeta.fecha) && (!avisoSustituir || !window.confirm(avisoSustituir))) return;
+              usarPlantilla(sesionHoyPub);
+              setTrainTarget(Number(sesionHoyPub.duracion) || 60);
+            }
+          }
+        } else if (!trainMeta.fecha && !trainBlocks.length && !trainMeta.objetivo) {
+          setTrainMeta((m) => ({ ...m, fecha: todayISO }));
+        }
+      }
+      irDesdeMenu(k);
+      if (k === "entrenamiento") {
+        /* Las plantillas preceden al planificador. Esperar también a que
+           aparezca la barra de secciones, cuya altura forma parte del salto. */
+        requestAnimationFrame(() => requestAnimationFrame(() =>
+          [...document.querySelectorAll("#cb-main [data-sec]")].find((el) => el.dataset.sec === t("tr.title"))?.scrollIntoView({ block: "start" })
+        ));
+      }
+    };
+    return (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="col-span-full min-w-0 rounded-2xl border overflow-hidden" style={{ borderColor: C.line, background: C.panel }}>
+        <InicioEquipo t={t} lang={lang} C={C} Icono={Icono} equipo={session.team?.name}
+          escudo={<Crest src={clubInfo.crest || crest || escudoDe(session.club)} name={session.club} size={38} />}
+          fecha={fechaCorta(todayISO, lang)} partido={partido} foco={foco}
+          sesion={focoEntreno ? sesionHoyPub || sesionHoyBorrador : null}
+          disponibles={avail} pocos={avail < (session.team?.f7 ? 7 : 11)}
+          acciones={acciones} pizarra={permite("pizarra")} ir={ir}
+          puedeIniciar={can("events")} enJuego={enJuego && !actaGuardada} />
 
         {/* ---- El resultado, el día del partido ----
             No todos los partidos se llevan con el cronómetro: muchas veces se
@@ -23392,7 +23234,7 @@ export default function App() {
           director deportivo, que también puede resolverlas
           (canResolveProposals), se quedaba sin enterarse. */}
       {canResolveProposals() && getPendingProposals().length > 0 && (
-        <Card title={t("pr.pendingTitle")} className="lg:col-span-3" style={{ borderColor: C.warn, background: `${C.warn}10` }}>
+        <Card title={t("pr.pendingTitle")} className="col-span-full" style={{ borderColor: C.warn, background: `${C.warn}10` }}>
           <div className="space-y-3">
             {getPendingProposals().map((p) => {
               const proposer = users.find((u) => u.id === p.proposedBy);
@@ -23412,8 +23254,8 @@ export default function App() {
 
               return (
                 <div key={p.id} className="flex flex-col gap-2 p-3 rounded-lg border" style={{ borderColor: C.line, background: C.panel2 }}>
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <div className="flex-1 min-w-[145px]">
                       <div className="font-semibold text-sm" style={{ color: C.chalk }}>
                         {proposer?.name || t("pr.unknownUser")} {t("pr.proposes")}
                       </div>
@@ -23479,7 +23321,7 @@ export default function App() {
           la propuso. Antes solo había un histórico mezclado (aceptadas y
           rechazadas juntas, sin nombre) escondido dentro del perfil. */}
       {canResolveProposals() && getAcceptedProposals().length > 0 && (
-        <Card title={t("pr.acceptedTitle")} className="lg:col-span-3" style={{ borderColor: C.green, background: `${C.green}0d` }}>
+        <Card title={t("pr.acceptedTitle")} className="col-span-full" style={{ borderColor: C.green, background: `${C.green}0d` }}>
           <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
             {getAcceptedProposals().map((p) => {
               const proposer = users.find((u) => u.id === p.proposedBy);
@@ -23506,7 +23348,7 @@ export default function App() {
           pendientes, aceptadas y rechazadas -y el motivo si la han
           rechazado-, sin depender de tener que preguntarle al entrenador. */}
       {canProposeChanges() && getMyProposals().length > 0 && (
-        <Card title={t("pr.sentTitle")} className="lg:col-span-3">
+        <Card title={t("pr.sentTitle")} className="col-span-full">
           <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
             {getMyProposals().map((p) => {
               const badge = p.status === "approved"
@@ -23541,7 +23383,7 @@ export default function App() {
 
       {/* Panel de Categorías por Rol */}
       {session?.categories && session.categories.length > 0 && (
-        <Card title="Mis categorías" className="lg:col-span-3" style={{ borderColor: C.line }}>
+        <Card title="Mis categorías" className="col-span-full" style={{ borderColor: C.line }}>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {session.categories.map((cat) => {
               const canEdit = canEditCategory(cat);
@@ -23600,7 +23442,7 @@ export default function App() {
           les llega porque esta portada es solo del cuerpo técnico -las suyas
           van a "Mi hijo/a"-, pero se comprueba igual por si acaso. */}
       {!esSoloLectura && (
-        <Card title={t("as.homeTitle")} className="lg:col-span-3">
+        <Card title={t("as.homeTitle")} className="lg:col-span-2">
           {(() => {
             const players = jugadoresDelEquipo;
             const diaHoy = hoyISO();
@@ -23613,21 +23455,21 @@ export default function App() {
               if (!queHayElDia(diaHoy).toca) {
                 const prox = diaConSesion(diaHoy, 1);
                 return (
-                  <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pr-9 sm:pr-0">
                     <div className="text-sm min-w-0" style={{ color: C.dim }}>
                       <div style={{ color: C.chalk }}>{t("as.homeRest")}</div>
                       {prox && (
                         <div className="mt-0.5">{t("as.homeNext").replace("{d}", fechaLegible(prox, lang)).replace("{x}", etiquetasSesion(prox).map((e) => e.txt).join(" + "))}</div>
                       )}
                     </div>
-                    <button onClick={() => setTab("asistencia")} className="text-sm px-3 py-1.5 rounded-lg border" style={{ borderColor: C.line, color: C.chalk }}>
+                    <button hidden={!permite("asistencia")} onClick={() => ir("asistencia")} className="text-xs font-semibold px-3 min-h-11 rounded-xl border" style={{ borderColor: C.line, color: C.chalk }}>
                       <Icono n="asistencia" s={16} /> {t("as.homeSee")}
                     </button>
                   </div>
                 );
               }
               return (
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 pr-9 sm:pr-0">
                   <div className="text-sm min-w-0" style={{ color: C.dim }}>
                     <div className="flex flex-wrap gap-1.5 mb-1">
                       {etiquetasSesion(diaHoy).map((e) => (
@@ -23638,25 +23480,29 @@ export default function App() {
                     </div>
                     {t("as.homeEmpty")}
                   </div>
-                  <button onClick={() => setTab("asistencia")} className="font-display uppercase tracking-wide text-sm px-4 py-2 rounded-lg font-semibold" style={{ background: AC, color: C.sobre }}>
+                  <button hidden={!permite("asistencia")} onClick={() => ir("asistencia")} className="text-sm px-4 min-h-11 rounded-xl font-semibold" style={{ background: AC, color: C.sobre }}>
                     <Icono n="asistencia" s={16} /> {t("as.homeCta")}
                   </button>
                 </div>
               );
             }
             const ausentes = players.filter((p) => diaData[p.id] && diaData[p.id] !== "presente");
+            const presentes = marcados - ausentes.length;
             return (
               <div>
-                <div className="flex flex-wrap items-center gap-4 mb-2">
-                  <div className="flex items-baseline gap-2">
-                    <span className="font-display text-3xl font-bold tabular-nums" style={{ color: C.green }}>{players.filter((p) => diaData[p.id] === "presente").length}</span>
+                <div className="flex flex-wrap items-center gap-2 mb-2 pr-9 sm:pr-0">
+                  <div className="flex items-baseline gap-2 flex-1 min-w-24">
+                    <span className="font-display text-3xl font-bold tabular-nums" style={{ color: C.green }}>{presentes}</span>
                     <span className="text-xs" style={{ color: C.dim }}>{t("as.homeOf")} {players.length} · {t("as.present").toLowerCase()}</span>
                   </div>
-                  <button onClick={() => setTab("asistencia")} className="ml-auto text-sm px-3 py-1.5 rounded-lg border" style={{ borderColor: C.line, color: C.chalk }}>
+                  <button hidden={!permite("asistencia")} onClick={() => ir("asistencia")} className="text-xs font-semibold px-3 min-h-11 rounded-xl border" style={{ borderColor: C.line, color: C.chalk }}>
                     <Icono n="asistencia" s={16} /> {t("as.homeSee")}
                   </button>
                 </div>
-                {ausentes.length === 0 ? (
+                <div aria-hidden="true" className="h-1.5 rounded-full mb-3 overflow-hidden" style={{ background: C.line }}>
+                  <div className="h-full rounded-full" style={{ background: C.green, width: `${100 * presentes / players.length}%` }} />
+                </div>
+                {presentes === players.length ? (
                   <div className="text-sm" style={{ color: C.dim }}>{t("as.homeAll")}</div>
                 ) : (
                   <div className="space-y-1.5">
@@ -23673,11 +23519,53 @@ export default function App() {
           })()}
         </Card>
       )}
-      <Card title={t("ca.month")} className="lg:col-span-3">
+      {/* Avisos derivados de los datos reales del equipo. Antes eran dos
+          frases fijas escritas a mano ("Iker Molina (duda)", "Daniel Ruiz
+          — carga alta 520 min") que no cambiaban nunca y que parecían un
+          diagnóstico de verdad. Un aviso falso es peor que ningún aviso. */}
+      <Card title={t("h.alerts")}>
+        {(() => {
+          const dudas = players.filter((p) => p.st === "duda");
+          const lesionados = players.filter((p) => p.st === "lesionado");
+          const pendUsers = can("viewUsers") ? users.filter((u) => u.status === "pendiente").length : 0;
+          const avisos = [
+            dudas.length && { c: C.warn, ico: "duda", txt: `${dudas.length} ${dudas.length === 1 ? t("h.aDoubt1") : t("h.aDoubtN")}: ${dudas.map((p) => p.n.split(" ")[0]).join(", ")}` },
+            lesionados.length && { c: C.red, ico: "lesion", txt: `${lesionados.length} ${lesionados.length === 1 ? t("h.aInj1") : t("h.aInjN")}: ${lesionados.map((p) => p.n.split(" ")[0]).join(", ")}` },
+            pendUsers > 0 && { c: AC, ico: "usuarios", txt: `${pendUsers} ${t(pendUsers === 1 ? "h.pending1" : "h.pending")}` },
+            can("discipline") && pendingValid > 0 && { c: C.warn, ico: "disciplina", txt: `${pendingValid} ${t("h.aDisc")}` },
+            can("viewDocs") && pendingSign > 0 && { c: C.warn, ico: "normativa", txt: `${pendingSign} ${t("h.aSign")}` },
+            can("viewDocs") && pretempPend.length > 0 && { c: C.warn, ico: "normativa", txt: `${pretempPend.length} sin completar los ejercicios de pretemporada: ${pretempPend.map((p) => p.n.split(" ")[0]).join(", ")}` },
+            /* Material. A la dirección del club se le enseña lo de todas sus
+               categorías; a quien rellena el parte, solo lo suyo, y antes de
+               que llegue arriba. Sin esto había que acordarse de entrar en el
+               control de material para enterarse de que faltaba un parte. */
+            revisaMaterial && totalSinParte > 0
+              && { c: C.red, ico: "parte", txt: `${totalSinParte} ${t("mt2.homeMissing")}` },
+            revisaMaterial && totalAMedias > 0
+              && { c: C.warn, ico: "parte", txt: `${totalAMedias} ${t("mt2.homeHalf")}` },
+            rellenaMaterial && miRepaso.sinParte.length > 0
+              && { c: C.warn, ico: "parte", txt: `${miRepaso.sinParte.length} ${t("mt2.homeMine")}: ${miRepaso.sinParte.map((f) => fechaCorta(f, lang)).join(" · ")}` },
+          ].filter(Boolean);
+          if (!avisos.length) return <div className="text-sm" style={{ color: C.dim }}>{t("h.noAlerts")}</div>;
+          return (
+            <div className="space-y-2">
+              {avisos.map((a, i) => (
+                <div key={i} className="text-sm flex items-start gap-2" style={{ color: C.chalk }}>
+                  <span className="shrink-0 flex items-center" style={{ color: a.c, height: "1.55em" }}><Icono n={a.ico} s={16} /></span>
+                  <span>{a.txt}</span>
+                </div>
+              ))}
+            </div>
+          );
+        })()}
+      </Card>
+
+
+      <Card title={t("ca.month")} className="col-span-full">
         {renderMesCalendario()}
       </Card>
 
-      <Card title={t("h.nextTrain")} className="lg:col-span-2">
+      <Card title={t("h.nextTrain")}>
         {/* Primero la sesión YA PUBLICADA (Airtable, la ve todo el cuerpo
             técnico en cualquier dispositivo). Solo si no hay ninguna se cae
             al borrador de este dispositivo -y se avisa de que es eso, un
@@ -23724,8 +23612,8 @@ export default function App() {
              parecía real y no lo era. */
           <div>
             <div className="text-sm" style={{ color: C.dim }}>{t("h.noTrain")}</div>
-            {can("editTraining") && (
-              <button onClick={() => setTab("entrenamiento")} className="mt-3 font-display uppercase tracking-wide text-sm px-4 py-2 rounded-lg border" style={{ borderColor: AC, color: AC }}>
+            {can("editTraining") && permite("entrenamiento") && (
+              <button onClick={() => ir("entrenamiento")} className="mt-3 font-display uppercase tracking-wide text-sm px-4 py-2 rounded-lg border" style={{ borderColor: AC, color: AC }}>
                 <Icono n="entrenamiento" s={16} /> {t("h.planTrain")}
               </button>
             )}
@@ -23741,78 +23629,29 @@ export default function App() {
         {lowMin().map((p) => (<div key={p.id} className="flex justify-between text-sm py-1.5 border-b last:border-0" style={{ borderColor: C.line, color: C.chalk }}><span>#{p.d} {p.n}</span><span style={{ color: AC }}>{minTexto(p)} min</span></div>))}
         {lowMin().length > 0 && players.some((p) => !p.apoyo && minEstimados(p) > 0) && <div className="text-[11px] mt-2" style={{ color: C.dim }}>{t("h.lessMinEst").replace("{n}", MIN_ESTIMADOS_PARTIDO)}</div>}
       </Card>
-      {/* Avisos derivados de los datos reales del equipo. Antes eran dos
-          frases fijas escritas a mano ("Iker Molina (duda)", "Daniel Ruiz
-          — carga alta 520 min") que no cambiaban nunca y que parecían un
-          diagnóstico de verdad. Un aviso falso es peor que ningún aviso. */}
-      <Card title={t("h.alerts")}>
-        {(() => {
-          const dudas = players.filter((p) => p.st === "duda");
-          const lesionados = players.filter((p) => p.st === "lesionado");
-          const pendUsers = can("viewUsers") ? users.filter((u) => u.status === "pendiente").length : 0;
-          const avisos = [
-            dudas.length && { c: C.warn, ico: "duda", txt: `${dudas.length} ${dudas.length === 1 ? t("h.aDoubt1") : t("h.aDoubtN")}: ${dudas.map((p) => p.n.split(" ")[0]).join(", ")}` },
-            lesionados.length && { c: C.red, ico: "lesion", txt: `${lesionados.length} ${lesionados.length === 1 ? t("h.aInj1") : t("h.aInjN")}: ${lesionados.map((p) => p.n.split(" ")[0]).join(", ")}` },
-            pendUsers > 0 && { c: AC, ico: "usuarios", txt: `${pendUsers} ${t(pendUsers === 1 ? "h.pending1" : "h.pending")}` },
-            can("discipline") && pendingValid > 0 && { c: C.warn, ico: "disciplina", txt: `${pendingValid} ${t("h.aDisc")}` },
-            can("viewDocs") && pendingSign > 0 && { c: C.warn, ico: "normativa", txt: `${pendingSign} ${t("h.aSign")}` },
-            can("viewDocs") && pretempPend.length > 0 && { c: C.warn, ico: "normativa", txt: `${pretempPend.length} sin completar los ejercicios de pretemporada: ${pretempPend.map((p) => p.n.split(" ")[0]).join(", ")}` },
-            /* Material. A la dirección del club se le enseña lo de todas sus
-               categorías; a quien rellena el parte, solo lo suyo, y antes de
-               que llegue arriba. Sin esto había que acordarse de entrar en el
-               control de material para enterarse de que faltaba un parte. */
-            revisaMaterial && totalSinParte > 0
-              && { c: C.red, ico: "parte", txt: `${totalSinParte} ${t("mt2.homeMissing")}` },
-            revisaMaterial && totalAMedias > 0
-              && { c: C.warn, ico: "parte", txt: `${totalAMedias} ${t("mt2.homeHalf")}` },
-            rellenaMaterial && miRepaso.sinParte.length > 0
-              && { c: C.warn, ico: "parte", txt: `${miRepaso.sinParte.length} ${t("mt2.homeMine")}: ${miRepaso.sinParte.map((f) => fechaCorta(f, lang)).join(" · ")}` },
-          ].filter(Boolean);
-          if (!avisos.length) return <div className="text-sm" style={{ color: C.dim }}>{t("h.noAlerts")}</div>;
-          return (
-            <div className="space-y-2">
-              {avisos.map((a, i) => (
-                <div key={i} className="text-sm flex items-start gap-2" style={{ color: C.chalk }}>
-                  <span className="shrink-0 flex items-center" style={{ color: a.c, height: "1.55em" }}><Icono n={a.ico} s={16} /></span>
-                  <span>{a.txt}</span>
-                </div>
-              ))}
-            </div>
-          );
-        })()}
-      </Card>
-
-
-      {/* Accesos rápidos: antes eran TODAS las pestañas del rol (veinte
-          botones), es decir, el menú otra vez. Ahora, como mucho seis de las
-          que más se usan entre semana, sin repetir las que ya tienen botón
-          en la cabecera (convocatoria, alineación, entrenamiento, partido).
-          En el ordenador la tarjeta va en la columna estrecha de la derecha
-          (230-360 px): con tres por fila cada botón se quedaba en 60-100 px y
-          las palabras se partían ("ASISTENCI-A"). Ahí van uno por fila, con su
-          icono al lado; en la tablet, en cuadrícula de tres, y en el móvil, de
-          dos con el icono encima, que es lo que deja sitio a "Estadísticas". */}
-      <Card title={t("h.quick")}>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-2">
-          {(() => {
-            const disponibles = getAvailableTabs(session?.club, role.tabs).filter((k) => k !== "inicio" && (k !== "usuarios" || lim.users));
-            const enCabecera = ["convocatoria", "alineacion", "entrenamiento", "partido"];
-            const preferidas = ["asistencia", "jugadores", "calendario", "lesiones", "estadisticas", "parte", "ejercicios", "pizarra", "disciplina", "usuarios", "temporada", "material"];
-            const elegidas = [...preferidas, ...disponibles].filter((k, i, a) => a.indexOf(k) === i && disponibles.includes(k) && !enCabecera.includes(k));
-            return elegidas.slice(0, 6);
-          })().map((k) => (
-            <button key={k} onClick={() => setTab(k)} title={navLabel(k)}
-              className="font-display uppercase tracking-wide text-sm px-2 sm:px-2.5 lg:px-3 py-2.5 rounded-lg border hover:opacity-80 leading-tight min-w-0 flex flex-col sm:flex-row items-center gap-1 sm:gap-2 lg:gap-2.5 text-center sm:text-left"
+      {atajos.length > 0 && (
+      <Card title={t("h.quick")} className="md:col-span-2 lg:col-span-1">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2">
+          {atajos.map((k) => (
+            <button key={k} onClick={() => ir(k)} title={navLabel(k)}
+              className="text-xs font-semibold p-2 min-h-14 rounded-xl border hover:opacity-80 leading-tight min-w-0 flex flex-col items-center justify-center gap-1"
               style={{ borderColor: C.line, color: C.chalk, background: C.panel2 }}>
-              <Icono n={k} s={16} style={{ color: C.dim }} />
-              <span className="min-w-0 truncate">{navLabel(k)}</span>
+              <Icono n={k} s={19} style={{ color: C.green }} />
+              <span className="max-w-full [overflow-wrap:anywhere]">{navLabel(k)}</span>
             </button>
           ))}
         </div>
       </Card>
+      )}
+      {guiaPendiente && (
+        <details className="col-span-full rounded-xl border" style={{ background: C.panel, borderColor: C.line }}>
+          <summary className="px-4 py-3.5 text-sm font-semibold cursor-pointer" style={{ color: C.chalk }}>{t("gu.cardTitle")}</summary>
+          {guiaPendiente}
+        </details>
+      )}
     </div>
-  );
-
+    );
+  };
   /* Una sola puerta: quien decide qué portada toca es el rol, y así no hay que
      acordarse de ello en los cinco sitios que llaman a Inicio. */
   const renderHome = () => (esCuentaClub ? renderHomeClub() : renderHomeEquipo());
@@ -24655,33 +24494,23 @@ export default function App() {
 
         {/* ---- 2. Alineación del equipo: la pizarra que ha puesto el cuerpo
             técnico, tal cual -mismo campo, mismas fichas-, con la ficha del
-            hijo/a (o la propia, para Jugador) resaltada en el color de la
-            app. Nunca se edita desde aquí: ni arrastre ni toque hacen nada,
+            hijo/a (o la propia, para Jugador) resaltada en lima.
+            Nunca se edita desde aquí: ni arrastre ni toque hacen nada,
             es la misma pizarra, solo que de solo lectura. ---- */}
         <Card title={t("mh.lineupTitle")}>
           {titulares.length === 0 ? (
             <div className="text-sm" style={{ color: C.dim }}>{t("mh.lineupEmpty")}</div>
           ) : (
             <>
-              <div className="relative w-full mb-3" style={{ aspectRatio: "3/4" }}>
-                <svg viewBox="0 0 300 400" className="absolute inset-0 w-full h-full">
-                  {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (<rect key={i} x="0" y={i * 50} width="300" height="50" fill={i % 2 ? "#17251D" : "#152219"} />))}
-                  <g stroke={C.chalk} strokeOpacity="0.5" strokeWidth="1.5" fill="none">
-                    <rect x="8" y="8" width="284" height="384" /><line x1="8" y1="200" x2="292" y2="200" /><circle cx="150" cy="200" r="34" />
-                    <rect x="75" y="8" width="150" height="52" /><rect x="115" y="8" width="70" height="22" /><rect x="75" y="340" width="150" height="52" /><rect x="115" y="370" width="70" height="22" />
-                    <path d="M 116 60 A 34 34 0 0 0 184 60" /><path d="M 116 340 A 34 34 0 0 1 184 340" />
-                  </g>
-                </svg>
-                {Object.entries(slotPos).map(([slot, s]) => {
+              <div className="relative -mx-3 sm:mx-0 mb-3" style={{ aspectRatio: "3/4", containerType: "inline-size" }}>
+                <CampoAlineacion />
+                {fichasEnCampo(slotPos).map(([slot, s, posicion]) => {
                   const p = players.find((x) => x.id === lineup[slot]);
                   const esMio = !!p && p.id === miId;
                   return (
-                    <div key={slot} className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center" style={{ left: `${s.x}%`, top: `${s.y}%` }}>
-                      <PitchToken p={p} label={s.label} selected={esMio} accent={AC} textColor={C.chalk}
-                        borderColor={esMio ? AC : p && p.st !== "disponible" ? stColor(p.st) : colorLinea(s.label)} />
-                      <div className="mt-0.5 text-[10px] px-1 rounded" style={{ background: esMio ? AC : "rgba(14,21,18,0.8)", color: esMio ? "#141414" : C.chalk, fontWeight: esMio ? 700 : 400 }}>
-                        {p ? `${p.n.split(" ")[0]} · ${s.label}` : s.label}
-                      </div>
+                    <div key={slot} className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center" style={{ ...posicion, zIndex: esMio ? 1 : undefined }}>
+                      <PitchToken p={p} label={s.label} selected={esMio}
+                        borderColor={p && p.st !== "disponible" ? stColor(p.st) : colorLinea(s.label)} />
                     </div>
                   );
                 })}
@@ -24802,23 +24631,14 @@ export default function App() {
                       nombres={Object.fromEntries(players.filter((x) => x.d != null && x.d !== "").map((x) => [String(x.d), x.n || ""]))}
                       acento={AC} t={t} C={C} />
                   ) : (
-                    <div className="relative -mx-4 sm:mx-0" style={{ aspectRatio: `${ABP_ANCHO}/${ABP_ALTO}` }}>
-                      <CampoAbp chalk={C.chalk} />
-                      {Object.entries(pos).map(([slot, sl]) => {
+                    <div className="relative -mx-4 sm:mx-0" style={{ aspectRatio: `${ABP_ANCHO}/${ABP_ALTO}`, containerType: "inline-size" }}>
+                      <CampoAbp />
+                      {fichasEnCampo(pos, true).map(([slot, sl, posicion]) => {
                         const pj = players.find((x) => x.id === lineup[slot]);
                         const esMio = !!pj && pj.id === miId;
                         return (
-                          <div key={slot} className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center" style={{ left: `${sl.x}%`, top: `${yAbp(sl.y)}%` }}>
-                            <PitchToken p={pj} label={sl.label} selected={esMio} accent={AC} textColor={C.chalk} sinFoto
-                              borderColor={esMio ? AC : colorLinea(sl.label)} />
-                            {/* `C.sobre` y no "#141414": con el tema claro el
-                                acento es negro, y el cartel del propio jugador
-                                -el único que va sobre el acento- se pintaba
-                                negro sobre negro. */}
-                            <div className="mt-0.5 px-1 rounded text-[9px] max-w-[70px] truncate"
-                              style={{ background: esMio ? AC : "rgba(14,21,18,0.85)", color: esMio ? C.sobre : C.chalk, fontWeight: esMio ? 700 : 400 }}>
-                              {pj ? pj.n.split(" ")[0] : sl.label}
-                            </div>
+                          <div key={slot} className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center" style={{ ...posicion, zIndex: esMio ? 1 : undefined }}>
+                            <PitchToken p={pj} label={sl.label} selected={esMio} sinFoto borderColor={colorLinea(sl.label)} />
                           </div>
                         );
                       })}
@@ -25938,20 +25758,9 @@ export default function App() {
               Sin las llaves esto NO es un comentario de JSX: es texto, y se
               veía escrito encima del campo en la pantalla de Alineación
               (v2.93.3 a v2.94.1). */}
-          <div ref={pitchRef} className={`relative touch-pan-y select-none ${abpSit ? "-mx-4 sm:mx-0" : "w-full"}`} style={{ aspectRatio: abpSit ? `${ABP_ANCHO}/${ABP_ALTO}` : "3/4" }} onPointerMove={onPitchMove} onPointerUp={() => onSlotUp(null)}>
-            {abpSit ? <CampoAbp chalk={C.chalk} /> : (
-              <svg viewBox="0 0 300 400" className="absolute inset-0 w-full h-full pointer-events-none">
-                {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-                  <rect key={i} x="0" y={i * 50} width="300" height="50" fill={i % 2 ? "#17251D" : "#152219"} />
-                ))}
-                <g stroke={C.chalk} strokeOpacity="0.5" strokeWidth="1.5" fill="none">
-                  <rect x="8" y="8" width="284" height="384" /><line x1="8" y1="200" x2="292" y2="200" /><circle cx="150" cy="200" r="34" />
-                  <rect x="75" y="8" width="150" height="52" /><rect x="115" y="8" width="70" height="22" /><rect x="75" y="340" width="150" height="52" /><rect x="115" y="370" width="70" height="22" />
-                  <path d="M 116 60 A 34 34 0 0 0 184 60" /><path d="M 116 340 A 34 34 0 0 1 184 340" />
-                </g>
-              </svg>
-            )}
-            {Object.entries(abpSit ? posDeAbp(abpSit) : slotPos).map(([id, s]) => {
+          <div ref={pitchRef} className={`relative touch-pan-y select-none sm:mx-0 ${abpSit ? "-mx-4" : "-mx-3"}`} style={{ aspectRatio: abpSit ? `${ABP_ANCHO}/${ABP_ALTO}` : "3/4", containerType: "inline-size" }} onPointerMove={onPitchMove} onPointerUp={() => onSlotUp(null)}>
+            {abpSit ? <CampoAbp /> : <CampoAlineacion />}
+            {fichasEnCampo(abpSit ? posDeAbp(abpSit) : slotPos, !!abpSit).map(([id, s, posicion]) => {
               const p = players.find((x) => x.id === lineupView[id]); const sel = selSlot === id;
               /* El aro marcado señala el hueco donde entraría el siguiente que
                  se toque de la lista: el elegido a mano si hay uno, y si no el
@@ -25961,31 +25770,11 @@ export default function App() {
                 /* `touch-none` solo en la ficha y solo si se puede editar:
                    es lo único que hay que poder arrastrar hacia arriba y
                    hacia abajo sin que la página se vaya detrás. */
-                <div key={id} onPointerDown={(e) => onSlotDown(e, id)} onPointerUp={() => onSlotUp(id)} className={`absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center ${can("editLineup") ? "touch-none" : ""}`} style={{ left: `${s.x}%`, top: `${abpSit ? yAbp(s.y) : s.y}%`, cursor: can("editLineup") ? "grab" : "default" }}>
-                  <PitchToken p={p} label={s.label} selected={sel} accent={AC} textColor={C.chalk} sinFoto={!!abpSit}
-                    borderColor={sel ? AC : sugerido ? AC : p && hayConvocatoria && !called.has(p.id) ? C.warn : p && p.st !== "disponible" ? stColor(p.st) : colorLinea(s.label)} />
-                  {/* La demarcación (s.label, p.ej. "DFC") se mostraba solo
-                      mientras el puesto estaba vacío: en cuanto se asignaba un
-                      jugador, desaparecía y solo quedaba el nombre. Se deja
-                      siempre visible junto al nombre. */}
-                  {/* El cartel de debajo. En un balón parado lleva solo el
-                      nombre: el dorsal ya va dentro de la ficha, grande, así
-                      que repetirlo aquí solo gastaba los 70px que hay para
-                      el nombre. Va en una sola línea, recortado, y el campo
-                      se ha hecho más alto para que el cartel de una ficha no
-                      acabe debajo del círculo de la siguiente. En el campo
-                      entero cabe también la demarcación. */}
-                  {/* Un punto en la ficha cuando ese puesto ya tiene misión:
-                      de un vistazo se ve a quién falta por decirle algo, sin
-                      escribir texto encima del campo -no cabe-. La misión
-                      entera se lee en el panel de abajo. */}
-                  {abpSit && misionDe(id) && (
-                    <span className="absolute -top-0.5 -left-0.5 w-3 h-3 rounded-full border-2" style={{ background: AC, borderColor: C.panel }} />
-                  )}
-                  <div className={`mt-0.5 px-1 rounded whitespace-nowrap ${abpSit ? "text-[9px] max-w-[70px] truncate" : "text-[10px]"}`} style={{ background: "rgba(14,21,18,0.85)", color: C.chalk }}>
-                    {p ? (abpSit ? p.n.split(" ")[0] : `${p.n.split(" ")[0]} · ${s.label}`) : s.label}
-                    {!abpSit && p && capitanes.includes(p.id) && <span className="ml-1 font-display font-semibold" style={{ color: AC }}>{t("ln.captainShort")}</span>}
-                  </div>
+                <div key={id} onPointerDown={(e) => onSlotDown(e, id)} onPointerUp={() => onSlotUp(id)} className={`absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center ${can("editLineup") ? "touch-none" : ""}`} style={{ ...posicion, zIndex: sel ? 1 : undefined, cursor: can("editLineup") ? "grab" : "default" }}>
+                  <PitchToken p={p} label={s.label} selected={sel} sinFoto={!!abpSit}
+                    capitan={!abpSit && p && capitanes.includes(p.id) && t("ln.captainShort")}
+                    mision={!!abpSit && !!misionDe(id)}
+                    borderColor={sugerido ? "#C4F477" : p && hayConvocatoria && !called.has(p.id) ? C.warn : p && p.st !== "disponible" ? stColor(p.st) : colorLinea(s.label)} />
                 </div>
               );
             })}
@@ -27461,21 +27250,16 @@ export default function App() {
               <div className="text-[11px]" style={{ color: C.dim }}>{t("mt.lineupEmpty")}</div>
             ) : (
               <>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid gap-2" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))" }}>
                   {/* --- El once propio: se toca para cambiar --- */}
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-[10px] font-display uppercase tracking-widest mb-1 truncate" style={{ color: AC }}>
                       {session.team.name} · {sysCode}
                     </div>
-                    <div className="relative w-full rounded-lg overflow-hidden" style={{ aspectRatio: "3/4" }}>
-                      <svg viewBox="0 0 300 400" className="absolute inset-0 w-full h-full">
-                        <rect x="0" y="0" width="300" height="400" fill="#152219" />
-                        <g stroke={C.chalk} strokeOpacity="0.45" strokeWidth="2" fill="none">
-                          <rect x="6" y="6" width="288" height="388" /><line x1="6" y1="200" x2="294" y2="200" /><circle cx="150" cy="200" r="34" />
-                          <rect x="75" y="6" width="150" height="52" /><rect x="75" y="342" width="150" height="52" />
-                        </g>
-                      </svg>
+                    <div className="relative w-full rounded-lg overflow-hidden" style={{ aspectRatio: "3/4", containerType: "inline-size" }}>
+                      <CampoAlineacion />
                       {(() => {
+                        const lado = "clamp(24px, 16cqw, 40px)";
                         const { entro } = marcasDeCambios();
                         const fichas = Object.entries(slotPos).map(([slot, s]) => {
                           const p = players.find((x) => x.id === lineup[slot]);
@@ -27489,10 +27273,10 @@ export default function App() {
                               onClick={() => { setEntraPendiente(null); setCambioSlot(sel ? null : slot); if (!sel) irAlCambio(); }}
                               className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full flex items-center justify-center font-display text-sm font-bold border-2 ${llega ? "cb-anim" : ""}`}
                               style={{
-                                left: `${s.x}%`, top: `${s.y}%`, width: 30, height: 30,
-                                background: sel ? AC : llega ? C.green : p ? C.panel : "transparent",
-                                color: sel ? C.sobre : llega ? "#fff" : p ? C.chalk : C.dim,
-                                borderColor: sel ? AC : llega || (p && entro.has(p.id)) ? C.green : p ? "rgba(255,255,255,0.35)" : "rgba(255,255,255,0.18)",
+                                left: `${s.x}%`, top: `${s.y}%`, width: lado, height: lado,
+                                background: sel ? "#C4F477" : llega ? "#096742" : p ? C.panel : "transparent",
+                                color: sel ? "#09261F" : llega ? "#fff" : p ? C.chalk : "#fff",
+                                borderColor: sel ? "#09261F" : llega || (p && entro.has(p.id)) ? "#75D5A2" : "rgba(255,255,255,0.55)",
                                 ...(llega ? { animation: "cb-entra .8s cubic-bezier(.2,.9,.3,1.2) .55s both, cb-onda 1.1s ease-out 1.35s 2" } : {}),
                               }}
                               title={p ? `${p.d} ${p.n} · ${s.label}${entro.has(p.id) ? ` · ↑ ${entro.get(p.id)}′` : ""}` : s.label}>
@@ -27501,7 +27285,7 @@ export default function App() {
                                   todo el rato, no solo durante la animación. */}
                               {p && entro.has(p.id) && (
                                 <span aria-hidden="true" className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 rounded-full flex items-center justify-center text-[8px] leading-none"
-                                  style={{ background: C.green, color: "#fff" }}>↑</span>
+                                  style={{ background: "#096742", color: "#fff" }}>↑</span>
                               )}
                             </button>
                           );
@@ -27513,7 +27297,7 @@ export default function App() {
                           <div key={`sale-${cambioAnim.k}`} aria-hidden="true"
                             className="cb-anim cb-fantasma absolute rounded-full flex items-center justify-center font-display text-sm font-bold border-2 pointer-events-none"
                             style={{
-                              left: `${sp.x}%`, top: `${sp.y}%`, width: 30, height: 30, transform: "translate(-50%, -50%)",
+                              left: `${sp.x}%`, top: `${sp.y}%`, width: lado, height: lado, transform: "translate(-50%, -50%)",
                               background: C.red, color: "#fff", borderColor: C.red,
                               animation: "cb-sale .6s ease-in both",
                             }}>
@@ -27526,14 +27310,14 @@ export default function App() {
                   </div>
 
                   {/* --- El rival: solo el dibujo --- */}
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-[10px] font-display uppercase tracking-widest mb-1 truncate" style={{ color: C.dim }}>
                       {matchInfo.rival || t("mt.rival")} · {matchCfg.sysRival}
                     </div>
-                    <div className="relative w-full rounded-lg overflow-hidden" style={{ aspectRatio: "3/4" }}>
+                    <div className="relative w-full rounded-lg overflow-hidden" style={{ aspectRatio: "3/4", containerType: "inline-size" }}>
                       <svg viewBox="0 0 300 400" className="absolute inset-0 w-full h-full">
                         <rect x="0" y="0" width="300" height="400" fill="#1B1B1B" />
-                        <g stroke={C.chalk} strokeOpacity="0.35" strokeWidth="2" fill="none">
+                        <g stroke="#FFFFFF" strokeOpacity="0.5" strokeWidth="2" fill="none">
                           <rect x="6" y="6" width="288" height="388" /><line x1="6" y1="200" x2="294" y2="200" /><circle cx="150" cy="200" r="34" />
                           <rect x="75" y="6" width="150" height="52" /><rect x="75" y="342" width="150" height="52" />
                         </g>
@@ -27545,8 +27329,8 @@ export default function App() {
                         <div key={slot}
                           className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full flex items-center justify-center text-[9px] font-display border-2"
                           style={{
-                            left: `${100 - s.x}%`, top: `${100 - s.y}%`, width: 26, height: 26,
-                            background: "transparent", color: C.dim, borderColor: `${C.red}99`,
+                            left: `${100 - s.x}%`, top: `${100 - s.y}%`, width: "clamp(24px, 16cqw, 36px)", aspectRatio: "1",
+                            background: "#301F24", color: "#fff", borderColor: "#E38B8E",
                           }}>
                           {s.label}
                         </div>
@@ -29772,8 +29556,8 @@ export default function App() {
         </div>}
         <div className="flex flex-wrap gap-1.5 mb-4">
           {cats.map(([k, tk]) => (
-            <button key={k} onClick={() => setMkCat(k)} className="text-sm px-3 py-1.5 rounded-lg border font-display uppercase tracking-wide"
-              style={{ borderColor: mkCat === k ? AC : C.line, background: mkCat === k ? AC : C.panel2, color: mkCat === k ? "#141414" : C.chalk }}>{t(tk)}</button>
+            <button key={k} aria-pressed={mkCat === k} onClick={() => setMkCat(k)} className="min-h-11 text-sm px-3 py-1.5 rounded-lg border font-display uppercase tracking-wide"
+              style={{ borderColor: mkCat === k ? AC : C.line, background: mkCat === k ? AC : C.panel2, color: mkCat === k ? C.sobre : C.chalk }}>{t(tk)}</button>
           ))}
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -30057,7 +29841,7 @@ export default function App() {
        círculo flotaba encima del contenido y tapaba botones a la derecha
        (p. ej. "Ver asistencia" en Inicio). Así cabe en el margen de la
        pantalla, por fuera de las tarjetas. */
-    <div className="sm:hidden fixed z-40" style={{ right: 0, bottom: "calc(env(safe-area-inset-bottom, 0px) + 76px + var(--admob-alto, 0px))" }}>
+    <div className="sm:hidden fixed z-40" style={{ right: 0, bottom: "calc(env(safe-area-inset-bottom, 0px) + 76px + var(--cb-categorias, 0px) + var(--admob-alto, 0px))" }}>
       {accOpen && (
         <div className="absolute bottom-14 right-2 w-64 rounded-lg border p-3" style={{ borderColor: C.line, background: C.panel, boxShadow: "0 8px 24px rgba(0,0,0,.28)" }}>
           <div className="flex items-center justify-between mb-3">
@@ -30111,34 +29895,19 @@ export default function App() {
       {AccesFAB}
     </>
   );
-  const allTabs = getAvailableTabs(session?.club, roleTabs).filter((k) => (k !== "usuarios" || lim.users) && (k !== "premium" || VENTAS));
-  /* El menú enseña TODAS las categorías de la app, no solo las del rol: así se
-     ve de un vistazo todo lo que hace COACHBASE y qué desbloquearía otro rol.
-     Las que este rol no puede abrir salen apagadas y no llevan a ninguna parte.
-     `visibleTabs` sigue siendo lo que el rol SÍ puede usar, porque de eso
-     dependen los permisos y el resto de la app. */
-  const visibleTabs = allTabs;
-  const TODAS_TABS = ["inicio", "mihijo", "parte", "master", "equipos", "equipo", "jugadores", "calendario", "convocatoria",
-    "alineacion", "partido", "liga", "temporada", "entrenamiento", "lesiones", "ejercicios", "pizarra",
-    "asistencia", "disciplina", "normativa", "estadisticas", "usuarios", "material", ...(VENTAS ? ["premium"] : [])];
-  /* Las del Master no se le enseñan a nadie más: no es que estén bloqueadas, es
-     que no existen para el resto de cuentas. */
-  /* "parte" se suma a las que no se enseñan apagadas: a la dirección del club
-     no le falta ese apartado, es que lo tiene dentro de su pestaña de Club, y
-     dejarle la entrada en gris sugiere que le falta un permiso. */
-  /* La cuenta del club es la excepción: a ella se le enseña SOLO lo suyo. El
-     menú en gris tiene sentido para un entrenador —le enseña qué hay al otro
-     lado y qué desbloquea otro plan—, pero al club no le falta la pizarra ni
-     el modo partido: es que no son su trabajo. Verlas apagadas le hacía leer
-     ocho apartados que nunca va a abrir para llegar a los seis que usa.
-     Familia y Jugador van por el mismo camino, y con más motivo: a un padre no
-     se le está escondiendo el modo partido detrás de un plan de pago —no es
-     suyo y no lo va a ser—, así que enseñarle catorce herramientas de
-     entrenador apagadas solo sería ruido delante de las siete que sí abre. */
-  const tabsMenu = (esCuentaClub || esSoloLectura)
-    ? TODAS_TABS.filter((k) => allTabs.includes(k))
-    : TODAS_TABS.filter((k) => allTabs.includes(k) || !["master", "equipos", "parte"].includes(k));
-  const sinAcceso = (k) => !allTabs.includes(k);
+  const visibleTabs = getAvailableTabs(session.club, roleTabs)
+    .filter((k) => (k !== "usuarios" || lim.users) && (k !== "premium" || VENTAS));
+  const modeloNav = crearNavegacion(visibleTabs, historialNav.actual);
+  const bloqueada = (k) => !isPro && esTabPro(k);
+  const irDesdeMenu = (k) => {
+    if (!visibleTabs.includes(k)) return;
+    if (bloqueada(k)) {
+      mostrarPaywall("funcion_pro", { funcion: k }, () => setTab("premium"));
+    } else {
+      setTab(k);
+    }
+    window.scrollTo?.(0, 0);
+  };
 
   /* ---- Guía: qué pasos le tocan y cuáles ya ha hecho ----
      Dirección = la cuenta del club, o director/master que no entrena (mismo
@@ -30198,29 +29967,6 @@ export default function App() {
       </div>
     );
   };
-  /* La entrada «Guía» del menú (móvil y ordenador), aparte de los apartados. */
-  const botonGuiaMenu = (alPulsar, movil) => (
-    <div className="mt-3 pt-3 border-t" style={{ borderColor: C.line }}>
-      <button onClick={() => { alPulsar?.(); setGuia({}); }}
-        className={`nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left font-display uppercase text-sm ${movil ? "min-h-12 tracking-wide" : ""}`}
-        style={{ color: C.chalk, borderLeft: "3px solid transparent" }}>
-        <span className="w-4 shrink-0 flex justify-center">📘</span>
-        <span className="flex-1 min-w-0 truncate">{t("gu.open")}</span>
-      </button>
-    </div>
-  );
-  const mobileTabsDefault = [...visibleTabs.filter((k) => ["inicio", "pizarra", "entrenamiento", "partido"].includes(k)), ...visibleTabs.filter((k) => !["inicio", "pizarra", "entrenamiento", "partido"].includes(k))].slice(0, 4);
-  /* Si la persona ha elegido su propio orden (ver "Personalizar menú" en Mi
-     cuenta), manda eso: primero sus elegidas que sigan estando a su alcance
-     (un cambio de rol puede dejar alguna fuera), y se rellena con el orden
-     automático de siempre hasta completar las 4. */
-  const mobileTabs = (navOrder && navOrder.length)
-    ? (() => {
-        const elegidas = navOrder.filter((k) => visibleTabs.includes(k));
-        const relleno = mobileTabsDefault.filter((k) => !elegidas.includes(k));
-        return [...elegidas, ...relleno].slice(0, 4);
-      })()
-    : mobileTabsDefault;
   /* Punto de aviso en el menú móvil: mismos avisos que ya se calculan para la
      tarjeta de Inicio (accesos pendientes, propuestas por resolver,
      incidencias sin validar, firmas pendientes), para que en el móvil se
@@ -30247,7 +29993,8 @@ export default function App() {
   const teamCrest = clubInfo.crest || escudoDe(session.club) || crest;
 
   return (
-    <div className="font-body min-h-screen" style={{ background: C.bg, color: C.chalk }}>
+    <div className="cb-app font-body min-h-screen" style={{ color: C.chalk, "--cb-acento": acentoActivo ? MC : undefined,
+      "--cb-categorias": session.categories?.length > 1 ? "40px" : "0px" }}>
       <style>{FONTS}</style>
       {/* El aviso y la cabecera van pegados arriba juntos, en un solo bloque:
           así el aviso no tapa la cabecera al hacer scroll, y --cb-header mide
@@ -30271,138 +30018,39 @@ export default function App() {
           <button onClick={taparVersion} aria-label={t("up.later")} title={t("up.later")} className="shrink-0 w-6 h-6 leading-none" style={{ color: C.sobre }}>✕</button>
         </div>
       )}
-      {/* Tres zonas: marca a la izquierda, equipo en el centro, rol a la
-          derecha. En pantalla ancha es una rejilla de tres columnas para que
-          el centro quede centrado de verdad y no dependa de lo largos que
-          sean el nombre del club o del rol. Por debajo de lg se apila: marca
-          y utilidades arriba, equipo debajo ocupando el ancho. */}
-      <header className="flex flex-wrap items-center justify-between gap-x-2 sm:gap-x-4 gap-y-2 px-3 sm:px-5 py-2 border-b
-                         lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-x-6"
-        style={{ borderColor: C.line, background: C.bg, borderTop: `3px solid ${AC}` }}>
-        {/* IZQUIERDA · la marca, siempre igual */}
-        {/* Solo el logotipo: ya lleva dentro el nombre y "by EBLDigital", así
-            que repetirlos en texto al lado era decir dos veces lo mismo.
-            Dos tamaños porque en móvil la cabecera tiene que caber en dos
-            filas. Dentro de la app lleva a Inicio, no a EBLDigital — ese
-            enlace externo queda solo en el pie de la barra lateral
-            ("Desarrollado por EBLDigital ↗", más abajo). */}
-        <button type="button" onClick={() => setTab("inicio")} aria-label="COACHBASE Ai · ir a Inicio"
-          className="flex items-center min-w-0 order-1 shrink-0">
-          <span className="sm:hidden"><AppWordmark height={30} /></span>
-          <span className="hidden sm:block"><AppWordmark height={44} /></span>
+      <header className="cb-header">
+        <button type="button" className="cb-wordmark" onClick={() => irDesdeMenu(modeloNav.portada)}
+          aria-label={`CoachBase AI · ${navLabel(modeloNav.portada || tab)}`}>
+          <AppWordmark height={40} />
         </button>
-
-        {/* CENTRO · el equipo con el que estás trabajando. Es lo que cambia y
-            lo que hay que poder comprobar de un vistazo antes de tocar nada:
-            si convocas al equipo equivocado, el lío es gordo. */}
-        <div className="flex items-center gap-3 min-w-0 order-3 lg:order-2 lg:justify-self-center">
-          <span className="rounded-lg sm:rounded-lg p-0.5 sm:p-1 shrink-0" style={{ boxShadow: `0 0 0 1px ${AC}` }}>
-            <span className="sm:hidden"><Crest src={teamCrest} name={esCuentaClub ? session.club : session.team.name} size={30} /></span>
-            <span className="hidden sm:block"><Crest src={teamCrest} name={esCuentaClub ? session.club : session.team.name} size={40} /></span>
-          </span>
-          {/* La cuenta del CLUB no es de una categoría: lo que la identifica es
-              su club. Poniéndole "Infantil B" arriba parecía la cuenta del
-              Infantil B, cuando lo que lleva son todas sus categorías. Se le da
-              la vuelta: arriba el club, y debajo la categoría con la que está
-              trabajando ahora mismo, que sí puede cambiar. Para el resto de
-              roles no cambia nada: su equipo es su sitio. */}
-          <div className="min-w-0 leading-tight">
-            {/* Y al lado, la pantalla en la que estás ("Infantil B · Inicio"):
-                en el móvil no había ningún rótulo que lo dijera -la barra de
-                abajo solo lleva iconos- (Edu, 30 nov 2026). */}
+        <div className="cb-identity">
+          <div className="cb-crest">
+            <Crest src={teamCrest} name={esCuentaClub ? session.club : session.team?.name} size={34} />
+          </div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="font-display text-base sm:text-xl font-semibold truncate min-w-0" style={{ color: C.chalk }}>
-                {esCuentaClub ? session.club : session.team.name}
-              </div>
-              {tab && (
-                <span className="shrink-0 inline-flex items-center gap-1 text-[11px] sm:text-xs font-display uppercase tracking-wide font-semibold px-2 py-0.5 rounded-full"
-                  style={{ background: AC, color: C.sobre }} aria-label={`${t("c.youAreIn")}: ${navLabel(tab)}`}>
-                  {navLabel(tab)}
-                </span>
-              )}
+              <strong className="truncate">{esCuentaClub ? session.club : session.team?.name}</strong>
+              <span className="cb-view-title" aria-label={`${t("c.youAreIn")}: ${navLabel(tab)}`}>{navLabel(tab)}</span>
             </div>
-            {/* La categoría, siempre arriba y siempre a la vista. En la cuenta
-                del club el titular es el club, así que la categoría con la que
-                se está trabajando iba debajo en gris de 11 px y en una frase
-                ("Trabajando con Infantil B"): con seis categorías abiertas eso
-                es justo el dato que no se puede leer de reojo. Ahora va en su
-                propia línea, en el color de mando y con el mismo peso que un
-                titular. Para el resto de roles la categoría YA es el titular
-                de arriba, así que aquí no se repite. */}
-            {esCuentaClub && session.team?.name && (
-              <div className="font-display text-sm sm:text-lg font-semibold truncate" style={{ color: AC }}>
-                {session.team.name}
-              </div>
-            )}
-            <div className="text-[11px] sm:text-[12px] truncate" style={{ color: C.dim }}>
-              {esCuentaClub
-                ? session.comunidad
-                : <>{session.club}<span className="hidden sm:inline"> · {session.comunidad}</span></>}
-            </div>
-            {/* Con qué papel y con qué versión estás mirando este equipo, pegado
-                al equipo mismo. Los dos datos estaban solo en la esquina
-                derecha: el rol oculto por debajo de 768 px y la versión por
-                debajo de 640, así que en el móvil no había manera de saber si
-                entrabas de delegado o de entrenador, ni si lo que no ves te
-                falta por plan o por rol. Son justo las tres cosas que hay que
-                comprobar antes de tocar nada. */}
-            <div className="flex items-center gap-1.5 mt-1">
-              <span className="text-[10px] font-display uppercase tracking-wide px-1.5 py-0.5 rounded whitespace-nowrap flex items-center gap-1"
-                style={{ color: AC, border: `1px solid ${AC}59` }}>
-                <span>{role.icon}</span>{rLabel(lang, session.role)}
-              </span>
-              <span className="text-[10px] font-display uppercase tracking-wide px-1.5 py-0.5 rounded whitespace-nowrap"
-                style={isPro ? { background: AC, color: C.sobre } : { color: C.dim, border: `1px solid ${C.line}` }}>
-                {isPro ? "★ PRO" : t("c.planFree")}
-              </span>
+            <div className="cb-team-meta truncate">
+              {esCuentaClub ? session.team?.name || session.comunidad : session.club}
+              {session.comunidad && <span className="hidden xl:inline"> · {session.comunidad}</span>}
             </div>
           </div>
+          <div className="cb-role">
+            <span>{rLabel(lang, session.role)}</span>
+            <b>{isPro ? "PRO" : t("c.planFree")}</b>
+          </div>
         </div>
-
-        {/* DERECHA · quién eres y con qué permisos, más las utilidades */}
-        {/* En el móvil van en una sola fila al lado del logo: todos los botones
-            de 32 px, sin textos y con poco hueco entre ellos. */}
-        <div className="flex items-center flex-nowrap sm:flex-wrap lg:flex-nowrap justify-end gap-1 sm:gap-3 order-2 lg:order-3 min-w-0">
-          {/* Quién eres, para entrar en Mi cuenta. El rol ya no se repite aquí:
-              desde que va pegado al equipo salía dos veces en la misma barra, y
-              el nombre —que es el dato de esta esquina— quedaba de segundo y en
-              letra pequeña. */}
-          <button onClick={() => setAccountOpen(true)} title={session.name} className="text-right hidden md:block rounded-lg px-2 py-1 leading-tight min-w-0">
-            {/* El nombre entero, no cortado. Iba con truncate y un tope de
-                14 caracteres, así que "Graciela Presidenta" —diecinueve— salía
-                como "GRACIELA PRE…". El tope estaba para que un nombre largo
-                no empujara la barra; ahora en vez de cortarlo se deja pasar a
-                una segunda línea, que es lo que un nombre necesita. La
-                cabecera ya mide su propio alto sola (ver --cb-header), así que
-                dos líneas no descuadran nada de lo de abajo. */}
-            {/* Sin mayúsculas y a tamaño de texto normal: en mayúsculas grandes
-                el nombre ocupaba dos líneas ("DEMO · ENTRENADOR / PRINCIPAL")
-                y empujaba idioma y Salir a una segunda fila, así que la
-                cabecera de escritorio medía casi el doble de lo necesario. */}
-            <div className="font-display text-sm lg:text-base font-semibold flex items-start justify-end gap-2" style={{ color: AC }}>
-              <span className="shrink-0">{role.icon}</span>
-              {/* Una línea; si un nombre no cabe se corta con "…" y entero
-                  sigue en el título y en Mi cuenta. Antes, al pasar a varias
-                  líneas, la columna se estrechaba y salía en tres. */}
-              <span className="max-w-[16rem] truncate text-right">{session.name}</span>
-            </div>
-            <div className="text-[12px] truncate" style={{ color: C.dim }}>{t("p.account")}</div>
+        <div className="cb-actions">
+          <button onClick={() => setAccountOpen(true)} title={session.name} aria-label={t("p.account")} className="cb-my-account">
+            <Icono n="cuenta" s={18} />
+            <span className="truncate">{session.name}</span>
           </button>
-          {onTrial && VENTAS && <button onClick={() => setTab("premium")} className="hidden sm:inline-block text-[10px] font-display uppercase tracking-wide px-2 py-1 rounded" style={{ background: AC, color: C.sobre }}>★ {t("c.trialBadge")} · {trialDaysLeft} {trialDaysLeft === 1 ? t("h.day") : t("h.days")}</button>}
-          {/* Solo la llamada a mejorar: qué versión tienes ya lo dice el distintivo
-              que va junto al equipo, y repetirlo aquí llenaba la barra de dos
-              etiquetas que decían lo mismo. */}
-          {!isPro && (
-            <button onClick={() => proAlert()} className="hidden sm:inline-block text-[10px] font-display uppercase tracking-wide px-2.5 py-1 rounded font-semibold" style={{ background: AC, color: C.sobre }}>
-              {t("c.goPro")}
-            </button>
-          )}
-          {/* En móvil el rol de arriba está oculto, así que Mi cuenta se abre
-              desde este botón. */}
-          <button onClick={() => setAccountOpen(true)} aria-label={t("p.account")} title={t("p.account")}
-            className="md:hidden w-8 h-8 shrink-0 rounded-lg border flex items-center justify-center" style={{ borderColor: C.line, color: C.chalk }}>
-            <Icono n="usuarios" s={16} />
-          </button>
+          {onTrial && VENTAS && <button onClick={() => irDesdeMenu("premium")} className="cb-trial">
+            {t("c.trialBadge")} · {trialLeft}{t("c.trialDaysShort")}
+          </button>}
+          {!isPro && <button onClick={() => proAlert()} className="cb-trial">{t("c.goPro")}</button>}
           {/* Sincronización, como en Cat Health: la nube dice de un vistazo si
               todo está subido (punto verde), si hay cambios esperando (naranja,
               con cuántos), si falta red (gris) o si algo falló (rojo). */}
@@ -30437,11 +30085,6 @@ export default function App() {
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5" /><path d="M21 12H9" />
             </svg>
             <span className="hidden sm:inline">{t("c.exit")}</span>
-          </button>
-          <button onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen} aria-label="Menú"
-            className="relative lg:hidden text-xs h-8 w-8 sm:w-auto sm:px-3 shrink-0 rounded-lg border font-display uppercase tracking-wide flex items-center justify-center gap-1.5" style={{ borderColor: menuOpen ? MC : C.line, color: menuOpen ? MC : C.chalk }}>
-            ☰<span className="hidden sm:inline">Menú</span>
-            {hayAvisosNav && <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full" style={{ background: C.red, boxShadow: `0 0 0 2px ${C.bg}` }} />}
           </button>
         </div>
       </header>
@@ -30511,8 +30154,8 @@ export default function App() {
           qué no va a pasar al tocar, para que nadie crea que ha guardado algo
           y para que se entienda que lo que ve es la app entera, no un recorte. */}
       {esDemo && (
-        <div className="px-3 sm:px-5 py-2 text-[12px] flex items-start gap-2" style={{ background: `${AC}14`, borderBottom: `1px solid ${C.line}`, color: C.chalk }}>
-          <span className="self-center">👀</span>
+        <div className="cb-demo flex items-center gap-2">
+          <span aria-hidden="true" className="cb-demo-dot" />
           {/* En móvil solo el título: el texto entero ocupaba seis líneas en
               cada pantalla de la demo, justo encima de lo que se quiere ver.
               Y el rol se cambia aquí mismo: antes había que salir de la demo y
@@ -30668,208 +30311,30 @@ export default function App() {
         );
       })()}
 
-      <div className="flex">
-      {menuOpen && (
-        <div className="lg:hidden fixed inset-0 z-40" style={{ background: "rgba(0,0,0,.56)" }} onClick={() => setMenuOpen(false)}>
-          <div className="absolute right-0 top-0 h-full w-[min(22rem,88vw)] overflow-y-auto border-l p-4" style={{ background: C.panel, borderColor: C.line }} onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-4"><span className="font-display uppercase tracking-wide" style={{ color: MC }}>{t("c.nav")}</span><button onClick={() => setMenuOpen(false)} className="text-sm px-3 py-1.5 rounded-lg border" style={{ borderColor: C.line, color: C.chalk }}>{t("p.close")}</button></div>
-            {(() => {
-              const { grupos, sueltas } = agruparNav(tabsMenu, esSoloLectura);
-              const Boton = (k) => {
-                const sinRol = sinAcceso(k);
-                const bloq = !sinRol && !isPro && esTabPro(k);
-                if (sinRol) return (
-                  <div key={k} aria-disabled="true"
-                    title={`${navLabel(k)} — tu rol (${rLabel(lang, session.role)}) no tiene acceso`}
-                    className="w-full min-h-12 flex items-center gap-3 px-3 py-2.5 rounded-lg text-left font-display uppercase tracking-wide text-sm cursor-not-allowed"
-                    style={{ color: C.dim, opacity: 0.45 }}>
-                    <span className="w-4 shrink-0 flex justify-center"><Icono n={k} s={16} /></span>
-                    <span className="flex-1 min-w-0 truncate" title={navLabel(k)}>{navLabel(k)}</span>
-                    <span className="text-[11px] shrink-0">·</span>
-                  </div>
-                );
-                /* La convocatoria lleva al lado su atajo de WhatsApp. Van en
-                   una fila porque un botón no puede meterse dentro de otro. */
-                const atajo = k === "convocatoria" && !bloq ? atajoWaConvocatoria(() => setMenuOpen(false)) : null;
-                const fila = (
-                <button onClick={() => { if (bloq) mostrarPaywall("funcion_pro", { funcion: k }, () => setTab("premium")); else setTab(k); setMenuOpen(false); }} aria-current={tab === k ? "page" : undefined}
-                  title={bloq ? t("c.proTab") : undefined}
-                  className={`nav-item min-h-12 flex items-center gap-3 px-3 py-2.5 rounded-lg text-left font-display uppercase tracking-wide text-sm ${atajo ? "flex-1 min-w-0" : "w-full"}`}
-                  style={{ background: tab === k ? "rgba(54,69,79,.06)" : "transparent", color: tab === k ? MC : bloq ? C.dim : C.chalk, borderLeft: tab === k ? `3px solid ${MC}` : "3px solid transparent" }}>
-                  <span className="w-4 shrink-0 flex justify-center" style={{ color: tab === k ? MC : C.dim }}><Icono n={k} s={16} /></span>
-                  <span className="flex-1 min-w-0 truncate" title={navLabel(k)}>{navLabel(k)}</span>
-                  {bloq && <span className="text-[11px] shrink-0" style={{ color: AC }}>★</span>}
+      <div className="cb-shell">
+        <Navegacion key={session.role} modelo={modeloNav} tab={tab} ir={irDesdeMenu}
+          t={t} lang={lang} label={navLabel} Icono={Icono} bloqueada={bloqueada}
+          atajo={atajoWaConvocatoria} avisos={hayAvisosNav} equipo={session.team || {}}
+          onGuia={() => setGuia({})} onCuenta={() => setAccountOpen(true)}
+          pie={<>
+            {can("viewUsers") && <button onClick={() => setAccountOpen(true)} className="flex items-center gap-1">
+              <Icono n="usuarios" s={16} />{users.length} {users.length === 1 ? t("nav.roleOne") : t("nav.roleMany")}
+            </button>}
+            <a href={EBL} target="_blank" rel="noreferrer">{t("c.by")} ↗</a>
+            <a href="/privacidad" target="_blank" rel="noreferrer">{t("c.privacy")}</a>
+            <span>v{APP_VERSION}</span>
+          </>}
+          categorias={session.categories?.length > 1 && (
+            <div className="cb-categories wb-scroll">
+              {session.categories.map((cat) => (
+                <button key={cat} onClick={() => setSelectedCategory(cat)} aria-pressed={selectedCategory === cat}>
+                  <Icono n={iconoDeCategoria(cat)} s={15} />{cat}
                 </button>
-                );
-                return atajo
-                  ? <div key={k} className="flex items-center gap-1.5">{fila}{atajo}</div>
-                  : <div key={k}>{fila}</div>;
-              };
-              const Titulo = (label) => (
-                <div className="flex items-center gap-2 px-3 pt-3 pb-1">
-                  <span className="text-[11px] font-display uppercase tracking-[0.18em] shrink-0" style={{ color: "rgba(112,128,144,1)" }}>{t(label)}</span>
-                  <span className="h-px flex-1" style={{ background: C.line }} />
-                </div>
-              );
-              return (
-                <>
-                  {visibleTabs.includes("inicio") && Boton("inicio")}
-                  {/* Control de material, fijo debajo de Inicio: es la obligación diaria
-                      del entrenador, del segundo y del delegado —una foto al sacar, otra al
-                      guardar y el recuento de balones— y una obligación que hay que ir a
-                      buscar dentro de un grupo no se cumple. A la dirección del club no le
-                      sale: ella no rellena partes, los revisa desde su pestaña de Club. */}
-                  {tabsMenu.includes("parte") && Boton("parte")}
-                  {grupos.map((g) => (
-                    <div key={g.label}>
-                      {Titulo(g.label)}
-                      <div className="flex flex-col gap-0.5">{g.tabs.map(Boton)}</div>
-                    </div>
-                  ))}
-                  {sueltas.length > 0 && (
-                    <div className="mt-3 pt-3 border-t flex flex-col gap-0.5" style={{ borderColor: C.line }}>
-                      {sueltas.map(Boton)}
-                    </div>
-                  )}
-                  {botonGuiaMenu(() => setMenuOpen(false), true)}
-                </>
-              );
-            })()}
-          </div>
-        </div>
-      )}
-        {/* w-64 y no w-52: con 208 px la etiqueta se quedaba en 128 y
-            "Entrenamiento" ya pedía 138 en esta máquina, que tiene DejaVu Sans
-            —la primera fuente de la pila—. Windows no la trae y cae en Verdana,
-            bastante más ancha, y por eso allí se cortaban además "Convocatoria"
-            y "Modo partido". Con 256 px y sin el tracking extra, la palabra más
-            larga ocupa 138 de 176: un 28% de margen, el mismo que el resto de
-            entradas, así que aguanta cualquier fuente de respaldo. */}
-        {/* La altura de la cabecera iba escrita a mano (57 px) y no es fija: se
-            reparte en varias líneas según el ancho y va de 98 px en un monitor
-            grande a 219 px en tablet, así que el menú se pegaba demasiado
-            arriba y al bajar se metía por debajo de la cabecera. Ahora se mide
-            de verdad, en --cb-header. */}
-        <nav className="hidden lg:flex flex-col gap-1 p-3 border-r w-64 shrink-0 sticky self-start overflow-y-auto"
-          style={{ borderColor: C.line, top: "var(--cb-header, 57px)", minHeight: "calc(100vh - var(--cb-header, 57px))", maxHeight: "calc(100vh - var(--cb-header, 57px))" }}>
-          {/* Escudo del equipo, grande y fijo: identifica de un vistazo en qué
-              equipo estás trabajando. Solo en cuentas oficiales, es decir,
-              cuando el club te ha dado de alta. */}
-          {session.plan !== "free" && (
-            <div className="flex flex-col items-center gap-2 pb-3 mb-2 border-b" style={{ borderColor: C.line }}>
-              <div className="rounded-lg p-1.5" style={{ background: "rgba(255,255,255,.05)", boxShadow: `0 0 0 1px ${MC}` }}>
-                <Crest src={teamCrest} name={session.team.name} size={84} />
-              </div>
-              <div className="text-center leading-tight">
-                <div className="font-display uppercase tracking-wide text-sm" style={{ color: C.chalk }}>
-                  {esCuentaClub ? session.club : session.team.name}
-                </div>
-                {/* Mismo criterio que en la cabecera: la categoría a la vista y
-                    destacada, no escondida en una frase de 10 px. */}
-                {esCuentaClub && session.team?.name && (
-                  <div className="font-display uppercase tracking-wide text-sm" style={{ color: MC }}>
-                    {session.team.name}
-                  </div>
-                )}
-                <div className="text-[10px]" style={{ color: C.dim }}>
-                  {esCuentaClub ? session.comunidad : session.club}
-                </div>
-                {session.team?.web && (
-                  <a href={session.team.web} target="_blank" rel="noreferrer" className="text-[10px] hover:underline" style={{ color: MC }}>Web del equipo ↗</a>
-                )}
-                {session.team?.maps && (
-                  <a href={session.team.maps} target="_blank" rel="noreferrer" className="block text-[10px] hover:underline" style={{ color: MC }}>📍 Cómo llegar ↗</a>
-                )}
-                {/* Plazas de cuerpo técnico ocupadas. Solo se muestra a quien
-                    puede ver la lista de usuarios: para el resto, el número de
-                    personas del club no es asunto suyo. */}
-                {can("viewUsers") && (
-                  <div className="text-[10px] mt-1" style={{ color: C.dim }}>
-                    <Icono n="usuarios" s={15} style={{ color: C.dim }} /> {users.length} {users.length === 1 ? t("nav.roleOne") : t("nav.roleMany")}
-                  </div>
-                )}
-              </div>
+              ))}
             </div>
           )}
-          {(() => {
-            const { grupos, sueltas } = agruparNav(tabsMenu, esSoloLectura);
-            const Boton = (k) => {
-              /* Los apartados de pago se ven, pero con candado: esconderlos
-                 haría que la app pareciera más pobre de lo que es y nadie
-                 sabría qué gana pagando. Al tocarlos se va a Premium. */
-              /* Dos motivos distintos para no poder entrar, y se dicen
-                 distinto: el candado ★ es de plan (se arregla pagando) y el
-                 apagado es de rol (no lo arregla el usuario). */
-              const sinRol = sinAcceso(k);
-              const bloq = !sinRol && !isPro && esTabPro(k);
-              if (sinRol) return (
-                <div key={k} aria-disabled="true"
-                  title={`${navLabel(k)} — tu rol (${rLabel(lang, session.role)}) no tiene acceso a este apartado`}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-left font-display uppercase text-sm cursor-not-allowed"
-                  style={{ color: C.dim, opacity: 0.45, borderLeft: "3px solid transparent" }}>
-                  <span className="w-4 shrink-0 flex justify-center"><Icono n={k} s={16} /></span>
-                  <span className="flex-1 min-w-0 truncate" title={navLabel(k)}>{navLabel(k)}</span>
-                  <span className="text-[11px] shrink-0">·</span>
-                </div>
-              );
-              /* El atajo de WhatsApp de la convocatoria, aquí en una línea
-                 propia debajo: al lado se comía el ancho de la palabra. */
-              const atajo = k === "convocatoria" && !bloq ? atajoWaConvocatoria(undefined, true) : null;
-              const fila = (
-              <button onClick={() => (bloq ? mostrarPaywall("funcion_pro", { funcion: k }, () => setTab("premium")) : setTab(k))} aria-current={tab === k ? "page" : undefined}
-                title={bloq ? t("c.proTab") : undefined}
-                className="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-left font-display uppercase text-sm"
-                style={{ background: tab === k ? "rgba(54,69,79,.06)" : "transparent", color: tab === k ? MC : bloq ? C.dim : C.chalk, borderLeft: tab === k ? `3px solid ${MC}` : "3px solid transparent" }}>
-                <span className="w-4 shrink-0 flex justify-center" style={{ color: tab === k ? MC : C.dim }}><Icono n={k} s={16} /></span>
-                <span className="flex-1 min-w-0 truncate" title={navLabel(k)}>{navLabel(k)}</span>
-                {bloq && <span className="text-[11px] shrink-0" style={{ color: AC }} aria-label={t("c.proTab")}>★</span>}
-              </button>
-              );
-              return <div key={k}>{fila}{atajo}</div>;
-            };
-            /* Cabecera de apartado: la etiqueta y, a continuación, un filete que
-               corre hasta el borde — una línea de cal saliéndose de la pizarra.
-               Separa los apartados sin encajonarlos en tarjetas. */
-            const Titulo = (label) => (
-              <div className="flex items-center gap-2 px-3 pt-3 pb-1">
-                <span className="text-[11px] font-display uppercase tracking-[0.18em] shrink-0" style={{ color: "rgba(112,128,144,1)" }}>{t(label)}</span>
-                <span className="h-px flex-1" style={{ background: C.line }} />
-              </div>
-            );
-            return (
-              <>
-                {visibleTabs.includes("inicio") && Boton("inicio")}
-                {/* Control de material, fijo debajo de Inicio: es la obligación diaria
-                    del entrenador, del segundo y del delegado —una foto al sacar, otra al
-                    guardar y el recuento de balones— y una obligación que hay que ir a
-                    buscar dentro de un grupo no se cumple. A la dirección del club no le
-                    sale: ella no rellena partes, los revisa desde su pestaña de Club. */}
-                {tabsMenu.includes("parte") && Boton("parte")}
-                {grupos.map((g) => (
-                  <div key={g.label}>
-                    {Titulo(g.label)}
-                    <div className="flex flex-col gap-0.5">{g.tabs.map(Boton)}</div>
-                  </div>
-                ))}
-                {sueltas.length > 0 && (
-                  <div className="mt-3 pt-3 border-t flex flex-col gap-0.5" style={{ borderColor: C.line }}>
-                    {sueltas.map(Boton)}
-                  </div>
-                )}
-              </>
-            );
-          })()}
-          {botonGuiaMenu()}
-          <div className="mt-auto px-3 py-2">
-            <a href={EBL} target="_blank" rel="noreferrer" className="text-[10px] block" style={{ color: C.dim }}>{t("c.by")} ↗</a>
-            <a href="/privacidad" target="_blank" rel="noreferrer" className="text-[10px] block mt-0.5" style={{ color: C.dim }}>{t("c.privacy")}</a>
-            {/* La versión, también aquí dentro: para comprobar si un despliegue
-                ha entrado no debería hacer falta cerrar la sesión. */}
-            <div className="text-[10px] font-display tracking-widest" style={{ color: C.dim, opacity: 0.7 }}>v{APP_VERSION}</div>
-          </div>
-        </nav>
-
-        <main id="cb-main" className={`flex-1 w-full p-4 sm:p-5 ${session?.categories?.length > 1 ? "pb-32" : "pb-24"} lg:pb-5 max-w-6xl`}>
+        />
+        <main id="cb-main" className="flex-1 w-full min-w-0 p-4 sm:p-5">
           {/* Los accesos a cada apartado de esta pantalla, pegados debajo de
               la cabecera. Van aquí, fuera de cada pantalla, porque se
               construyen leyendo lo que haya pintado: así valen para todas y
@@ -31036,52 +30501,6 @@ export default function App() {
             onCuenta={() => { setGuia(null); setAccountOpen(true); }} />
         </Suspense>
       )}
-
-      <div className="lg:hidden fixed bottom-0 inset-x-0 z-20" style={{ bottom: "var(--admob-alto, 0px)" }}>
-        {/* Tira de categorías: solo aparece con más de una (ej. quien lleva
-            Infantil B y también Juvenil A). Un icono por categoría porque el
-            escudo es el mismo para todas — ver iconoDeCategoria más arriba.
-            La activa va en negrita y con el color de mando, igual que la
-            pestaña activa de la barra de debajo. */}
-        {session?.categories && session.categories.length > 1 && (
-          <div className="flex overflow-x-auto border-t" style={{ borderColor: C.line, background: C.panel2 }}>
-            {session.categories.map((cat) => {
-              const activa = selectedCategory === cat;
-              return (
-                <button key={cat} onClick={() => setSelectedCategory(cat)}
-                  className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-display uppercase whitespace-nowrap"
-                  style={{ color: activa ? MC : C.dim, fontWeight: activa ? 700 : 500 }}>
-                  <Icono n={iconoDeCategoria(cat)} s={14} />{cat}
-                </button>
-              );
-            })}
-          </div>
-        )}
-        {/* Solo iconos, sin etiqueta: con texto, algunas pestañas (ej. "Modo
-            partido") pasan a dos líneas mientras las de al lado tienen una
-            sola, y en pantallas estrechas (~320-360px) las palabras de una
-            se metían encima de la otra. El icono solo nunca se solapa, sea
-            cual sea el ancho o qué pestañas le toquen a cada rol; title/
-            aria-label mantienen el nombre accesible. */}
-        <nav className="safe-bottom flex border-t" style={{ borderColor: C.line, background: C.panel }}>
-          {mobileTabs.map((k) => (
-            <button key={k} onClick={() => setTab(k)} title={navLabel(k)} aria-label={navLabel(k)}
-              className="relative flex-1 min-w-0 py-2.5 flex items-center justify-center"
-              style={{ color: tab === k ? MC : C.dim }}>
-              {tab === k && <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[3px] rounded-b-full" style={{ background: MC }} />}
-              <Icono n={k} s={22} />
-            </button>
-          ))}
-          <button onClick={() => setMenuOpen(true)} title={t("c.nav")} aria-label={t("c.nav")}
-            className="relative flex-1 min-w-0 py-2.5 flex items-center justify-center" style={{ color: menuOpen ? MC : C.dim }}>
-            {menuOpen && <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[3px] rounded-b-full" style={{ background: MC }} />}
-            <span className="relative inline-block text-xl leading-none">
-              ⋯
-              {hayAvisosNav && <span className="absolute -top-0.5 -right-1.5 w-2 h-2 rounded-full" style={{ background: C.red, boxShadow: `0 0 0 2px ${C.panel}` }} />}
-            </span>
-          </button>
-        </nav>
-      </div>
 
       {AccesFAB}
     </div>
