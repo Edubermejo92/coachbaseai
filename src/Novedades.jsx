@@ -64,8 +64,8 @@ export default function Novedades({ usuario, version, lang, C, manual, cerrarMan
   }[lang] || [];
   const accion = { es: "Probar menú", en: "Try menu", pt: "Testar menu", fr: "Essayer le menu", de: "Menü testen" };
   const filas = [
-    version === "3.24.0" && rffm && "Vincula tu equipo de la RFFM desde Inicio o Calendario. Confirma la competición, el grupo y la letra del equipo.",
-    version === "3.24.0" && rffm && "Se actualizan fechas, campos y resultados. Los minutos individuales siguen en Modo partido.",
+    version === "3.25.0" && rffm && "Consulta los goles de Liga de cada jugador en Estadísticas cuando la RFFM publique la tabla de goleadores.",
+    version === "3.25.0" && rffm && "Vincula tu equipo desde Inicio o Calendario. Los goles oficiales se muestran por separado para evitar duplicados.",
     !rffm && grupos && menu[0],
     !rffm && busqueda && menu[1],
     accesos && t[6], t[7],

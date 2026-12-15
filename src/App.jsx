@@ -1,4 +1,5 @@
 import Rffm from "./Rffm.jsx";
+import GoleadoresRffm from "./GoleadoresRffm.jsx";
 import { useState, useEffect, useRef, useMemo, useCallback, lazy, Suspense } from "react";
 import { createPortal } from "react-dom";
 import { amazonES as amz } from "./materialAfiliado.js";
@@ -4778,6 +4779,11 @@ const FIXTURES_INIT = [];
 const TAB_LABEL = { inicio: "Inicio", jugadores: "Jugadores", alineacion: "Alineación", convocatoria: "Convocatoria", partido: "Modo partido", usuarios: "Usuarios" };
 /* ---------------- Airtable (conexión app <-> base) ---------------- */
 const AIR = "/.netlify/functions/airtable";
+const obtenerGoleadores = async equipo => {
+  const r = await cbFetch(AIR + "?res=rffm&goleadores=1&team=" + encodeURIComponent(equipo), {cache:"no-store"});
+  if (!r.ok) throw new Error("rffm");
+  return r.json();
+};
 
 /* ================= SESIÓN FIRMADA =================
    Las funciones serverless ya no aceptan peticiones anónimas. El login
@@ -29307,6 +29313,9 @@ export default function App() {
             </Card>
           </div>
         )}
+        {teamRec && !esDemo && ["entrenador","director","club","master"].includes(session.role) &&
+          sortedFix.some(f=>f.rffm) &&
+          <GoleadoresRffm key={teamRec} equipo={teamRec} jugadores={players} obtener={obtenerGoleadores} Card={Card} C={C} />}
         {/* ---- Partido a partido ----
              Los cuatro cuadros de arriba son la foto de hoy. Esto es la
              temporada: cada partido guardado con su acta y la ficha de cada

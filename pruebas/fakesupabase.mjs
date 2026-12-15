@@ -98,7 +98,11 @@ export async function crearFakeSupabase(datos) {
       if (k === "offset") { offset = Number(v); continue; }
       const [op, ...resto] = v.split(".");
       const arg = resto.join(".");
-      if (op === "eq") { params.push(arg); conds.push(`${T}.${ident(k)}::text = $${params.length}`); }
+      // PostgREST compara las marcas de tiempo por su valor, también si llegan en ISO.
+      if (op === "eq" && tabla==="rffm_equipos" && k==="actualizado") {
+        params.push(arg); conds.push(`${T}.${ident(k)} = $${params.length}::timestamptz`);
+      }
+      else if (op === "eq") { params.push(arg); conds.push(`${T}.${ident(k)}::text = $${params.length}`); }
       else if (op === "in") { params.push(arg.replace(/^\(|\)$/g, "").split(",").filter(Boolean)); conds.push(`${T}.${ident(k)}::text = any($${params.length}::text[])`); }
       else if (op === "ilike") { params.push(arg.replace(/\*/g, "%")); conds.push(`${T}.${ident(k)} ilike $${params.length}`); }
       else if (op === "cs") { params.push(arg.replace(/^\{|\}$/g, "").split(",").filter(Boolean)); conds.push(`${T}.${ident(k)} @> $${params.length}::text[]`); }

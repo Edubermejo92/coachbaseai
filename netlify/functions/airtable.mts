@@ -1114,6 +1114,10 @@ const atender = async (req: Request) => {
       if (!ES_REC.test(team) || !sesion?.id || !["entrenador","director","club","master"].includes(rolKey(sesion.rol))
           || !(await puedeEquipo(team))) return j({ error: "no_autorizado" }, 403);
       try {
+        if (req.method === "GET" && url.searchParams.has("goleadores")) {
+          const [v]=await sbRest(`rffm_equipos?select=goleadores,actualizado,seleccion&equipo=eq.${team}`);
+          return j(v ? {goleadores:v.goleadores, actualizado:v.actualizado, titulo:v.seleccion.titulo} : null);
+        }
         if (req.method === "GET") return j(url.searchParams.has("lista")
           ? await opcionesRffm(url.searchParams) : { vinculo: await vinculoRffm(team) });
         if (req.method === "DELETE") {

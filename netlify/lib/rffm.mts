@@ -23,12 +23,19 @@ async function leer(ruta: string) {
       const consulta = new URL(base + ruta).searchParams;
       consulta.forEach((v,k) => exigir(String(p.query?.[k]) === v));
       datos = extraerCalendario(p.calendar);
+    } else if (ruta.includes("/goleadores?")) {
+      const q = new URL(base + ruta).searchParams;
+      exigir(p.season?.cod_temporada === q.get("temporada") && String(p.idGameType) === q.get("tipojuego")
+        && p.competition?.codigo === q.get("competicion") && p.group?.codigo === q.get("grupo")
+        && p.group.clasificacion_goleadores === "1" && p.scorers?.estado === "1" && Array.isArray(p.scorers.goles));
+      datos = p.scorers.goles.map(({ codigo_equipo, codigo_jugador, jugador, goles }:any) =>
+        ({ codigo_equipo, codigo_jugador, jugador, goles }));
     } else datos = { temporadas: p.seasons.slice(0,3).map((s:any) => ({ codigo:s.cod_temporada, nombre:s.nombre })),
       modalidades:p.gameTypes.map((g:any) => ({ codigo:g.codigo_tipo_juego, nombre:g.nombre })) };
   }
   exigir(datos);
   if (cache.size >= 30) cache.delete(cache.keys().next().value!);
-  cache.set(ruta,{datos,hasta:Date.now()+ (ruta.includes("/calendario?") ? 300000 : 3600000)});
+  cache.set(ruta,{datos,hasta:Date.now()+ (/\/(calendario|goleadores)\?/.test(ruta) ? 300000 : 3600000)});
   return datos;
 }
 
@@ -91,6 +98,45 @@ export async function vinculoRffm(team:string) {
   return v || null;
 }
 
+// La RFFM publica «APELLIDOS, NOMBRE». Se admiten nombres de pila abreviados
+// al primer nombre y la omisión del segundo apellido, nunca coincidencias difusas.
+const normalizar = (s:string) => nombre(s).toLowerCase().normalize("NFD")
+  .replace(/[\u0300-\u0302\u0308]/g,"").normalize("NFC").replace(/\s+/g," ");
+
+export function repartirGoles(filas:any[], equipo:string, plantilla:any[]) {
+  const vistos = new Set<string>();
+  const lista = filas.filter(f=>f.codigo_equipo===equipo).map(f=>{
+    const n = goles(f.goles);
+    exigir(codigo(f.codigo_jugador) && !vistos.has(f.codigo_jugador) && n !== null);
+    vistos.add(f.codigo_jugador);
+    const partes = normalizar(f.jugador).split(",").map(x=>x.trim());
+    const opciones = new Set<string>();
+    if (partes.length === 2 && partes.every(Boolean)) {
+      const [apellidos,pila] = partes;
+      const primero = apellidos.match(/^(?:(?:de|del|la|las|los|y) )*\S+/)?.[0] || apellidos;
+      for (const a of [apellidos,primero]) for (const p of [pila,pila.split(" ")[0]]) opciones.add(p+" "+a);
+    }
+    return { goles:n!, candidatos:plantilla.filter(p=>opciones.has(normalizar(p.nombre))).map(p=>p.id) };
+  });
+  let sinAsignar = 0;
+  const jugadores = [];
+  for (const f of lista) {
+    const [id] = f.candidatos;
+    if (f.candidatos.length===1 && !lista.some(o=>o!==f && o.candidatos.includes(id))) {
+      jugadores.push({id,goles:f.goles});
+    } else sinAsignar += f.goles;
+  }
+  return { jugadores:jugadores.sort((a,b)=>b.goles-a.goles), sinAsignar };
+}
+
+async function leerGoleadores(team:string,s:any) {
+  const {temporada,tipojuego,competicion,grupo,equipo}=s;
+  const ruta="/competicion/goleadores?"+new URLSearchParams({temporada,tipojuego,competicion,grupo});
+  const filas=await leer(ruta);
+  const plantilla=await rest("jugadores?select=id,nombre&equipo=cs."+encodeURIComponent("{"+team+"}"));
+  return {...repartirGoles(filas,equipo,plantilla), enlace:base+ruta};
+}
+
 // Duración reglamentaria de la competición, independiente de los minutos
 // disputados por cada jugador. Solo el formato de dos partes encaja en el reloj.
 export function minutosParte(c:any) {
@@ -113,7 +159,18 @@ export async function sincronizarRffm(team:string,s:any,autor:string|null) {
   const partidos=cal.partidos.filter((p:any)=>p.a===equipo || p.b===equipo);
   exigir(partidos.length && partidos.length<=100);
   const seleccion={temporada,tipojuego,competicion,grupo,equipo,parte,nombre:elegido.nombre,titulo:cal.titulo,enlace:cal.enlace};
-  return rest("rpc/rffm_sincronizar",{method:"POST",body:{
+  // El calendario sigue funcionando si falla la tabla pública de goleadores.
+  const desglose=leerGoleadores(team,seleccion).catch(()=>null);
+  const resultado=await rest("rpc/rffm_sincronizar",{method:"POST",body:{
     p_equipo:team,p_seleccion:seleccion,p_autor:autor,p_partidos:partidos.map((m:any)=>({...m,parte})),
   }});
+  if (!resultado?.actualizado) return resultado;
+  const datos=await desglose;
+  if (datos) {
+    // Impide que una lectura lenta sobrescriba otra sincronización o un cambio de grupo.
+    await rest("rffm_equipos?equipo=eq."+encodeURIComponent(team)+"&actualizado=eq."+encodeURIComponent(resultado.actualizado), {
+      method:"PATCH",prefer:"return=minimal",body:{goleadores:{...datos,actualizado:resultado.actualizado}}
+    }).catch(()=>console.warn("[RFFM] No se guardaron los goleadores"));
+  }
+  return resultado;
 }
