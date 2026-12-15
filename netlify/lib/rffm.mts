@@ -26,17 +26,17 @@ async function leer(ruta: string) {
     } else if (ruta.includes("/clasificaciones?")) {
       const q = new URL(base + ruta).searchParams;
       const s = p.standings;
-      exigir(p.season?.cod_temporada === q.get("temporada") && String(p.idGameType) === q.get("tipojuego")
+      exigir(p.season?.cod_temporada === q.get("temporada") && String(p.idGameType) === (q.get("tipojuego") || "1")
         && s?.estado === "1" && s.codigo_competicion === q.get("competicion") && s.codigo_grupo === q.get("grupo")
-        && String(s.jornada) === q.get("jornada") && Array.isArray(s.clasificacion));
-      datos = s.clasificacion;
+        && (!q.has("jornada") || String(s.jornada) === q.get("jornada")) && Array.isArray(s.clasificacion));
+      datos = { jornada:s.jornada, filas:s.clasificacion };
     } else if (ruta.includes("/goleadores?")) {
       const q = new URL(base + ruta).searchParams;
-      exigir(p.season?.cod_temporada === q.get("temporada") && String(p.idGameType) === q.get("tipojuego")
+      exigir(p.season?.cod_temporada === q.get("temporada") && String(p.idGameType) === (q.get("tipojuego") || "1")
         && p.competition?.codigo === q.get("competicion") && p.group?.codigo === q.get("grupo")
         && p.group.clasificacion_goleadores === "1" && p.scorers?.estado === "1" && Array.isArray(p.scorers.goles));
-      datos = p.scorers.goles.map(({ codigo_equipo, codigo_jugador, jugador, goles }:any) =>
-        ({ codigo_equipo, codigo_jugador, jugador, goles }));
+      datos = p.scorers.goles.map(({ codigo_equipo, codigo_jugador, jugador, goles, nombre_equipo }:any) =>
+        ({ codigo_equipo, codigo_jugador, jugador, goles, nombre_equipo }));
     } else datos = { temporadas: p.seasons.slice(0,3).map((s:any) => ({ codigo:s.cod_temporada, nombre:s.nombre })),
       modalidades:p.gameTypes.map((g:any) => ({ codigo:g.codigo_tipo_juego, nombre:g.nombre })) };
   }
@@ -58,21 +58,25 @@ export function extraerCalendario(c:any) {
   exigir(c?.estado === "1" && Array.isArray(c.rounds));
   const equipos = new Map<string,string>();
   const partidos = new Map<string,any>();
+  const pendientes = [];
   for (const j of c.rounds) for (const m of j.equipos || []) {
     const a = String(m.codigo_equipo_local), b = String(m.codigo_equipo_visitante);
     const local = nombre(m.equipo_local), visitante = nombre(m.equipo_visitante);
     if (!codigo(a) || !codigo(b) || a === b || !local || !visitante) continue;
     equipos.set(a,local); equipos.set(b,visitante);
     const fecha = fechaISO(m.fecha);
-    if (!fecha || !codigo(String(m.codacta))) continue;
-    partidos.set(String(m.codacta), { id: String(m.codacta), a,b,local,visitante,fecha,
+    const id = codigo(String(m.codacta)) ? String(m.codacta) : null;
+    const partido = { id, a,b,local,visitante,fecha,
       hora: /^([01]\d|2[0-3]):[0-5]\d$/.test(m.hora) ? m.hora : "",
-      lugar:nombre(m.campo), jornada:String(j.codjornada), gl:goles(m.goles_casa), gv:goles(m.goles_visitante) });
+      lugar:nombre(m.campo), jornada:String(j.codjornada), gl:goles(m.goles_casa), gv:goles(m.goles_visitante) };
+    // Los cruces sin fecha o sin código se muestran, pero no se insertan como partidos.
+    if (fecha && id) partidos.set(id,partido);
+    else pendientes.push(partido);
   }
-  exigir(partidos.size && partidos.size <= 1500);
+  exigir(partidos.size + pendientes.length > 0 && partidos.size + pendientes.length <= 1500);
   return { titulo:[c.temporada,c.competicion,c.grupo].map(nombre).join(" · "),
     equipos:Array.from(equipos,([codigo,nombre])=>({codigo,nombre})).sort((a,b)=>a.nombre.localeCompare(b.nombre,"es")),
-    partidos:[...partidos.values()] };
+    partidos:[...partidos.values()], pendientes };
 }
 
 async function calendario(s:any) {
@@ -103,6 +107,55 @@ export async function opcionesRffm(p:URLSearchParams) {
 export async function vinculoRffm(team:string) {
   const [v]=await rest(`rffm_equipos?select=seleccion,actualizado,total&equipo=eq.${team}`);
   return v || null;
+}
+
+// Abreviar en el servidor, antes de serializar. Un formato desconocido
+// no debe acabar enviando el campo original al navegador.
+function nombrePublico(valor:unknown) {
+  const partes=nombre(valor).split(",").map(x=>x.trim());
+  if (partes.length!==2) return "Nombre reservado";
+  const inicial=partes[0].match(/^\p{L}/u)?.[0];
+  const pila=partes[1].split(/\s+/)[0];
+  if (!inicial || !/^\p{L}[\p{L}\p{M}’'-]*$/u.test(pila)) return "Nombre reservado";
+  return pila[0].toLocaleUpperCase("es")+pila.slice(1).toLocaleLowerCase("es")+" "+inicial.toLocaleUpperCase("es")+".";
+}
+
+// Lectura independiente del límite de importación y de los cambios en las actas locales.
+export async function panelRffm(s:any) {
+  const {temporada,tipojuego,competicion,grupo,equipo}=s;
+  exigir([temporada,tipojuego,competicion,grupo,equipo].every(codigo));
+  const contexto=new URLSearchParams({temporada,competicion,grupo});
+  const consulta=new URLSearchParams(contexto);
+  if (tipojuego!=="1") consulta.set("tipojuego",tipojuego);
+  const rutas={
+    calendario:"/competicion/calendario?"+new URLSearchParams({temporada,tipojuego,competicion,grupo,equipo}),
+    clasificacion:"/competicion/clasificaciones?"+consulta,
+    goleadores:"/competicion/goleadores?"+consulta,
+    resultados:"/competicion/resultados-y-jornadas",
+  };
+  const [cal,tabla,lista]=await Promise.all([rutas.calendario,rutas.clasificacion,rutas.goleadores]
+    .map(r=>leer(r).catch(()=>null)));
+  const propios=cal && [...cal.partidos,...cal.pendientes].filter(m=>m.a===equipo || m.b===equipo);
+  const partidos=propios?.length ? propios.map((m:any)=>({
+    jornada:m.jornada, fecha:m.fecha, hora:m.hora, campo:m.lugar, casa:m.a===equipo,
+    rival:m.a===equipo ? m.visitante : m.local,
+    marcador:m.gl===null || m.gv===null ? null : [m.gl,m.gv],
+    acta:m.id ? base+"/acta-partido/"+m.id+"?"+contexto : null,
+  })).sort((a:any,b:any)=>Number(a.jornada)-Number(b.jornada)) : null;
+  const clasificacion=tabla?.filas.some((f:any)=>f.codequipo===equipo) ? tabla.filas.map((f:any)=>({
+    propio:f.codequipo===equipo, equipo:nombre(f.nombre), posicion:goles(f.posicion),
+    pj:goles(f.jugados), g:goles(f.ganados), e:goles(f.empatados), p:goles(f.perdidos),
+    gf:goles(f.goles_a_favor), gc:goles(f.goles_en_contra),
+    puntos:/^-?\d+$/.test(String(f.puntos)) ? Number(f.puntos) : null,
+  })) : null;
+  const equipos=new Map(cal?.equipos.map((e:any)=>[e.codigo,e.nombre]));
+  const goleadores=lista?.filter((f:any)=>codigo(f.codigo_equipo) && goles(f.goles)!==null)
+    .map((f:any)=>({propio:f.codigo_equipo===equipo,nombre:nombrePublico(f.jugador),
+      equipo:equipos.get(f.codigo_equipo) || nombre(f.nombre_equipo), goles:goles(f.goles)}))
+    .sort((a:any,b:any)=>b.goles-a.goles) ?? null;
+  return { titulo:cal?.titulo || s.titulo, nombre:s.nombre, partidos, clasificacion, goleadores,
+    jornada:clasificacion ? tabla.jornada : null,
+    enlaces:Object.fromEntries(Object.entries(rutas).map(([k,r])=>[k,base+r])) };
 }
 
 // La RFFM publica «APELLIDOS, NOMBRE». Se admiten nombres de pila abreviados
@@ -161,8 +214,8 @@ export async function balanceLiga(s:any, partidos:any[]) {
   if (!ultima) return respaldo;
   const jornada=String(ultima);
   const ruta="/competicion/clasificaciones?"+new URLSearchParams({temporada,tipojuego,competicion,grupo,jornada});
-  const filas=await leer(ruta).catch(()=>[]);
-  const fila=filas.find((f:any)=>f.codequipo===equipo);
+  const tabla=await leer(ruta).catch(()=>null);
+  const fila=tabla?.filas.find((f:any)=>f.codequipo===equipo);
   if (!fila) return respaldo;
   const campos=[fila.jugados,fila.ganados,fila.empatados,fila.perdidos,fila.goles_a_favor,fila.goles_en_contra,fila.posicion,fila.puntos];
   if (!campos.every((v,i)=>(i===7 ? /^-?\d+$/ : /^\d+$/).test(String(v)))) return respaldo;

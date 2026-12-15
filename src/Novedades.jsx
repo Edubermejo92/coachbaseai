@@ -64,8 +64,8 @@ export default function Novedades({ usuario, version, lang, C, manual, cerrarMan
   }[lang] || [];
   const accion = { es: "Probar menú", en: "Try menu", pt: "Testar menu", fr: "Essayer le menu", de: "Menü testen" };
   const filas = [
-    version === "3.25.1" && rffm && "En Estadísticas, los equipos vinculados abren directamente el balance de Liga y los goleadores de la RFFM.",
-    version === "3.25.1" && rffm && "Elige «Todos los partidos» para consultar los amistosos, tus actas y los ajustes individuales.",
+    version === "3.26.0" && rffm && "Abre el panel del club desde Inicio o Calendario para consultar el próximo partido y las jornadas de tu equipo.",
+    version === "3.26.0" && rffm && "Consulta la clasificación, los goleadores y los enlaces a las actas de la RFFM.",
     !rffm && grupos && menu[0],
     !rffm && busqueda && menu[1],
     accesos && t[6], t[7],

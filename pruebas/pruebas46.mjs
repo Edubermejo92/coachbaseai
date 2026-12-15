@@ -25,7 +25,7 @@ globalThis.fetch=async (url,ops)=>{
   if (u.origin!=="https://www.rffm.es") return anterior(url,ops);
   if (u.pathname==="/api/competitions") return Response.json([{codigo:"123",minutos_juego:"70",numero_partes:"2"}]);
   if (u.pathname==="/competicion/clasificaciones") {
-    assert.equal(u.searchParams.get("jornada"),"1");
+    if (u.searchParams.has("jornada")) assert.equal(u.searchParams.get("jornada"),"1");
     const standings=disponible ? {estado:"1",codigo_competicion:"123",codigo_grupo:"456",jornada:"1",
       clasificacion:[{codequipo:"11",jugados:"1",ganados:"0",empatados:"0",perdidos:"1",
         goles_a_favor:"0",goles_en_contra:"2",posicion:"9",puntos:"0"}]} : null;
@@ -33,9 +33,24 @@ globalThis.fetch=async (url,ops)=>{
   }
   if (u.pathname==="/competicion/goleadores") {
     if (!disponible) return new Response(null,{status:503});
+    if (!u.searchParams.has("tipojuego")) {
+      const datos={...goleadores,scorers:{estado:"1",goles:[
+        {codigo_equipo:"11",codigo_jugador:"987654",jugador:"PÉREZ SEGUNDO, ELENA",goles:"2"},
+        {codigo_equipo:"12",codigo_jugador:"999999",jugador:"Formato reservado",goles:"1"},
+      ]}};
+      return new Response(`<script id="__NEXT_DATA__">${JSON.stringify({props:{pageProps:datos}})}</script>`);
+    }
     return new Response(`<script id="__NEXT_DATA__">${JSON.stringify({props:{pageProps:goleadores}})}</script>`);
   }
   assert.equal(u.pathname,"/competicion/calendario");
+  if (u.searchParams.has("equipo")) {
+    const jornadas={...calendar,rounds:[...calendar.rounds,
+      {codjornada:"2",equipos:[{...juego,codacta:"10000002",fecha:"14-11-2026",hora:"",goles_casa:"",goles_visitante:""}]},
+      {codjornada:"3",equipos:[{...juego,codacta:"",fecha:"",hora:"",goles_casa:"0",goles_visitante:""}]},
+      {codjornada:"4",equipos:[{...juego,codacta:"10000004",codigo_equipo_local:"13"}]},
+    ]};
+    return new Response(`<script id="__NEXT_DATA__">${JSON.stringify({props:{pageProps:{query:Object.fromEntries(u.searchParams),calendar:jornadas}}})}</script>`);
+  }
   return new Response(`<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({props:{pageProps:{query,calendar}}})}</script>`);
 };
 const ruta="?res=rffm&team=recSEN";
@@ -45,6 +60,19 @@ try {
   assert.equal((await call("?res=rffm&team=recOTRO",{token})).status,403);
   assert.equal((await call(ruta+"&lista=equipos&"+new URLSearchParams(query),{token})).body.length,2);
   assert.equal((await post("conectar")).body.total,1);
+  assert.equal((await call(ruta+"&panel=1")).status,401);
+  assert.equal((await call("?res=rffm&team=recOTRO&panel=1",{token})).status,403);
+  const respuesta=await call(ruta+"&panel=1&equipo=12&grupo=otro",{token});
+  const panel=respuesta.body;
+  assert.equal(respuesta.status,200);
+  assert.equal(panel.partidos.length,3);
+  assert.deepEqual(panel.partidos.map(p=>p.marcador),[[0,2],null,null]);
+  assert.equal(panel.partidos[2].acta,null);
+  assert.equal(panel.partidos[0].acta,"https://www.rffm.es/acta-partido/10000001?temporada=22&competicion=123&grupo=456");
+  assert.equal(panel.enlaces.calendario,"https://www.rffm.es/competicion/calendario?temporada=22&tipojuego=1&competicion=123&grupo=456&equipo=11");
+  assert.equal(panel.clasificacion[0].propio,true);
+  assert.deepEqual(panel.goleadores.map(f=>f.nombre),["Elena P.","Nombre reservado"]);
+  assert.doesNotMatch(JSON.stringify(panel),/PÉREZ|SEGUNDO|987654|codigo_jugador|Formato reservado|[Mm]inutos/);
   const tabla=async()=> (await call(ruta+"&goleadores=1",{token})).body.goleadores;
   const balance=async()=> (await call(ruta+"&goleadores=1",{token})).body.balance;
   const liga=await balance();
@@ -69,5 +97,14 @@ try {
   assert.equal((await post("actualizar")).status,409);
   assert.equal((await partidos()).length,1);
   assert.equal((await call(ruta+"&goleadores=1",{token})).body,null);
-  console.log("18 correctas");
+  assert.equal((await call(ruta+"&panel=1",{token})).status,409);
+  seleccion.equipo="12";
+  assert.equal((await post("conectar")).status,200);
+  const segundo=(await call(ruta+"&panel=1",{token})).body;
+  assert.equal(segundo.partidos.length,4);
+  assert.equal(segundo.partidos[0].casa,false);
+  assert.equal(segundo.goleadores.find(f=>f.propio).goles,1);
+  assert.equal(new URL(segundo.enlaces.calendario).searchParams.get("equipo"),"12");
+  assert.equal(segundo.clasificacion,null);
+  console.log("36 correctas");
 } finally { globalThis.fetch=anterior; }

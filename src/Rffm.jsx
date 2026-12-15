@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import PanelClub from "./PanelClub.jsx";
 
 const fuente = "https://www.rffm.es/competicion/resultados-y-jornadas";
 const campos = ["temporada","tipojuego","competicion","grupo","equipo"];
@@ -16,6 +17,7 @@ export default function Rffm({ equipo, club, nombre, f7, inicio, pro, color, sol
   const [error, avisar] = useState("");
   const [reintento, repetir] = useState(0);
   const [guardando, bloquear] = useState(false);
+  const [panel, verPanel] = useState(false);
   const base = "?res=rffm&team=" + encodeURIComponent(equipo);
   const indice = !datos.temporadas ? 0 : !s.competicion ? 2 : !s.grupo ? 3 : 4;
   const peticion = v === undefined ? base : !abierto || v ? "" : base + "&" + new URLSearchParams({
@@ -58,7 +60,7 @@ export default function Rffm({ equipo, club, nombre, f7, inicio, pro, color, sol
     } catch { avisar("No se ha podido confirmar el cambio. Vuelve a abrir Calendario para comprobar el vínculo."); }
     finally { bloquear(false); }
   }
-  if (inicio && (oculto || v === undefined || (v && v.omitidos === undefined))) return null;
+  if (inicio && (v === undefined || (!v && oculto))) return null;
   if (v === undefined && !error) return null;
   const oficial = datos.equipos?.find(x=>x.codigo===s.equipo);
   const boton = "px-3 py-2 min-h-11 rounded-xl text-sm font-semibold";
@@ -66,16 +68,19 @@ export default function Rffm({ equipo, club, nombre, f7, inicio, pro, color, sol
   return <section className="col-span-full min-w-0 border rounded-2xl p-4 space-y-3" style={{background:color.panel,color:color.chalk,borderColor:color.line}}>
     <div className="flex items-center justify-between flex-wrap gap-2">
       <div className="min-w-0">
-        <h3 className="text-sm font-bold">Calendario RFFM</h3>
+        <h3 className="text-sm font-bold">{v?"Panel del club · RFFM":"Calendario RFFM"}</h3>
         <p className="text-xs break-words" style={{color:color.dim}}>{club} · {nombre}</p>
       </div>
+      {v && <button className={boton} style={fuerte} aria-haspopup="dialog" onClick={()=>verPanel(true)}>Ver panel del club</button>}
       {v === null && <button className={boton} style={fuerte} aria-expanded={abierto} disabled={guardando}
         onClick={()=>{ abrir(!abierto); avisar(""); }}>{abierto?"Cerrar":"Vincular equipo"}</button>}
       {inicio && !abierto && !v && <button className={boton} onClick={()=>{
         ocultar(true); try { localStorage.setItem(clave,"1"); } catch {}
       }}>Ahora no</button>}
     </div>
-    {v && <>
+    {v && panel && <PanelClub club={club} equipo={nombre} color={color}
+      consultar={()=>solicitar(base+"&panel=1",{cache:"no-store"})} cerrar={()=>verPanel(false)} />}
+    {v && (!inicio || v.omitidos!==undefined) && <>
       <div className="text-sm"><strong>{v.seleccion.nombre}</strong><br/>{v.seleccion.titulo}</div>
       {v.seleccion.parte && <p className="text-sm">Duración oficial · 2 × {v.seleccion.parte} min</p>}
       <p className="text-xs">{v.total} partidos sincronizados · {new Date(v.actualizado).toLocaleString("es-ES")}</p>
@@ -105,7 +110,7 @@ export default function Rffm({ equipo, club, nombre, f7, inicio, pro, color, sol
     </div>}
     {(cargando || guardando) && <p role="status" className="text-sm">Consultando calendario…</p>}
     {error && <p role="alert" className="text-sm">{error} {peticion && <button className={boton+" underline"} onClick={()=>repetir(n=>n+1)}>Reintentar</button>}</p>}
-    {(v || abierto) && <p className="text-xs leading-relaxed" style={{color:color.dim}}>
+    {((v && !inicio) || abierto) && <p className="text-xs leading-relaxed" style={{color:color.dim}}>
       <a className="underline" href={v?.seleccion.enlace || fuente} target="_blank" rel="noopener noreferrer">RFFM</a> · Fechas, horas, campos y resultados. Revisión automática cada 6 h aproximadamente.
       {!pro && " El plan gratuito admite 5 partidos en total, con prioridad para los próximos."}
       {" "}El calendario público no incluye minutos individuales. Regístralos en Modo partido.

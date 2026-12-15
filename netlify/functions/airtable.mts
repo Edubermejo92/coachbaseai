@@ -1,4 +1,4 @@
-import { opcionesRffm, vinculoRffm, sincronizarRffm } from "../lib/rffm.mts";
+import { opcionesRffm, vinculoRffm, sincronizarRffm, panelRffm } from "../lib/rffm.mts";
 import { conCors } from "../lib/cors.mts";
 import { anotarCuentaBorrada, cuentaBorrada } from "../lib/cuentas-borradas.mts";
 import { contarLlamadas, leerUso } from "../lib/uso-airtable.mts";
@@ -1114,6 +1114,13 @@ const atender = async (req: Request) => {
       if (!ES_REC.test(team) || !sesion?.id || !["entrenador","director","club","master"].includes(rolKey(sesion.rol))
           || !(await puedeEquipo(team))) return j({ error: "no_autorizado" }, 403);
       try {
+        if (req.method === "GET" && url.searchParams.has("panel")) {
+          const v=await vinculoRffm(team);
+          if (!v) return j({error:"desconectado"},409);
+          const respuesta=j(await panelRffm(v.seleccion));
+          respuesta.headers.set("Cache-Control","private, no-store");
+          return respuesta;
+        }
         if (req.method === "GET" && url.searchParams.has("goleadores")) {
           const [v]=await sbRest(`rffm_equipos?select=balance,goleadores,actualizado,seleccion&equipo=eq.${team}`);
           return j(v ? {balance:v.balance,goleadores:v.goleadores, actualizado:v.actualizado, titulo:v.seleccion.titulo, nombre:v.seleccion.nombre} : null);

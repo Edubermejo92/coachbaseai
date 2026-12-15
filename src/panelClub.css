@@ -1,0 +1,79 @@
+html:has(.pc-club[open]) { overflow:hidden }
+.pc-club {
+  --pad:clamp(14px,3vw,26px);
+  margin:auto; padding:0; border:0; border-radius:22px;
+  width:min(900px,96vw); max-width:none; height:min(920px,92dvh); max-height:none;
+  background:var(--pc-fondo); color:var(--pc-texto);
+  font-size:14px; line-height:1.45; font-variant-numeric:tabular-nums;
+  overflow:hidden; overflow-wrap:anywhere; text-align:left;
+  box-shadow:0 24px 90px #00171155;
+}
+.pc-club[open] { display:flex; flex-direction:column }
+.pc-club::backdrop { background:#021a16ae }
+.pc-club :is(button,a,select) { min-height:44px; cursor:pointer }
+.pc-club :focus-visible { outline:3px solid #579efe; outline-offset:-3px }
+.pc-club a { display:inline-flex; align-items:center; gap:4px; color:var(--pc-verde); font-weight:700; font-size:13px }
+.pc-club a:hover { text-decoration:underline }
+.pc-club header,.pc-club footer,.pc-opciones,.pc-goles li {
+  display:flex; justify-content:space-between; align-items:center; gap:8px;
+}
+.pc-club header { flex:none; padding:16px var(--pad) }
+.pc-club h2 { font-size:clamp(16px,2.4vw,21px); font-weight:700; letter-spacing:-.03em; margin:3px 0 }
+.pc-club header button { flex:none; width:44px; border-radius:50%; font-size:25px; background:var(--pc-suave) }
+.pc-etiqueta { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.09em; color:var(--pc-verde) }
+.pc-nota,.pc-fecha,.pc-campo,.pc-goles p { color:var(--pc-gris); font-size:12px }
+.pc-cuerpo { overflow:auto; overscroll-behavior:contain; padding:0 var(--pad) }
+.pc-proximo {
+  background:radial-gradient(circle at 98% 46%, transparent 62px,#ceffac2b 63px 64px,transparent 65px 114px,#ceffac22 115px 116px,transparent 117px),
+    linear-gradient(110deg,#0b342d,#145143);
+  color:white; border-radius:16px; padding:clamp(16px,3vw,26px); margin-bottom:6px;
+}
+.pc-proximo .pc-etiqueta { display:flex; align-items:center; flex-wrap:wrap; gap:8px; color:#d5fa99 }
+.pc-proximo span { border-radius:6px; padding:3px 8px; color:#103c32; background:#d5fa99 }
+.pc-proximo h3 { font-weight:700; font-size:clamp(18px,3vw,27px); letter-spacing:-.03em; margin:12px 0 6px; line-height:1.22 }
+.pc-proximo p { font-weight:600 }
+.pc-proximo p:last-child { color:#d0e7e2; font-size:12px; font-weight:400; margin-top:3px }
+.pc-club nav {
+  display:grid; grid-template-columns:repeat(3,1fr); position:sticky; top:0; z-index:1;
+  background:var(--pc-fondo); border-bottom:1px solid var(--pc-linea);
+}
+.pc-club nav button { min-height:50px; border-bottom:3px solid transparent; font-size:clamp(11px,3.2vw,14px); font-weight:700; color:var(--pc-gris) }
+.pc-club nav [aria-pressed=true] { border-color:currentColor; color:var(--pc-verde) }
+.pc-opciones { margin:12px 0 8px }
+.pc-opciones select,.pc-opciones button { border:1px solid var(--pc-linea); border-radius:10px; padding:5px 9px; background:var(--pc-fondo); color:inherit; font-size:14px }
+.pc-partidos,.pc-goles { margin-top:12px }
+.pc-partidos li,.pc-goles li { padding:12px 8px; border-top:1px solid var(--pc-linea) }
+.pc-partidos li { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:clamp(8px,2vw,18px) }
+.pc-jornada { font-size:12px; font-weight:bold; padding:5px; background:var(--pc-suave); border-radius:7px; min-width:36px; text-align:center }
+.pc-cruce strong { display:block; line-height:1.35; margin:4px 0 }
+.pc-resultado { display:flex; align-items:center; min-width:52px; gap:14px; font-size:12px; flex-wrap:wrap; justify-content:flex-end }
+.pc-resultado strong { font-size:17px }
+.pc-propio { background:color-mix(in srgb,var(--pc-verde) 12%,transparent); box-shadow:inset 3px 0 var(--pc-verde) }
+.pc-goles b { white-space:nowrap; color:var(--pc-verde) }
+.pc-tabla { width:100%; font-size:13px; color:var(--pc-texto) }
+.pc-tabla :is(td,th) { text-align:center; border-bottom:1px solid var(--pc-linea); padding:12px 7px; color:var(--pc-texto) }
+.pc-tabla td,.pc-tabla thead th { white-space:nowrap }
+.pc-club header .pc-nota { text-wrap:balance }
+.pc-tabla th:nth-child(2) { text-align:left; font-weight:500; line-height:1.4 }
+.pc-tabla thead { background:var(--pc-suave); font-size:12px }
+.pc-tabla .pc-propio th,.pc-puntos { font-weight:bold }
+.pc-detalle { display:none }
+.pc-estado { padding:var(--pad); text-align:center }
+.pc-estado button { text-decoration:underline }
+.pc-club footer { border-top:1px solid var(--pc-linea); padding:12px 0; flex-wrap:wrap }
+@media(max-width:680px) {
+  .pc-club { width:100%; height:100dvh; border-radius:0; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) }
+  .pc-club header { padding-block:12px }
+  .pc-resultado { flex-direction:column; gap:0 }
+  .pc-resultado a { padding-inline:4px }
+  .pc-tabla :is(.pc-g,.pc-e,.pc-p,.pc-gf,.pc-gc) { display:none }
+  .pc-tabla :is(td,th) { padding-inline:5px }
+  .pc-detalle { display:block }
+  .pc-tabla .pc-detalle { color:var(--pc-gris); font-size:11px; margin-top:4px }
+  .pc-partidos li { padding-inline:4px }
+  .pc-club footer { gap:0 }
+}
+@media(max-height:460px) {
+  .pc-club header { padding-block:6px }
+  .pc-club header :is(.pc-etiqueta,.pc-nota) { display:none }
+}
