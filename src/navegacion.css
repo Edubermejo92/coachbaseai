@@ -132,9 +132,9 @@
   align-items: center;
   justify-content: center;
   gap: 3px;
-  border-radius: 14px;
+  border-radius: 12px;
   position: relative;
-  font-size: clamp(10px,2.7vw,12px);
+  font-size: clamp(10px,2.95vw,12px);
   font-weight: 600;
   color: var(--detalle);
 }
@@ -162,18 +162,70 @@
 }
 .cb-nav-sheet::backdrop { background: #041a1590; }
 html:has(.cb-nav-sheet[open]) { overflow: hidden; }
-.cb-sheet-inner { padding: 0 16px calc(18px + env(safe-area-inset-bottom,0px) + var(--admob-alto,0px)); }
+/* La barra queda al alcance del pulgar dentro del diálogo. Solo la lista
+   se desplaza, incluso en horizontal y con accesos personalizados. */
+.cb-nav-sheet[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: calc(env(safe-area-inset-bottom,0px) + var(--admob-alto,0px));
+}
+.cb-app:has(.cb-nav-sheet[open]) .cb-dock { visibility: hidden; }
+.cb-sheet-inner { min-height: 0; display: flex; flex-direction: column; padding: 0 14px; }
 .cb-sheet-title {
   display: flex;
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
   padding-block: 10px;
-  background: var(--papel);
 }
-.cb-sheet-title h2 { font-size: 20px; font-weight: 700; padding-left: 4px; }
+.cb-sheet-title h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -.025em;
+}
+.cb-sheet-title h2 svg { color: var(--accion); }
+.cb-sheet-body { overflow-y: auto; overscroll-behavior: contain; padding: 2px 2px 14px; }
+.cb-nav-sheet .cb-bottom { flex: none; width: 100%; margin: 0 auto; border-top: 1px solid var(--borde); }
+.cb-bottom :is([aria-current],[data-current=true])::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  width: 28px;
+  height: 3px;
+  border-radius: 0 0 5px 5px;
+  background: var(--accion);
+}
+.cb-bottom button:active, .cb-nav-sheet button:active { background: var(--activo); }
+.cb-nav-search, .cb-menu-edit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 0 12px;
+  min-height: 48px;
+  border-radius: 12px;
+  color: var(--accion);
+}
+.cb-nav-search { margin-bottom: 12px; border: 1px solid var(--borde); }
+.cb-nav-search:focus-within { border-color: var(--accion); }
+.cb-nav-search input { min-width: 0; flex: 1; background: transparent; color: var(--tinta); outline: none; font-size: 16px; }
+.cb-nav-search input::placeholder { color: var(--detalle); }
+.cb-menu-edit { background: var(--activo); margin-top: 10px; font-size: 14px; font-weight: 600; }
+.cb-menu-edit svg:last-child { margin-left: auto; }
+@media (max-width: 639px) {
+  .cb-role span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .cb-identity > div:nth-child(2) { flex: 1; }
+  .cb-view-title { max-width: 58%; font-size: 11px; }
+  .cb-identity strong { flex: 1; }
+  .cb-nav-sheet .cb-destination button { min-height: 54px; font-size: 15px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cb-nav-sheet[open] { animation: cb-sheet-enter .16s ease-out; }
+  @keyframes cb-sheet-enter { from { opacity: .6; transform: translateY(14px); } }
+}
 .cb-sheet-title button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--fondo); }
 .cb-sheet-body h3 { font-size: 12px; font-weight: 700; color: var(--detalle); padding: 12px 0 7px; }
 .cb-nav-options, .cb-nav-tools { display: grid; grid-template-columns: minmax(0,1fr); gap: 6px; }
@@ -226,7 +278,7 @@ html:has(.cb-nav-sheet[open]) { overflow: hidden; }
   .cb-bottom button { flex-direction: row; gap: 7px; font-size: 13px; }
   .cb-bottom .cb-nav-notice { left: auto; right: 12px; }
   .cb-nav-sheet { inset: 0; margin: auto; width: min(94vw,600px); border-radius: 22px; }
-  .cb-sheet-inner { padding: 0 20px 20px; }
+  .cb-sheet-inner { padding: 0 20px; }
   .cb-nav-options, .cb-nav-tools { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
 }
 @media (min-width: 1024px) {
@@ -277,7 +329,8 @@ html:has(.cb-nav-sheet[open]) { overflow: hidden; }
 }
 @media (max-height: 480px) and (max-width: 1023px) {
   .cb-header { position: relative; }
-  .cb-bottom button { min-height: 42px; flex-direction: row; gap: 4px; }
+  .cb-bottom button { min-height: 44px; flex-direction: row; gap: 4px; }
+  .cb-sheet-title { padding-block: 2px; }
   .cb-bottom button svg { width: 18px; }
   .cb-bottom { padding-block: 2px; }
 }

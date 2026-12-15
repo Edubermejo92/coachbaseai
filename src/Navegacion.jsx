@@ -51,7 +51,9 @@ export function AjustesNavegacion({ modelo, historial, cambiar, Icono, label, la
 }
 
 // Un diálogo nativo mantiene el foco en el menú, deja la página inerte y admite Escape.
-function PanelMovil({ titulo, cerrar, etiquetaCerrar, children }) {
+function PanelMovil({ titulo, cerrar, etiquetaCerrar, children, barra, icono }) {
+  const cuerpo = useRef(null);
+  useEffect(() => { cuerpo.current.scrollTop = 0; }, [titulo]);
   const ref = useRef(null);
   useEffect(() => {
     const panel = ref.current;
@@ -63,26 +65,40 @@ function PanelMovil({ titulo, cerrar, etiquetaCerrar, children }) {
       onClick={(event) => { if (event.target === ref.current) cerrar(); }}>
       <div className="cb-sheet-inner">
         <div className="cb-sheet-title">
-          <h2 id="cb-group-title">{titulo}</h2>
+          <h2 id="cb-group-title" aria-live="polite">{icono}{titulo}</h2>
           <button onClick={cerrar} aria-label={etiquetaCerrar}>
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M5 5l10 10M5 15 15 5" /></svg>
           </button>
         </div>
-        <div className="cb-sheet-body">{children}</div>
+        <div ref={cuerpo} className="cb-sheet-body">{children}</div>
       </div>
+      {barra}
     </dialog>
   );
 }
 
+const busqueda = {
+  es: ["Buscar en el menú", "No hay secciones con ese nombre"],
+  en: ["Search menu", "No matching sections"],
+  pt: ["Pesquisar no menu", "Nenhuma secção encontrada"],
+  fr: ["Rechercher dans le menu", "Aucune rubrique trouvée"],
+  de: ["Menü durchsuchen", "Keine passenden Bereiche"],
+};
+const normalizar = s => s.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
 export default function Navegacion({ modelo, tab, ir, t, lang, label, Icono, bloqueada, atajo, avisos,
-  onGuia, onCuenta, equipo, pie, categorias }) {
+  onGuia, onCuenta, onAccesos, equipo, pie, categorias }) {
   const txt = textosNavegacion(lang);
   const { portada, grupos, personalizado, fijos, secundarios } = modelo;
   const activo = grupos.find((g) => g.tabs.includes(tab))?.id;
   const [abierto, setAbierto] = useState(activo);
   const [panel, setPanel] = useState(null);
   const disparador = useRef(null);
-  const cerrar = () => setPanel(null);
+  const [buscar, setBuscar] = useState("");
+  const [pista, vacio] = busqueda[lang] || busqueda.es;
+  const filtro = panel === "mas" ? normalizar(buscar) : "";
+  const resultados = filtro ? modelo.opciones.filter(k => normalizar(label(k)).includes(filtro)) : [];
+  const cerrar = () => { setBuscar(""); setPanel(null); };
   useEffect(() => {
     if (!panel && disparador.current) {
       disparador.current.focus({ preventScroll: true });
@@ -92,11 +108,11 @@ export default function Navegacion({ modelo, tab, ir, t, lang, label, Icono, blo
   const grupoPanel = grupos.find((g) => g.id === panel);
   useEffect(() => {
     setAbierto(activo);
-    setPanel(null);
+    cerrar();
   }, [tab, activo]);
   useEffect(() => {
     const ancha = window.matchMedia("(min-width: 1024px)");
-    const alGirar = () => { if (ancha.matches) setPanel(null); };
+    const alGirar = () => { if (ancha.matches) cerrar(); };
     ancha.addEventListener("change", alGirar);
     return () => ancha.removeEventListener("change", alGirar);
   }, []);
@@ -115,17 +131,47 @@ export default function Navegacion({ modelo, tab, ir, t, lang, label, Icono, blo
       </div>
     );
   };
-  const utilidades = (
-    <div className="cb-nav-tools">
-      <button onClick={() => { cerrar(); onCuenta(); }}><Icono n="cuenta" s={20} />{t("p.account")}</button>
-      <button onClick={() => { cerrar(); onGuia(); }}><Icono n="guia" s={20} />{t("gu.open")}</button>
-      {equipo.web && <a href={equipo.web} target="_blank" rel="noreferrer">{txt.web} ↗</a>}
-      {equipo.maps && <a href={equipo.maps} target="_blank" rel="noreferrer">{txt.mapa} ↗</a>}
-    </div>
-  );
+  const herramientas = [
+    { nombre: t("p.account"), icono: "cuenta", accion: onCuenta },
+    { nombre: t("gu.open"), icono: "guia", accion: onGuia },
+    equipo.web && { nombre: txt.web, href: equipo.web },
+    equipo.maps && { nombre: txt.mapa, href: equipo.maps },
+  ].filter(Boolean);
+  const herramienta = h => h.href
+    ? <a key={h.nombre} href={h.href} target="_blank" rel="noreferrer">{h.nombre} ↗</a>
+    : <button key={h.nombre} onClick={() => { cerrar(); h.accion(); }}><Icono n={h.icono} s={20} />{h.nombre}</button>;
+  const utilidades = <div className="cb-nav-tools">{herramientas.map(herramienta)}</div>;
+  const extras = filtro ? [
+    ...herramientas,
+    ...(modelo.opciones.length > 1 ? [{ nombre: txt.titulo, icono: "mas", accion: onAccesos }] : []),
+  ].filter(h => normalizar(h.nombre).includes(filtro)) : [];
   const aviso = avisos ? <i className="cb-nav-notice" aria-hidden="true" /> : null;
   const fijosMovil = personalizado ? grupos.filter((g) => g.id === "mas") : grupos;
   const seleccionado = personalizado && !fijos.includes(tab) ? "mas" : activo;
+  const barra = (
+    <nav className="cb-bottom" aria-label={t("c.nav")}>
+      {fijos.map((k) => (
+        <button key={k} data-nav-tab={k} aria-label={label(k)} title={label(k)} onClick={() => { cerrar(); ir(k); }}
+          aria-current={!panel && tab === k ? "page" : undefined}>
+          <Icono n={k} s={23} />
+          <span>{label(k)}</span>
+        </button>
+      ))}
+      {fijosMovil.map((g) => (
+        <button key={g.id} data-nav-group={g.id} data-current={(panel || seleccionado) === g.id}
+          aria-expanded={g.id === panel} aria-haspopup="dialog" onClick={e => {
+            if (panel === g.id) return cerrar();
+            if (!panel) disparador.current = e.currentTarget;
+            setBuscar("");
+            setPanel(g.id);
+          }}>
+          <Icono n={g.icono} s={23} />
+          <span>{txt[g.id]}</span>
+          {g.id === "mas" && aviso}
+        </button>
+      ))}
+    </nav>
+  );
   return (
     <>
       <nav className="cb-sidebar" aria-label={t("c.nav")}>
@@ -149,27 +195,30 @@ export default function Navegacion({ modelo, tab, ir, t, lang, label, Icono, blo
       </nav>
       <div className="cb-dock">
         {categorias}
-        <nav className="cb-bottom" aria-label={t("c.nav")}>
-          {fijos.map((k) => (
-            <button key={k} data-nav-tab={k} aria-label={label(k)} title={label(k)} onClick={() => ir(k)}
-              aria-current={tab === k ? "page" : undefined}>
-              <Icono n={k} s={23} />
-              <span>{label(k)}</span>
-            </button>
-          ))}
-          {fijosMovil.map((g) => (
-            <button key={g.id} data-nav-group={g.id} data-current={seleccionado === g.id}
-              aria-expanded={g.id === panel} aria-haspopup="dialog" onClick={(e) => { disparador.current = e.currentTarget; setPanel(g.id); }}>
-              <Icono n={g.icono} s={23} />
-              <span>{txt[g.id]}</span>
-              {g.id === "mas" && aviso}
-            </button>
-          ))}
-        </nav>
+        {barra}
       </div>
       {grupoPanel && (
-        <PanelMovil titulo={txt[panel]} cerrar={cerrar} etiquetaCerrar={t("c.closeBtn")}>
-          {personalizado ? (
+        <PanelMovil titulo={txt[panel]} cerrar={cerrar} etiquetaCerrar={t("c.closeBtn")}
+          barra={barra} icono={<Icono n={grupoPanel.icono} s={21} />}>
+          {panel === "mas" && modelo.opciones.length > 4 && (
+            <label className="cb-nav-search">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" />
+              </svg>
+              <input type="search" aria-label={pista} placeholder={pista} value={buscar}
+                onChange={e => setBuscar(e.target.value)} onKeyDown={e => {
+                  if (e.key === "Enter" && resultados.length === 1 && !extras.length && !e.nativeEvent.isComposing) {
+                    cerrar(); ir(resultados[0]);
+                  }
+                }} />
+            </label>
+          )}
+          {filtro ? (
+            resultados.length || extras.length ? <>
+              <div className="cb-nav-options">{resultados.map(destino)}</div>
+              {!!extras.length && <div className="cb-nav-tools">{extras.map(herramienta)}</div>}
+            </> : <p role="status" className="py-5 text-sm text-center">{vacio}</p>
+          ) : personalizado ? (
             <>
               {portada && !fijos.includes(portada) && destino(portada)}
               {secundarios.map((g) => (
@@ -180,7 +229,12 @@ export default function Navegacion({ modelo, tab, ir, t, lang, label, Icono, blo
               ))}
             </>
           ) : <div className="cb-nav-options">{grupoPanel.tabs.map(destino)}</div>}
-          {panel === "mas" && utilidades}
+          {panel === "mas" && !filtro && <>
+            {modelo.opciones.length > 1 && <button className="cb-menu-edit" onClick={() => { cerrar(); onAccesos(); }}>
+              <Icono n="mas" s={18} />{txt.titulo}<Flecha />
+            </button>}
+            {utilidades}
+          </>}
         </PanelMovil>
       )}
     </>

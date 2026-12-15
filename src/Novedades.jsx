@@ -32,7 +32,7 @@ function leer(clave) {
   try { return localStorage.getItem(clave); } catch { return null; }
 }
 
-export default function Novedades({ usuario, version, lang, C, manual, cerrarManual, personalizar, puedeMostrar, equipo, alineacion, accesos }) {
+export default function Novedades({ usuario, version, lang, C, manual, cerrarManual, personalizar, puedeMostrar, busqueda, accesos }) {
   const clave = "cb_novedades:" + usuario;
   const build = paquete?.includes("/assets/") ? paquete : version;
   const [anterior] = useState(() => leer(clave));
@@ -55,9 +55,16 @@ export default function Novedades({ usuario, version, lang, C, manual, cerrarMan
 
   const t = textos[lang] || textos.es;
   const cerrar = () => { setPendiente(false); cerrarManual(); };
+  const menu = {
+    es: ["Cambia de sección desde la barra inferior sin cerrar el menú.", "En Más, busca cualquier sección o personaliza los accesos del móvil."],
+    en: ["Switch sections from the bottom bar without closing the menu.", "In More, search all sections or customise your mobile shortcuts."],
+    fr: ["Changez de rubrique depuis la barre du bas sans fermer le menu.", "Dans Plus, recherchez une rubrique ou personnalisez vos raccourcis."],
+    pt: ["Mude de secção na barra inferior sem fechar o menu.", "Em Mais, procure uma secção ou personalize os atalhos."],
+    de: ["Wechsle unten den Bereich, ohne das Menü zu schließen.", "Unter Mehr kannst du Bereiche suchen und deine Schnellzugriffe anpassen."],
+  }[lang] || [];
   const filas = [
-    version === "3.22.0" && equipo && t[4],
-    version === "3.22.0" && alineacion && t[5],
+    version === "3.23.0" && accesos && menu[0],
+    version === "3.23.0" && busqueda && menu[1],
     accesos && t[6], t[7],
   ].filter(Boolean);
   return (
