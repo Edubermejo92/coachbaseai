@@ -36,7 +36,7 @@ if (process.env.PRUEBAS_SUPABASE === "1") {
   await sql("update usuarios set rol='Jugador' where id='recENT'");
   igual(await revisar(),0);
   igual((await pref("alta")).ok,false);
-  await sql("update usuarios set rol='Familia',prueba_hasta=current_date where id='recENT'");
+  await sql("update usuarios set rol='Familia',prueba_hasta='2026-12-16' where id='recENT'");
   igual(await revisar(),0);
   await sql("update usuarios set prueba_hasta=null where id='recENT'");
   await sql("insert into suscripciones(email,estado) values ('ent@a.com','Activa')");

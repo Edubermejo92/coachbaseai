@@ -2552,6 +2552,11 @@ const atender = async (req: Request) => {
           if (b.bloques !== undefined) fields[EN.bloques] = typeof b.bloques === "string" ? b.bloques : JSON.stringify(b.bloques);
           if (b.duracion !== undefined) fields[EN.duracion] = Number(b.duracion) || 0;
           if (b.objetivo !== undefined) fields[EN.objetivo] = b.objetivo;
+          /* Editar una sesión ya publicada («Editar entreno» de Inicio): su
+             día y su hora también se pueden cambiar. Misma regla que al
+             crearla: la fecha solo si es una fecha de verdad. */
+          if (/^\d{4}-\d{2}-\d{2}$/.test(String(b.fecha || ""))) fields[EN.fecha] = String(b.fecha);
+          if (b.hora !== undefined) fields[EN.hora] = String(b.hora || "");
         }
         const r = await fetch(`${table(T_ENTRENAMIENTOS)}/${id}`, {
           method: "PATCH", headers: H, body: JSON.stringify({ fields, typecast: true }),

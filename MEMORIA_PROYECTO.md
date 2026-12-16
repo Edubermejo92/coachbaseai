@@ -135,6 +135,20 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## «Editar entreno» desde Inicio (v3.25.2, rama `claude/editar-entreno`, 16 dic 2026)
+- Lo dejó a medias ChatGPT (se quedó sin créditos). Problemas: Inicio usaba el objetivo entero como
+  titular (un objetivo largo ocupaba casi toda la pantalla) y «Abrir sesión» cargaba una COPIA en el
+  planificador, así que «Guardar sesión» publicaba otro entrenamiento para el mismo día.
+- Ahora `trainMeta.pubRec` = la sesión publicada que se edita. `editarSesionPublicada` la carga
+  (también `usarPlantilla` con una sesión publicada) y aparta el borrador que hubiera en
+  localStorage (`cb_train_<equipo>_apartado`, «Recuperar borrador»). `guardarSesion` → si hay
+  pubRec, `actualizarSesion` hace PATCH ?res=plantillas&id (el servidor ya acepta fecha y hora).
+  El segundo entrenador sigue mandando propuesta. IA y plan de temporada empiezan sesión nueva.
+- Inicio: botón «Editar entreno» si hay sesión publicada hoy y se puede editar; titular = primera
+  frase del objetivo (≤70 caracteres, 2 líneas como mucho), el texto entero en el title.
+- `pruebas43`: la prueba de avisos de material dependía de la hora (current_date en UTC frente a
+  la fecha de Madrid) y fallaba de noche; ahora usa una fecha fija.
+
 ## Asistente IA: chat PRO con Claude Haiku 5.5 (v3.21.0–3.21.1, rama `claude/chat-ia`, unida a producción el 13 dic 2026)
 Todo el detalle en `CHAT_IA.md`. Resumen:
 - Botón flotante (no en Modo partido) → panel con historial, contador mensual y estado. Solo cuerpo

@@ -152,6 +152,18 @@ r = await call("?res=plantillas", { method: "POST", token: tEnt, body: { nombre:
 dice("ni compartirlo con otro club", r.status === 403);
 r = await call("?res=plantillas", { method: "POST", token: tDir, body: { nombre: "Para el Senior", duracion: 12, bloques: [bloque], teamRec: "recSEN", clubRec: "recCLUBA", plantilla: false, fecha: "2026-12-10", hora: "19:00" } });
 dice("la dirección del club duplica una sesión en otra categoría de su club", r.status === 200 && r.body.ok === true);
+const recSesion = r.body?.rec;
+/* «Editar entreno» de Inicio: la sesión publicada se actualiza, día y hora
+   incluidos, en vez de crear otra para el mismo día. */
+r = await call(`?res=plantillas&id=${recSesion}`, { method: "PATCH", token: tEnt, body: { nombre: "Sesión editada", objetivo: "Salida de balón", duracion: 20, bloques: [{ ...bloque, dur: 20 }], fecha: "2026-12-11", hora: "18:00" } });
+dice("el entrenador edita la sesión publicada", r.status === 200 && r.body.ok === true, JSON.stringify(r.body));
+r = await call("?res=plantillas&team=recSEN&club=recCLUBA", { token: tEnt });
+const sesiones = (r.body.records || []).filter((x) => !x.plantilla);
+const editada = sesiones.find((x) => x.rec === recSesion);
+dice("se actualiza la misma sesión (no se crea otra)", sesiones.length === 1 && editada?.fecha === "2026-12-11" && editada?.hora === "18:00" && editada?.duracion === 20 && editada?.objetivo === "Salida de balón", JSON.stringify(sesiones));
+r = await call(`?res=plantillas&id=${recSesion}`, { method: "PATCH", token: tEnt, body: { fecha: "Viernes 11" } });
+r = await call("?res=plantillas&team=recSEN&club=recCLUBA", { token: tEnt });
+dice("una fecha que no es fecha no borra la que había", (r.body.records || []).find((x) => x.rec === recSesion)?.fecha === "2026-12-11");
 r = await call("?res=plantillas", { method: "POST", body: { nombre: "Sin sesión", teamRec: "recSEN" } });
 dice("sin sesión no se copia nada", r.status === 401);
 r = await call(`?res=plantillas&id=${recPropio}`, { method: "PATCH", token: tEnt, body: { nombre: "Rondo 4 contra 1 (nuestro)", bloques: [{ ...bloque, dur: 15 }], duracion: 15 } });

@@ -1,16 +1,11 @@
 /* Inicio del cuerpo técnico. Los enlaces siguen pasando por las pestañas
    autorizadas de la app, también con un menú de rol personalizado. */
 const TEXTOS = {
-  es: { partido: "Partido de hoy", abrir: "Abrir sesión", draft: "Borrador", plan: "Planificar entreno",
-    sustituir: "Ya tienes un borrador en Entrenamiento. ¿Quieres sustituirlo por la sesión publicada de hoy?" },
-  en: { partido: "Today's match", abrir: "Open session", draft: "Draft", plan: "Plan training",
-    sustituir: "You already have a training draft. Replace it with today's published session?" },
-  fr: { partido: "Match du jour", abrir: "Ouvrir la séance", draft: "Brouillon", plan: "Planifier la séance",
-    sustituir: "Vous avez déjà un brouillon. Le remplacer par la séance publiée pour aujourd’hui ?" },
-  de: { partido: "Spiel heute", abrir: "Einheit öffnen", draft: "Entwurf", plan: "Training planen",
-    sustituir: "Es gibt schon einen Trainingsentwurf. Durch die heute geplante Einheit ersetzen?" },
-  pt: { partido: "Jogo de hoje", abrir: "Abrir sessão", draft: "Rascunho", plan: "Planear treino",
-    sustituir: "Já tens um rascunho de treino. Queres substituí-lo pela sessão publicada de hoje?" },
+  es: { editar: "Editar entreno", partido: "Partido de hoy", abrir: "Abrir sesión", draft: "Borrador", plan: "Planificar entreno" },
+  en: { editar: "Edit session", partido: "Today's match", abrir: "Open session", draft: "Draft", plan: "Plan training" },
+  fr: { editar: "Modifier la séance", partido: "Match du jour", abrir: "Ouvrir la séance", draft: "Brouillon", plan: "Planifier la séance" },
+  de: { editar: "Einheit bearbeiten", partido: "Spiel heute", abrir: "Einheit öffnen", draft: "Entwurf", plan: "Training planen" },
+  pt: { editar: "Editar treino", partido: "Jogo de hoje", abrir: "Abrir sessão", draft: "Rascunho", plan: "Planear treino" },
 };
 
 function Campo() {
@@ -40,17 +35,26 @@ function Campo() {
 
 export default function InicioEquipo({
   t, lang, C, Icono, escudo, equipo, fecha, partido, sesion, disponibles, pocos,
-  foco, acciones, pizarra, ir, enJuego, puedeIniciar,
+  foco, acciones, pizarra, ir, enJuego, puedeIniciar, editable,
 }) {
   const tx = TEXTOS[lang] || TEXTOS.es;
   const esPartido = foco === "partido";
   const esEntreno = foco === "entrenamiento";
   const rotulo = esPartido ? tx.partido : esEntreno ? t("h.trainToday") : t("h.restToday");
+  /* Un objetivo largo («Mejorar la salida de balón desde atrás con…») no
+     cabe como titular: ocupaba casi toda la pantalla del móvil. Se queda
+     la primera frase, recortada, y el texto entero va en el title. */
+  const objetivo = (sesion?.objetivo || "").trim();
+  const objetivoCorto = (() => {
+    const primera = objetivo.split(/(?<=[.!?])\s|\s[·—–]\s|\n/)[0].replace(/[.:;,]+$/, "").trim();
+    return primera.length > 70 ? `${primera.slice(0, 68).replace(/\s+\S*$/, "")}…` : primera;
+  })();
   const titulo = esPartido ? partido.rival || equipo
-    : esEntreno ? (sesion ? sesion.objetivo || t("h.noGoal") : t("h.trainNoPlanToday")) : t("h.restMsg");
+    : esEntreno ? (sesion ? objetivoCorto || t("h.noGoal") : t("h.trainNoPlanToday")) : t("h.restMsg");
+  const tituloLargo = esEntreno && objetivo && objetivo !== objetivoCorto ? objetivo : undefined;
   const hora = esPartido ? partido.hora : sesion?.hora;
   const nombres = {
-    entrenamiento: esEntreno && sesion ? tx.abrir : tx.plan,
+    entrenamiento: esEntreno && sesion ? (editable ? tx.editar : tx.abrir) : tx.plan,
     asistencia: t("as.homeCta"),
     partido: enJuego ? t("mt.backToMatch") : puedeIniciar ? t("h.startMatch") : t("nav.partido"),
   };
@@ -78,7 +82,7 @@ export default function InicioEquipo({
           </div>
           <div className="mt-4 sm:mt-3 sm:max-w-[76%]">
             {esPartido && partido.rival && <div className="text-sm text-[#d3e6dc] mb-1">{equipo} vs</div>}
-            <h2 className="max-w-[28ch] text-[23px] leading-[1.14] sm:text-[32px] sm:leading-tight font-bold tracking-tight [overflow-wrap:anywhere]">
+            <h2 title={tituloLargo} className={`max-w-[28ch] font-bold tracking-tight [overflow-wrap:anywhere] line-clamp-2 ${esEntreno && sesion ? "text-[20px] leading-[1.18] sm:text-[26px] sm:leading-tight" : "text-[23px] leading-[1.14] sm:text-[32px] sm:leading-tight"}`}>
               {titulo}
             </h2>
           </div>
@@ -100,7 +104,7 @@ export default function InicioEquipo({
           {acciones.length > 0 && (
             <div className="flex flex-wrap gap-2 mt-5 sm:mt-6">
               {acciones.map((key, i) => (
-                <button key={key} onClick={() => ir(key, tx.sustituir)}
+                <button key={key} onClick={() => ir(key)}
                   className={`min-h-12 flex items-center justify-center gap-1.5 rounded-xl px-2 sm:px-4 text-[13px] sm:text-sm font-bold focus-visible:outline-white ${acciones.length === 3 && i === 0 ? "basis-full" : "flex-1 basis-[7.6rem]"} sm:flex-none sm:basis-auto ${i === 0 ? "bg-[#c4f477] text-[#0c302b] hover:bg-[#d6ff9a]" : "border border-white/30 bg-[#143e36] text-white hover:bg-[#22574b]"}`}>
                   <Icono n={key} s={18} /><span className="min-w-0 [overflow-wrap:anywhere]">{nombres[key] || t(`nav.${key}`)}</span>
                 </button>
