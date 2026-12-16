@@ -1,6 +1,12 @@
 // Una entrada por mejora visible. La fecha es la del cambio en la rama de
 // producción. Los textos se conservan al publicar versiones posteriores.
 export const historial = [
+  { fecha: "2026-12-16", version: "3.25.12",
+    es: "En Inicio, la cuenta del club puede elegir una categoría para ver su plantilla, calendario y resultados. Elige «Todo el club» para volver al resumen general.",
+    en: "On Home, club accounts can select a team to see its squad, fixtures and results. Choose Whole club to return to the overview.",
+    fr: "Dans l’accueil, le compte du club peut choisir une catégorie pour voir son effectif, son calendrier et ses résultats. Sélectionnez Tout le club pour revenir au résumé.",
+    de: "Auf der Startseite kann das Vereinskonto eine Mannschaft für Kader, Spielplan und Ergebnisse auswählen. Gesamter Verein öffnet wieder die Übersicht.",
+    pt: "No Início, a conta do clube pode escolher um escalão para ver o plantel, o calendário e os resultados. Seleciona Todo o clube para voltar à visão geral." },
   { fecha: "2026-12-16", version: "3.25.11",
     es: "Las familias pueden seguir goles, cambios y tarjetas en el minuto a minuto. Si falla la conexión, verán cuándo se comprobó el marcador por última vez.",
     en: "Families can follow goals, substitutions and cards in one timeline. If the connection drops, they can see when the score was last checked.",

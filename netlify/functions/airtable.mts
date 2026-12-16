@@ -3425,7 +3425,7 @@ const atender = async (req: Request) => {
         }
         /* Token nuevo: el equipo viaja dentro de la sesión firmada y si no se
            refresca seguiría mandando el anterior en las siguientes peticiones. */
-        return j({ ok: true, token: await firmarSesion({ id: sesion.id, email: sesion.email, rol: sesion.rol, equipo: teamRec, rolesExtra: sesion.rolesExtra || [] }) });
+        return j({ ok: true, team: teamOut(eq), token: await firmarSesion({ id: sesion.id, email: sesion.email, rol: sesion.rol, equipo: teamRec, rolesExtra: sesion.rolesExtra || [] }) });
       }
 
       // ---- CREAR EQUIPO Y PASARSE A ÉL ----

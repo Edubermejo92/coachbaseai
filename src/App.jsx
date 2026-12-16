@@ -1,3 +1,5 @@
+import InicioClub from "./InicioClub.jsx";
+import { categoriasInicio } from "./inicioClubDatos.js";
 import { textoDirecto } from "./directo.js";
 import BalonParado from "./BalonParado.jsx";
 import PartidosBalance, { DesgloseBalance } from "./PartidosBalance.jsx";
@@ -13489,7 +13491,9 @@ export default function App() {
        datos de alguien que ya no puede verlos. */
     if (guardada && guardada.email && guardada.email !== "demo") {
       (async () => {
+        const tokenInicial = AUTH_TOKEN;
         const d = await airYo();
+        if (tokenInicial !== AUTH_TOKEN) return; // ya se ha cambiado de equipo o de sesión
         if (!d) return; // sin red: se sigue con lo guardado
         if (d.caducada) { setSession(null); setAuthToken(null); return; }
         if (!d.ok || !d.user) return;
@@ -15896,10 +15900,9 @@ export default function App() {
        forma, el club de otro. */
     airClubs().then((rows) => {
       if (!vivo || !rows) return;
-      const mio = (session.clubRec && rows.find((c) => c.rec === session.clubRec))
-        || rows.find((c) => c.name === session.club)
-        || (session.clubRec ? null : rows[0]);
-      if (mio) setClubInfo({ rec: mio.rec, crest: mio.crest || null, campo: mio.campo || "", direccion: mio.direccion || "", maps: mio.maps || "" });
+      const mio = session.clubRec ? rows.find(c => c.rec === session.clubRec)
+        : rows.find(c => c.name === session.club);
+      if (mio) setClubInfo({ rec: mio.rec, nombre:session.club, crest: mio.crest || null, campo: mio.campo || "", direccion: mio.direccion || "", maps: mio.maps || "" });
       /* Aunque la lista de clubes no traiga el suyo (permisos, o un club
          recién creado), el registro que dio el login vale igual: es lo que
          hace falta para pedir su cuerpo técnico y su control de material. */
@@ -15909,7 +15912,7 @@ export default function App() {
          tuviera escudo; teamCrest unifica la cadena de reservas. */
     });
     return () => { vivo = false; };
-  }, [session?.club]); // eslint-disable-line
+  }, [session?.club, session?.clubRec]); // eslint-disable-line
   /* El color del menú solo se calculaba en el momento de SUBIR el escudo:
      si el escudo ya estaba puesto de antes (se cargó desde la nube o de
      localStorage al entrar), acentoAuto se quedaba a null para siempre y
@@ -15925,6 +15928,8 @@ export default function App() {
   }, [clubInfo.crest, crest]); // eslint-disable-line
   const [cloudMsg, setCloudMsg] = useState("");
   const teamRec = session?.team?.rec || "";
+  const [cargaClub, setCargaClub] = useState(null);
+  const [reintentoClub, setReintentoClub] = useState(0);
   const [recargaRffm, setRecargaRffm] = useState(null);
   useEffect(() => {
     if (recargaRffm?.team !== teamRec || !teamRec) return;
@@ -15963,9 +15968,17 @@ export default function App() {
   useEffect(() => {
     if (!session || !teamRec) return;
     let vivo = true;
+    if (esCuentaClub) {
+      setCargaClub({rec:teamRec, estado:"cargando"});
+      if (plantillaDeRef.current !== teamRec) {
+        setPlayers([]);
+        setCloudOn(false);
+      }
+    }
     (async () => {
       const [js, ps] = await Promise.all([airList("jugadores", teamRec), airList("partidos", teamRec)]);
       if (!vivo) return;
+      if (esCuentaClub) setCargaClub({rec:teamRec, estado:js && ps ? "listo" : "error"});
       if (js) {
         setCloudOn(true);
         let lista = js.map(jugFromAir);
@@ -15985,7 +15998,7 @@ export default function App() {
       if (ps) setFixtures(ps.map(partFromAir).sort((a, b) => (a.date < b.date ? -1 : 1)));
     })();
     return () => { vivo = false; };
-  }, [teamRec, refresco]); // eslint-disable-line
+  }, [teamRec, refresco, esCuentaClub, reintentoClub]); // eslint-disable-line
 
   const plantillaDeRef = useRef("");
   /* Guarda la plantilla completa en Airtable (crea, actualiza y borra lo que sobre) */
@@ -16039,7 +16052,11 @@ export default function App() {
   const calKey = `cb_cal_${session?.team?.id || "demo"}`;
   useEffect(() => {
     if (!session) return;
-    try { const raw = localStorage.getItem(calKey); if (raw) setFixtures(JSON.parse(raw) || []); } catch { /* noop */ }
+    try {
+      const raw = localStorage.getItem(calKey);
+      if (raw) setFixtures(JSON.parse(raw) || []);
+      else if (esCuentaClub && teamRec) setFixtures([]);
+    } catch { if (esCuentaClub && teamRec) setFixtures([]); }
   }, [calKey]); // eslint-disable-line
   /* Solo depende de `fixtures`, no de `calKey`: al cambiar de categoría,
      calKey cambia en el mismo instante en que este efecto se dispara, pero
@@ -21620,17 +21637,29 @@ export default function App() {
      Vive aquí arriba, y no junto al resto de lo de partidos, porque las
      categorías del club —justo debajo— tiran de él cuando hace falta. */
   const [equiposApp, setEquiposApp] = useState([]);
+  const [estadoDirectorio, setEstadoDirectorio] = useState("cargando");
+  const [reintentoDirectorio, setReintentoDirectorio] = useState(0);
   useEffect(() => {
     if (!session || session.email === "demo") return;
     let vivo = true;
-    airTeams().then((rows) => { if (vivo && Array.isArray(rows)) setEquiposApp(rows); });
+    setEstadoDirectorio("cargando");
+    airTeams().then(rows => {
+      if (!vivo) return;
+      if (Array.isArray(rows)) setEquiposApp(rows);
+      setEstadoDirectorio(Array.isArray(rows) ? "listo" : "error");
+    });
     return () => { vivo = false; };
-  }, [session?.email]); // eslint-disable-line
+  }, [session?.email, reintentoDirectorio]); // eslint-disable-line
 
   /* Categorías del club con su encargado de material. Vienen del mismo sitio
      que los partes para que el club pueda nombrar encargado en una categoría
      que todavía no ha mandado ninguno. */
   const [clubCats, setClubCats] = useState([]);
+  const [origenCats, setOrigenCats] = useState("");
+  const idClub = session?.clubRec || session?.team?.clubRec || (clubInfo.nombre === session?.club ? clubInfo.rec : "");
+  const categoriasPortada = esCuentaClub && !esDemo
+    ? categoriasInicio(origenCats === idClub ? clubCats : [], equiposApp, idClub, session.team)
+    : [];
   /* Las mismas categorías, pero con red debajo. El control de material es
      quien las trae completas —con su encargado y sus días de entreno—, pero
      es una llamada que puede no contestar: el servidor todavía sin actualizar,
@@ -21640,9 +21669,9 @@ export default function App() {
      parte. El listado de equipos que la app ya carga sirve de respaldo: trae
      el nombre y el registro de cada categoría, que es justo lo que hace falta
      para verlas y entrar en ellas. */
-  const catsClub = clubCats.length ? clubCats : (equiposApp || [])
-    .filter((e) => (clubInfo.rec
-      ? e.clubRec === clubInfo.rec
+  const catsClub = origenCats === idClub && clubCats.length ? clubCats : (equiposApp || [])
+    .filter((e) => (idClub
+      ? e.clubRec === idClub
       : !!session?.club && igualTexto(e.club, session.club)))
     /* El listado de equipos ya trae el encargado y los días de entreno, así
        que el respaldo no pierde nada por el camino. */
@@ -21696,15 +21725,34 @@ export default function App() {
      mismo camino que "Mi cuenta": el backend solo deja cambiarse dentro del
      club propio, así que no hay una puerta nueva que vigilar. */
   const [catCambiando, setCatCambiando] = useState("");
+  const [errorCambio, setErrorCambio] = useState("");
+  const cuentaCategoria = useRef(null);
+  cuentaCategoria.current = session?.userId || session?.email;
   const irACategoria = async (c) => {
-    if (catCambiando || esDemo) return;
-    setCatCambiando(c.rec); setCatMsg("");
+    if (catCambiando || esDemo || !c?.rec) return;
+    setErrorCambio(""); setCatMsg("");
+    if (c.rec === teamRec) {
+      if (esCuentaClub) setSession(sx => ({...sx, inicioEquipoRec:c.rec}));
+      return;
+    }
+    setCatCambiando(c.rec);
     const out = await airCambiarEquipo(c.rec);
     setCatCambiando("");
-    if (!out?.ok) { setCatMsg(t(out?.reason === "otro_club" ? "cat.workOther" : "cat.workFail")); return; }
+    if (cuentaCategoria.current !== (session.userId || session.email)) return;
+    if (!out?.ok) {
+      const mensaje = t(out?.reason === "otro_club" ? "cat.workOther" : "cat.workFail");
+      setCatMsg(mensaje); setErrorCambio(mensaje);
+      return;
+    }
     if (out.token) setAuthToken(out.token);
-    setSession((sx) => ({ ...sx, team: { ...sx.team, rec: c.rec, id: c.rec, name: c.nombre } }));
-    setCatMsg(t("cat.workOk").replace("{n}", c.nombre));
+    // El sistema, los tiempos y el escudo pertenecen al destino.
+    const destino = out.team || equiposApp.find(e=>e.rec === c.rec) || {rec:c.rec,id:c.rec,name:c.nombre};
+    const team = {...destino, club:session.club, comunidad:session.comunidad};
+    setSession(sx => ({...sx, team, currentCategory:team.name, categoryId:team.rec,
+      ...(esCuentaClub ? {inicioEquipoRec:team.rec} : {})}));
+    setSelectedCategory(team.name);
+    if (esCuentaClub && tab === "inicio") window.scrollTo(0,0);
+    setCatMsg(t("cat.workOk").replace("{n}", team.name));
     setTimeout(() => setCatMsg(""), 6000);
   };
   const [catNombre, setCatNombre] = useState("");
@@ -21857,16 +21905,17 @@ export default function App() {
   /* La dirección del club carga de una vez los partes de todas sus categorías:
      comparar entrenadores es justo el motivo de que este módulo exista. */
   useEffect(() => {
-    if (!clubInfo.rec || esDemo || !dirigeElClub(session?.role)) return;
+    if (!idClub || esDemo || !dirigeElClub(session?.role)) return;
     let vivo = true;
     (async () => {
-      const d = await airPartesClub(clubInfo.rec);
+      const d = await airPartesClub(idClub);
       if (!vivo || !d) return;
       setPartesClub(d.partes);
+      setOrigenCats(idClub);
       setClubCats(d.categorias);
     })();
     return () => { vivo = false; };
-  }, [clubInfo.rec, session?.role]); // eslint-disable-line
+  }, [idClub, session?.role, esDemo, reintentoDirectorio]); // eslint-disable-line
 
   /* ---- Entrenos sin parte, o con el parte a medias ----
      Se calcula aquí, fuera del panel del club, porque lo usan tres sitios: la
@@ -23085,6 +23134,24 @@ export default function App() {
      cardCuadrosClub), no una copia: desde ahí se entra en cualquier categoría
      con un toque. */
   const renderHomeClub = () => {
+    // La demo solo tiene una plantilla propia y nunca consulta equipos reales.
+    const opciones = esDemo ? [{rec:session.team.id, nombre:session.team.name}] : categoriasPortada;
+    const activo = esDemo ? session.team.id : teamRec;
+    const seleccion = activo && session.inicioEquipoRec === activo ? activo : "";
+    const estado = seleccion && !esDemo
+      ? (cargaClub?.rec === activo ? cargaClub.estado : "cargando")
+      : opciones.length ? "listo" : estadoDirectorio;
+    const selector = <InicioClub categorias={opciones} seleccion={seleccion} cambiando={catCambiando}
+      cambiar={rec => {
+        setErrorCambio("");
+        if (!rec || esDemo) setSession(sx => ({...sx, inicioEquipoRec:rec}));
+        else irACategoria(opciones.find(c=>c.rec === rec));
+      }}
+      error={errorCambio} estado={estado}
+      recargar={()=>seleccion ? setReintentoClub(n=>n+1) : setReintentoDirectorio(n=>n+1)}
+      jugadores={jugadoresDelEquipo} partidos={seleccion ? fixtures : []} hoy={todayISO}
+      ir={irDesdeMenu} visibles={visibleTabs} t={t} lang={lang} C={C} Icono={Icono}/>;
+    if (seleccion || catCambiando) return <div className="space-y-4">{selector}</div>;
     /* Cuerpo técnico del club. `users` ya viene filtrado por club y sin el
        master desde el servidor, así que contar es suficiente. */
     const cuerpo = users.length;
@@ -23115,6 +23182,7 @@ export default function App() {
       : "";
     return (
       <div className="space-y-4">
+        {selector}
         {renderTarjetaGuia()}
         {/* Cabecera: escudo y nombre del club —no una categoría suelta— y los
             dos sitios a los que va el club desde aquí. */}
