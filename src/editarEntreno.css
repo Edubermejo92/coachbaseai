@@ -1,0 +1,40 @@
+html:has(.editar-entreno[open]) {overflow:hidden}
+.editar-entreno {
+  margin:auto; padding:0; border:0; border-radius:20px;
+  background:var(--fondo); color:var(--texto);
+  width:min(580px,96vw); max-width:none; max-height:none;
+  font-size:14px; box-shadow:0 12px 64px #001c1470;
+}
+.editar-entreno::backdrop {background:#00130fb0}
+.editar-entreno form {display:flex; flex-direction:column; max-height:92dvh}
+.editar-entreno header,.editar-entreno footer {display:flex; align-items:center; gap:10px; padding:14px 16px}
+.editar-entreno header {justify-content:space-between; border-bottom:1px solid var(--linea)}
+.editar-entreno h2 {font-size:19px; font-weight:700}
+.editar-entreno header strong {white-space:nowrap; font-variant-numeric:tabular-nums}
+.editar-entreno .ee-contenido {min-height:0; overflow:auto; overscroll-behavior:contain; padding:16px}
+.editar-entreno fieldset {min-width:0}
+.editar-entreno label {display:block; font-size:13px; font-weight:600; min-width:0; margin-bottom:12px}
+.editar-entreno :is(input,textarea,select,button) {
+  border:1px solid var(--linea); border-radius:10px; min-height:44px;
+  min-width:0; background:var(--caja); color:var(--texto); padding:9px;
+}
+.editar-entreno :is(input,textarea,select) {display:block; width:100%; font-size:16px; font-weight:400}
+.editar-entreno label :is(input,textarea) {margin-top:5px}
+.editar-entreno textarea {resize:vertical; line-height:1.4; field-sizing:content; min-height:6rem; max-height:12rem}
+.editar-entreno .ee-fecha,.editar-entreno .ee-fila {display:grid; grid-template-columns:1.35fr 1fr; gap:8px; align-items:center}
+@media (max-width:360px) {
+  .editar-entreno .ee-fecha {grid-template-columns:1.2fr 1fr}
+  .editar-entreno .ee-fecha input {padding-inline:4px}
+}
+.editar-entreno .ee-fila {grid-template-columns:minmax(0,1fr) 68px auto}
+.editar-entreno .ee-bloque {border-top:1px solid var(--linea); padding:12px 0 2px}
+.editar-entreno .ee-quitar {display:block; margin-left:auto; background:transparent; color:var(--rojo); border:0}
+.editar-entreno .ee-anadir {width:100%; font-weight:600}
+.editar-entreno footer {border-top:1px solid var(--linea); flex-wrap:wrap}
+.editar-entreno footer button[type=submit] {background:var(--accion); color:var(--sobre); font-weight:700; flex:1}
+.editar-entreno button:disabled {opacity:.55}
+.editar-entreno [role=alert] {width:100%; color:var(--rojo)}
+@media(max-width:500px){
+  .editar-entreno {width:100%; border-radius:18px 18px 0 0; margin:auto auto 0}
+  .editar-entreno footer {padding-bottom:max(14px,env(safe-area-inset-bottom))}
+}

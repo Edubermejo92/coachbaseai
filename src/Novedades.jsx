@@ -32,7 +32,7 @@ function leer(clave) {
   try { return localStorage.getItem(clave); } catch { return null; }
 }
 
-export default function Novedades({ usuario, version, lang, C, manual, cerrarManual, personalizar, puedeMostrar, busqueda, accesos, grupos, probar, rffm }) {
+export default function Novedades({ usuario, version, lang, C, manual, cerrarManual, personalizar, puedeMostrar, busqueda, accesos, grupos, probar, rffm, editaEntreno }) {
   const clave = "cb_novedades:" + usuario;
   const build = paquete?.includes("/assets/") ? paquete : version;
   const [anterior] = useState(() => leer(clave));
@@ -64,9 +64,9 @@ export default function Novedades({ usuario, version, lang, C, manual, cerrarMan
   }[lang] || [];
   const accion = { es: "Probar menú", en: "Try menu", pt: "Testar menu", fr: "Essayer le menu", de: "Menü testen" };
   const filas = [
-    version === "3.26.1" && lang === "es" && "En la pizarra, toca Eliminar y después la ficha o el trazo. Usa Deshacer para recuperarlo.",
-    version === "3.26.1" && lang === "es" && "En Herramientas encontrarás cada botón con su nombre, los colores y el grosor del trazo.",
-    version === "3.26.1" && rffm && "Abre el panel del club desde Inicio o Calendario para consultar el próximo partido, la clasificación y los goleadores.",
+    version === "3.26.2" && lang === "es" && editaEntreno && "En Inicio, pulsa Editar entreno para cambiar la sesión de hoy y guardar en la misma publicación.",
+    version === "3.26.2" && lang === "es" && "En la pizarra, toca Eliminar y después la ficha o el trazo. Usa Deshacer para recuperarlo.",
+    version === "3.26.2" && rffm && "Abre el panel del club desde Inicio o Calendario para consultar el próximo partido, la clasificación y los goleadores.",
     !rffm && grupos && menu[0],
     !rffm && busqueda && menu[1],
     accesos && t[6], t[7],

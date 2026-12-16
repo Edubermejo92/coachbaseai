@@ -7,6 +7,7 @@ import { amazonES as amz } from "./materialAfiliado.js";
 import { useMaterial, PreferenciasMaterial, SeleccionMaterial, personalizados } from "./MaterialAfiliado.jsx";
 import Novedades, { tituloNovedades } from "./Novedades.jsx";
 import InicioEquipo from "./InicioEquipo.jsx";
+import EditarEntreno from "./EditarEntreno.jsx";
 import Navegacion, { AjustesNavegacion } from "./Navegacion.jsx";
 import { crearNavegacion, leerHistorial, editarAccesos } from "./navegacion.js";
 import { crearSincro } from "./sincro.js";
@@ -15468,6 +15469,23 @@ export default function App() {
   const [clubInfo, setClubInfo] = useState({ rec: "", crest: null, campo: "", direccion: "", maps: "" });
   /* ---- Plantillas de entrenamiento (reutilizar y compartir) ---- */
   const [plantillas, setPlantillas] = useState([]);
+  const [edicionEntreno, editarEntreno] = useState(null);
+  useEffect(()=>{ editarEntreno(null); }, [session?.team?.rec,session?.email]);
+  const puedeEditarSesion = p => !!(p?.propia && !p.plantilla && p.rec && session?.team?.rec
+    && can("editTraining") && !canProposeChanges());
+  const guardarEdicion = async datos => {
+    const {publicada, equipo} = edicionEntreno;
+    if (!puedeEditarSesion(publicada) || equipo!==session.team.rec) throw new Error("equipo");
+    const nombre=[fechaLegible(datos.fecha,lang),datos.hora,datos.objetivo].filter(Boolean).join(" · ");
+    const ruta = new URLSearchParams({res:"plantillas",id:publicada.rec,team:equipo,editarSesion:"1"});
+    const respuesta = await cbFetch(AIR+"?"+ruta, {
+      method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({...datos,nombre}),
+    });
+    if (!respuesta.ok || respuesta.status===202 || !(await respuesta.json()).ok) throw new Error("guardar");
+    const editada = {...datos,nombre,bloques:JSON.stringify(datos.bloques)};
+    setPlantillas(ps=>ps.map(p=>p.rec===publicada.rec ? {...p,...editada} : p)
+      .sort((a,b)=>a.plantilla||b.plantilla ? 0 : (a.fecha||"9999").localeCompare(b.fecha||"9999")));
+  };
   const [plBusy, setPlBusy] = useState(false);
   const [plMsg, setPlMsg] = useState("");
   const [plNombre, setPlNombre] = useState("");
@@ -23110,6 +23128,10 @@ export default function App() {
         setAsistPick(null);
       }
       if (k === "entrenamiento" && focoEntreno) {
+        if (puedeEditarSesion(sesionHoyPub)) {
+          editarEntreno({publicada:sesionHoyPub,equipo:session.team.rec});
+          return;
+        }
         /* No pisar otra sesión ni descartar cambios locales al abrir la
            publicada. El id de un bloque se regenera al cargar la plantilla. */
         if (sesionHoyPub) {
@@ -23145,6 +23167,7 @@ export default function App() {
           escudo={<Crest src={clubInfo.crest || crest || escudoDe(session.club)} name={session.club} size={38} />}
           fecha={fechaCorta(todayISO, lang)} partido={partido} foco={foco}
           sesion={focoEntreno ? sesionHoyPub || sesionHoyBorrador : null}
+          editable={puedeEditarSesion(sesionHoyPub) || (!!sesionHoyBorrador && can("editTraining"))}
           disponibles={avail} pocos={avail < (session.team?.f7 ? 7 : 11)}
           acciones={acciones} pizarra={permite("pizarra")} ir={ir}
           puedeIniciar={can("events")} enJuego={enJuego && !actaGuardada} />
@@ -28925,6 +28948,10 @@ export default function App() {
                     {p.duracion} min{p.objetivo ? ` · ${p.objetivo}` : ""}
                   </div>
                 </div>
+                {puedeEditarSesion(p) && (
+                  <button onClick={()=>editarEntreno({publicada:p,equipo:session.team.rec})}
+                    className="min-h-11 text-sm px-3 rounded-lg font-semibold" style={{background:AC,color:C.sobre}}>{t("ca.edit")}</button>
+                )}
                 <button onClick={() => usarPlantilla(p)} className="text-xs px-2.5 py-1.5 rounded-lg border font-display uppercase tracking-wide"
                   style={{ borderColor: AC, color: AC }}>{t("tr.load")}</button>
                 {can("editTraining") && (
@@ -28959,7 +28986,7 @@ export default function App() {
         </div>
         <div className="mb-4">
           <div className="text-[11px] font-display uppercase tracking-widest" style={{ color: C.dim }}>{t("tr.objective")}</div>
-          <input value={trainMeta.objetivo} onChange={(e) => setTrainMeta((m) => ({ ...m, objetivo: e.target.value }))} placeholder={t("tr.objectivePh")} className="w-full rounded-lg px-3 py-2 text-sm outline-none border" style={{ background: C.panel2, borderColor: C.line, color: C.chalk }} />
+          <textarea rows={3} aria-label={t("tr.objective")} value={trainMeta.objetivo} onChange={(e) => setTrainMeta((m) => ({ ...m, objetivo: e.target.value }))} placeholder={t("tr.objectivePh")} className="w-full rounded-lg px-3 py-2 text-base border" style={{ background: C.panel2, borderColor: C.line, color: C.chalk }} />
         </div>
         {/* Elegir los ejercicios por lo que se quiere trabajar, sin salir de
             aquí ni recorrer la biblioteca entera a mano. La pestaña Ejercicios
@@ -30456,6 +30483,9 @@ export default function App() {
             </div>
           )}
           {tab === "entrenamiento" && verApartado("editTraining") && renderTraining()}
+          {edicionEntreno && edicionEntreno.equipo===teamRec && puedeEditarSesion(edicionEntreno.publicada) &&
+            <EditarEntreno sesion={edicionEntreno.publicada} C={C} t={t} lang={lang}
+              fases={PARTES_SESION} ordenar={ordenPartes} guardar={guardarEdicion} cerrar={()=>editarEntreno(null)}/>}
           {tab === "lesiones" && renderLesiones()}
           {tab === "mihijo" && renderMihijo()}
           {tab === "estadisticas" && can("viewStats") && renderStats()}
@@ -30491,6 +30521,7 @@ export default function App() {
       {renderProfile()}
       {renderAccount()}
       <Novedades key={session.userId || session.email} usuario={session.userId || session.email}
+        editaEntreno={can("editTraining") && !canProposeChanges()}
         version={APP_VERSION} lang={lang} C={C} manual={verNovedades}
         cerrarManual={() => setVerNovedades(false)} personalizar={abrirAccesos}
         puedeMostrar={["inicio", "mihijo"].includes(tab) && !running && !accountOpen && !profile && !guia && !proModal && !trialWarn && !sincroOpen && !accOpen && !hayVersion}

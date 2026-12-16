@@ -2545,7 +2545,18 @@ const atender = async (req: Request) => {
         return j({ ok: !!d?.id, rec: d?.id }, d?.id ? 200 : 400);
       }
       if (req.method === "PATCH" && id) {
-        if (!esUsar && !await puedeTocarGuion(id)) return j({ ok: false, reason: "no_autorizado" }, 403);
+        const editarSesion = url.searchParams.get("editarSesion") === "1";
+        if (editarSesion) {
+          // Solo una sesión del equipo activo. Un guion compartido no es editable desde Inicio.
+          if (esUsar || rolKey(sesion?.rol)==="segundo" || !team || !await puedeEquipo(team)) {
+            return j({ok:false,reason:"no_autorizado"},403);
+          }
+          const actual=await filaPorId(T_ENTRENAMIENTOS,id);
+          const equipos=actual?.fields?.[EN.equipo];
+          if (actual?.fields?.[EN.plantilla] || equipos?.length!==1 || equipos[0]!==team) {
+            return j({ok:false,reason:"no_autorizado"},403);
+          }
+        } else if (!esUsar && !await puedeTocarGuion(id)) return j({ ok: false, reason: "no_autorizado" }, 403);
         const fields: Record<string, unknown> = {};
         if (url.searchParams.get("usar") === "1") {
           /* Leer y sumar: Airtable no tiene incremento atómico. Con un solo
@@ -2554,7 +2565,20 @@ const atender = async (req: Request) => {
           fields[EN.usos] = (Number(actual?.fields?.[EN.usos]) || 0) + 1;
         } else {
           const b = await req.json().catch(() => ({}));
-          if (b.compartida !== undefined) fields[EN.compartida] = !!b.compartida;
+          if (editarSesion) {
+            const fecha=String(b.fecha || "");
+            const dia=new Date(fecha+"T12:00:00Z");
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || !Number.isFinite(dia.getTime()) || dia.toISOString().slice(0,10)!==fecha
+              || typeof b.hora!=="string" || (b.hora && !/^([01]\d|2[0-3]):[0-5]\d$/.test(b.hora))
+              || typeof b.objetivo!=="string" || typeof b.nombre!=="string" || !b.nombre.trim()
+              || !Array.isArray(b.bloques) || b.bloques.some((x:any)=>typeof x?.name!=="string" || !x.name.trim() || !Number.isInteger(x.dur) || x.dur<=0)
+              || !Number.isInteger(b.duracion) || b.duracion<=0
+              || (b.bloques.length && b.bloques.reduce((n:number,x:any)=>n+x.dur,0)!==b.duracion)) {
+              return j({ok:false,reason:"sesion_invalida"},400);
+            }
+            fields[EN.fecha]=fecha;
+            fields[EN.hora]=b.hora;
+          } else if (b.compartida !== undefined) fields[EN.compartida] = !!b.compartida;
           if (b.nombre) fields[EN.ref] = b.nombre;
           if (b.bloques !== undefined) fields[EN.bloques] = typeof b.bloques === "string" ? b.bloques : JSON.stringify(b.bloques);
           if (b.duracion !== undefined) fields[EN.duracion] = Number(b.duracion) || 0;

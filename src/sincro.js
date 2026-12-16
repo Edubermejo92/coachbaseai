@@ -77,6 +77,9 @@ export function clasificar(url, metodo, cuerpo, cola) {
     return { clave: `${res} ${id || ""}`, modo: "sustituir" };
   }
   if (!REGISTROS.has(res)) return null;
+  // El editor de una sesión publicada espera la confirmación del servidor.
+  // No fusionar este cambio con un incremento de usos del mismo registro.
+  if (res==="plantillas" && u.searchParams.get("editarSesion")==="1") return null;
   if (metodo === "PATCH" && id) return { clave: `PATCH ${res} ${id}`, modo: "fusionar", id };
   if (metodo === "DELETE" && id) return { clave: `DELETE ${res} ${id}`, modo: "sustituir", id, baja: true };
   if (metodo === "POST" && !id) {
