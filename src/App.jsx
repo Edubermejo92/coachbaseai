@@ -4282,7 +4282,7 @@ const TABS_ROL_FORZADAS = ["inicio"];
 
 /* Plan gratis: rol entrenador pero con límites */
 const LIMITS = {
-  free: { players: 14, video: false, users: false, label: "VERSIÓN BÁSICA" },
+  free: { players: 30, video: false, users: false, label: "VERSIÓN BÁSICA" },
   oficial: { players: 99, video: true, users: true, label: null },
 };
 
@@ -13664,7 +13664,6 @@ export default function App() {
 
   /* C.D. Chamartín Vergara nunca ve topes de plan gratuito, sea cual sea el
      Plan que tenga puesto en Airtable: mismo criterio que isPro más abajo. */
-  const lim = session ? (verGratis ? LIMITS.free : esClubChamartinVergara(session.club) ? LIMITS.oficial : LIMITS[session.plan]) : LIMITS.oficial;
   /* Días de prueba. Manda lo que diga Airtable (lo pone el Master a mano en
      el campo "Prueba hasta"), y el contador local queda solo de respaldo para
      el registro libre sin backend. Antes vivía únicamente en localStorage: se
@@ -13680,6 +13679,12 @@ export default function App() {
      excepciones en vez de sembrar "salvo que sea familia" por cada sitio
      que mira isPro o esTabPro. */
   const isPro = !!session && !verGratis && (session.role === "master" || session.role === "familia" || session.role === "jugador" || !!session.pro || trialDaysLeft > 0 || esClubChamartinVergara(session.club));
+  /* Topes del plan (jugadores, vídeo, usuarios). Antes salían solo del campo
+     Plan de la cuenta, así que un entrenador que paga PRO o está en prueba
+     -con Plan «Gratis» en la ficha, que es lo normal al registrarse- se
+     topaba con «hasta 14 jugadores». Ahora manda lo mismo que en el resto
+     de la app: si es PRO, sin topes. */
+  const lim = session ? (verGratis ? LIMITS.free : isPro ? LIMITS.oficial : LIMITS[session.plan] || LIMITS.free) : LIMITS.oficial;
   /* ---- A quién se le enseña publicidad (AdSense en la web, AdMob en iOS) ----
      Al entrenador con plan gratis que no paga ni está en prueba, y a las
      familias (cuenta de un adulto que nunca paga: la publicidad es lo que
