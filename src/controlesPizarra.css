@@ -5,17 +5,17 @@
 }
 .wb-editar {
   position:sticky; top:var(--cb-header,57px); z-index:9;
-  padding:6px 0 9px;
-  border-bottom:1px solid var(--wb-line); margin-bottom:8px;
+  padding:4px 0 6px;
+  border-bottom:1px solid var(--wb-line); margin-bottom:5px;
   --wb-blue:#075575; --wb-tint:#e4f4ff; --wb-stroke:#76afd1;
 }
 [data-tema="oscuro"] .wb-editar { --wb-blue:#a3e5ff; --wb-tint:#103045; --wb-stroke:#497e99 }
 .wb-completa { top:0 }
-.wb-cambios,.wb-rapidas { display:flex; flex-wrap:wrap; gap:6px }
+.wb-cambios,.wb-rapidas { display:flex; flex-wrap:wrap; gap:4px }
 .wb-cambios button,.wb-rapidas button { flex:1 1 auto; min-inline-size:min-content }
 .wb-bandeja,.wb-grosor { display:grid; gap:6px }
 .wb-grosor { grid-template-columns:repeat(3,minmax(0,1fr)) }
-.wb-rapidas { margin-top:6px }
+.wb-rapidas { margin-top:4px }
 .wb-editar button,.wb-caja button {
   display:flex; align-items:center; justify-content:center; gap:5px;
   border:1px solid var(--wb-line); border-radius:11px;
@@ -23,15 +23,15 @@
   background:var(--wb-soft); color:var(--wb-fg);
   min-height:46px; padding:5px 4px; overflow-wrap:normal; hyphens:none;
 }
-.wb-cambios button { font-weight:700; font-size:1rem; min-height:52px }
-.wb-cambios svg { flex:none; width:22px; height:22px; stroke-width:2.2 }
+.wb-editar button { border-radius:9px; min-height:42px; font-size:.875rem; padding:3px 4px; gap:4px }
+.wb-cambios button { font-weight:700; font-size:.9375rem }
+.wb-cambios svg { flex:none; width:18px; height:18px; stroke-width:2.2 }
 .wb-editar button:focus-visible,.wb-caja button:focus-visible { outline:2px solid currentColor; outline-offset:1px }
 .wb-editar button:disabled,.wb-caja button:disabled { color:var(--wb-dim); background:var(--wb-bg) }
 .wb-cambios .wb-deshacer:disabled {
   color:var(--wb-blue); background:var(--wb-tint); border-color:var(--wb-stroke);
 }
 .wb-cambios .wb-deshacer:enabled { color:white; background:#075c87; border-color:#075c87 }
-.wb-cambios button:enabled:active { transform:translateY(1px) }
 .wb-editar [aria-pressed=true],.wb-caja [aria-pressed=true] {
   background:var(--wb-active); color:var(--wb-on); border-color:var(--wb-active);
 }
@@ -65,7 +65,7 @@ html:has(.wb-caja[open]) { overflow:hidden }
 .wb-grosor span { width:26px; background:currentColor; border-radius:5px }
 .wb-caja .wb-vaciar { margin-top:18px; width:100% }
 .wb-opciones :is(button[aria-haspopup=true],button.wb-accion) {
-  min-height:46px; height:auto; text-transform:none; letter-spacing:normal; font-size:.875rem;
+  min-height:40px; height:auto; text-transform:none; letter-spacing:normal; font-size:.875rem;
   max-width:100%; overflow-wrap:normal; padding-block:5px;
 }
 .wb-opciones>div { max-width:100% }
@@ -73,33 +73,79 @@ html:has(.wb-caja[open]) { overflow:hidden }
 @media(max-height:480px) and (max-width:1023px) {
   .wb-editar:not(.wb-completa) { top:0 }
 }
-/* Con el teléfono tumbado solo se fijan las tres acciones. El resto de la
-   columna se desplaza para que se pueda llegar a todas las herramientas. */
-.wb-lateral { container-type:inline-size }
+/* En pantalla completa el campo recibe todo el alto que dejan las tres
+   filas. Las opciones secundarias se despliegan dentro de la propia barra. */
+.wb-pantalla {
+  padding:max(5px,env(safe-area-inset-top)) max(5px,env(safe-area-inset-right))
+    max(5px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));
+  gap:5px;
+}
+.wb-mandos { max-height:50vh; max-height:50dvh; container-type:inline-size }
+.wb-completa { padding:0; margin-bottom:4px; border:0 }
+.wb-completa .wb-ayuda { margin:4px 0 }
+.wb-fila { gap:4px }
+.wb-pantalla .wb-fila { display:flex }
+.wb-pizarra .wb-fila { margin-bottom:6px }
+@media (max-width:1023px) {
+  .wb-pizarra .wb-fila { display:flex }
+}
+.wb-fila > button {
+  flex:1 1 0; min-height:40px; font-size:.875rem; font-weight:650; line-height:1.2;
+  padding:3px 4px; border:1px solid transparent; border-radius:9px;
+}
+.wb-pantalla .wb-fila > button { flex:1 1 auto; width:auto }
+.wb-fila .bp-abrir { gap:5px }
+.wb-fila .bp-abrir svg { width:17px }
+.wb-fila .wb-salir { color:#fff; background:#a43737 }
+.wb-pantalla .wb-opciones { margin:5px 0 0 }
+.wb-pantalla .wb-scroll { margin-top:0 }
+.wb-pantalla .wb-scroll button { width:34px; height:34px }
+.wb-pantalla .wb-editar button { min-height:40px }
+.wb-pantalla .wb-rapidas .wb-abrir { gap:3px }
+.wb-mandos:has(.wb-opciones.flex) .wb-completa { position:static }
+/* El teléfono tumbado reserva un lateral estrecho. El historial sigue
+   accesible al recorrer las opciones adicionales. */
+.wb-lateral { container-type:inline-size; width:clamp(236px,32vw,280px) }
+.wb-lateral:lang(de) { min-width:254px }
 .wb-lateral .wb-completa { display:contents; container-type:normal }
-.wb-lateral .wb-cambios { position:sticky; top:0; z-index:2; background:var(--wb-bg); padding:4px 0 }
-.wb-lateral .wb-ayuda { margin-bottom:8px }
+.wb-lateral .wb-cambios { position:sticky; top:0; z-index:2; background:var(--wb-bg); padding:0 0 4px }
+.wb-lateral .wb-rapidas { margin:0 0 4px }
+.wb-lateral .wb-fila { display:grid; grid-template-columns:1fr 1fr }
+.wb-lateral .bp-abrir { grid-column:1/-1 }
 @container (max-width:545px) {
-  .wb-cambios button { flex-direction:column; gap:3px; min-height:56px; padding-inline:2px }
   .wb-rapidas button:nth-child(3) { display:none }
-  .wb-rapidas button { font-size:.875rem; flex-direction:column; gap:3px; padding-inline:3px }
-  .wb-rapidas button span { font-size:17px; line-height:1 }
+  .wb-rapidas button { padding-inline:2px }
+  .wb-cambios button { font-size:.875rem; padding-inline:2px }
 }
-@container (max-width:330px) {
-  .wb-cambios button { font-size:.9375rem; padding-inline:1px }
+@container (max-width:435px) {
+  .wb-rapidas button:not(.wb-abrir) span { display:none }
+  .wb-rapidas button:nth-child(4):lang(de),
+  .wb-rapidas button:nth-child(4):lang(pt) { display:none }
+  .wb-cambios:lang(de) button { flex-direction:column; gap:1px }
+}
+@container (max-width:345px) {
   .wb-rapidas button:nth-child(4) { display:none }
+  .wb-cambios button { flex-direction:column; gap:1px; line-height:1.15 }
+  .wb-fila .bp-abrir svg, .wb-fila .wb-salir span { display:none }
+  .wb-fila button[aria-expanded] { white-space:nowrap }
 }
-@container (max-width:265px) {
-  .wb-cambios,.wb-rapidas { gap:4px }
-  .wb-cambios button { font-size:.875rem }
+@container (max-width:300px) {
+  .wb-cambios button, .wb-rapidas button { padding-inline:0; letter-spacing:-.025em }
+  .wb-cambios:lang(de) button { font-size:.8125rem; letter-spacing:-.035em }
+  .wb-rapidas .wb-abrir span { display:none }
 }
-@container (min-width:980px) {
+@container (min-width:880px) {
   .wb-cambios { float:left; width:40% }
   .wb-rapidas { margin:0 0 0 41% }
-  .wb-rapidas button { min-height:52px }
   .wb-ayuda { clear:both }
+  .wb-pantalla .wb-fila { justify-content:center }
+  .wb-pantalla .wb-fila > button { flex:0 1 220px }
 }
-@container (max-width:310px) {
-  .wb-cambios:lang(de) { gap:4px }
-  .wb-cambios:lang(de) button { font-size:.875rem; padding-inline:0; letter-spacing:-.03em }
+/* Una sola línea en escritorio. El desplegable conserva todo el ancho. */
+@media (min-width:1320px) {
+  .wb-mandos { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:5px }
+  .wb-mandos .wb-completa { margin:0 }
+  .wb-mandos .wb-fila { align-items:start }
+  .wb-mandos .wb-fila > button { padding-inline:14px; flex:none }
+  .wb-mandos .wb-opciones { grid-column:1/-1; margin:0 }
 }

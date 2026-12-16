@@ -10052,6 +10052,7 @@ function Whiteboard({ AC, lang, destinoChat, teamId, teamRec, isF7, pendingExId,
   );
   const [masPizarra, abrirMasPizarra] = useState(false);
   const etiquetaMas = {es:"Más opciones",en:"More options",fr:"Autres options",pt:"Mais opções",de:"Weitere Optionen"}[lang] || "Más opciones";
+  const masCorto = {es:"Más",en:"More",fr:"Plus",pt:"Mais",de:"Mehr"}[lang] || etiquetaMas;
   const selectorABP = (
     <BalonParado titulo={balonParado(lang)} lang={lang} t={t} C={C} tipos={ABP_TIPOS}
       actual={abpActual} preparar={prepararABP} Marcas={MarcasTablero}
@@ -10067,16 +10068,19 @@ function Whiteboard({ AC, lang, destinoChat, teamId, teamRec, isF7, pendingExId,
           empty={!tokens.length && !shapes.length}
           clear={()=>{ snap(); setTokens([]); setShapes([]); setDraft(null); jugada3dLibRef.current=null; }} />
       )}
-      <div className="flex gap-1.5 mb-2 lg:hidden">
-        {!full && <button className="min-h-11 rounded-lg border flex-1 text-sm leading-tight font-semibold px-1" style={{borderColor:C.line,color:C.chalk}}
-          onClick={()=>{abrirMasPizarra(false);setFull(true);}}>⛶ {t("w.fullscreen")}</button>}
-        <button className="min-h-11 rounded-lg border flex-1 text-sm leading-tight font-semibold px-1" style={{borderColor:C.line,color:C.chalk,background:C.panel2}}
-          aria-expanded={masPizarra} aria-controls="wb-opciones" onClick={()=>abrirMasPizarra(v=>!v)}>
-          {etiquetaMas} <span aria-hidden="true">{masPizarra?"▴":"▾"}</span>
+      <div className={full ? "wb-fila" : "wb-fila lg:hidden"}>
+        {full ? selectorABP : (
+          <button type="button" style={{borderColor:C.line,color:C.chalk}}
+            onClick={()=>{abrirMasPizarra(false);setFull(true);}}>⛶ {t("w.fullscreen")}</button>
+        )}
+        <button type="button" style={{borderColor:C.line,color:C.chalk,background:C.panel2}}
+          aria-expanded={masPizarra} aria-controls="wb-opciones" title={etiquetaMas} onClick={()=>abrirMasPizarra(v=>!v)}>
+          {full ? masCorto : etiquetaMas} <span aria-hidden="true">{masPizarra?"▴":"▾"}</span>
         </button>
+        {full && <button className="wb-salir" type="button" title={t("w.exitEsc")} aria-keyshortcuts="Escape"
+          onClick={()=>{abrirMasPizarra(false);setFull(false);}}><span aria-hidden="true">✕</span> {t("w.exit")}</button>}
       </div>
-      {full && <div className="mb-2">{selectorABP}</div>}
-      <div id="wb-opciones" className={`${masPizarra || recording?"flex":"hidden"} lg:flex flex-wrap items-center gap-1 mb-2 wb-opciones`}>
+      <div id="wb-opciones" className={`${masPizarra || recording?"flex":"hidden"} ${full?"":"lg:flex"} flex-wrap items-center gap-1 mb-2 wb-opciones`}>
         <WbMenu label={t("w.exercises")} icon="🎯" count={(bibWb?.EJERCICIOS.length || 0) + EXERCISES.length} AC={AC} wide>
           {(close) => (
             <div className="flex flex-col" style={{ maxHeight: "min(70vh, 460px)" }}>
@@ -10304,10 +10308,10 @@ function Whiteboard({ AC, lang, destinoChat, teamId, teamRec, isF7, pendingExId,
           : <button onClick={stopRecording} className={btn + " wb-accion font-semibold"} style={{ background: C.red, color: "#fff", borderColor: C.red }}>
               ■ {String(Math.floor(recSecs / 60)).padStart(2, "0")}:{String(recSecs % 60).padStart(2, "0")}
             </button>}
-        <button onClick={() => setFull((f) => !f)} className="hidden lg:inline-flex wb-accion items-center gap-1 ml-auto font-semibold rounded-lg px-2"
-          style={{ background: full ? C.red : AC, color: full ? "#fff" : C.sobre, borderColor: full ? C.red : AC }}>
-          {full ? "✕" : "⛶"}<span>{full ? t("w.exit") : t("w.fullscreen")}</span>
-        </button>
+        {!full && <button type="button" onClick={()=>{abrirMasPizarra(false);setFull(true);}} className="hidden lg:inline-flex wb-accion items-center gap-1 ml-auto font-semibold rounded-lg px-2"
+          style={{ background:AC, color:C.sobre, borderColor:AC }}>
+          ⛶ <span>{t("w.fullscreen")}</span>
+        </button>}
       </div>
       {alMsg && <div className="text-[11px] mb-2 px-1" style={{ color: C.green }}>{alMsg}</div>}
     </>
@@ -10341,7 +10345,7 @@ function Whiteboard({ AC, lang, destinoChat, teamId, teamRec, isF7, pendingExId,
   const ratioCampo = vertical ? base.h / base.w : base.w / base.h; /* ancho / alto */
   const cajaCampo = full && huecoFull
     ? (() => { const w = Math.max(120, Math.min(huecoFull.w, huecoFull.h * ratioCampo)); return { width: Math.floor(w), height: Math.floor(w / ratioCampo), marginInline: "auto" }; })()
-    : vertical ? { width: `min(100%, calc(max(280px, 100vh - 390px) * ${ratioCampo.toFixed(4)}))`, marginInline: "auto" } : undefined;
+    : vertical ? { width: `min(100%, calc(max(380px, 100dvh - 300px) * ${ratioCampo.toFixed(4)}))`, marginInline: "auto" } : undefined;
   const Board = (
     <div className="relative" style={cajaCampo}>
     {/* En vertical se intercambian el encuadre y la proporción de la caja: el
@@ -10561,7 +10565,7 @@ function Whiteboard({ AC, lang, destinoChat, teamId, teamRec, isF7, pendingExId,
      que ya están puestos se apagan. Es la misma acción, colocada donde no
      compite con el campo. */
   const SquadStrip = squad.length > 0 && (
-    <div className="sm:hidden mt-2 flex items-center gap-1.5 overflow-x-auto wb-scroll -mx-1 px-1">
+    <div className="sm:hidden mt-1 flex items-center gap-1.5 overflow-x-auto wb-scroll px-0.5">
       <span className="text-[10px] font-display uppercase tracking-widest shrink-0 pr-0.5" style={{ color: C.dim }}>{t("w.squadLabel")}</span>
       {[...squad].sort((a, b) => a.d - b.d).map((pl) => {
         const puesto = tokens.some((x) => x.type === "home" && x.label === String(pl.d));
@@ -10605,20 +10609,14 @@ function Whiteboard({ AC, lang, destinoChat, teamId, teamRec, isF7, pendingExId,
   );
 
   if (full) {
-    const salir = (
-      <button onClick={() => setFull(false)} className="shrink-0 text-xs sm:text-sm px-3 sm:px-4 py-2 rounded-lg font-display uppercase tracking-wide font-semibold" style={{ background: C.red, color: "#fff" }}>
-        {t("w.exitEsc")}
-      </button>
-    );
     /* Móvil tumbado: el campo a la izquierda con todo el alto, y la barra en
        una columna a la derecha que se desplaza sola (sus filas se envuelven,
-       ver .wb-lateral en index.css). Encima del campo le quitaba la mitad. */
+       ver .wb-lateral en controlesPizarra.css). Encima del campo le quitaba la mitad. */
     if (lateral) {
       return (
-        <div className="fixed inset-0 z-50 p-2 flex gap-2" style={{ background: C.bg }}>
+        <div className="wb-pantalla fixed inset-0 z-50 flex" style={{ background: C.bg }}>
           <div ref={huecoRef} className="flex-1 min-w-0 min-h-0 flex items-center justify-center">{Board}</div>
-          <div className="wb-lateral shrink-0 overflow-y-auto overscroll-contain" style={{ width: "min(42%, 300px)" }}>
-            <div className="flex justify-end mb-2">{salir}</div>
+          <div lang={lang} className="wb-lateral shrink-0 overflow-y-auto overscroll-contain">
             {Toolbar}
           </div>
           {RecCanvas}
@@ -10630,12 +10628,8 @@ function Whiteboard({ AC, lang, destinoChat, teamId, teamRec, isF7, pendingExId,
        en todo lo que queda, medido. En el móvil en vertical el campo va de
        pie, como fuera de la pantalla completa, y ya no se gira nada por CSS. */
     return (
-      <div className="fixed inset-0 z-50 p-2 sm:p-4 flex flex-col" style={{ background: C.bg }}>
-        <div className="flex items-center justify-between mb-2 gap-2 shrink-0">
-          <div className="font-display text-sm uppercase tracking-widest truncate" style={{ color: C.dim }}>{t("w.title")} · {t("w.fullscreenSuffix")}</div>
-          {salir}
-        </div>
-        <div className="shrink-0 max-h-[50dvh] overflow-y-auto overscroll-contain">{Toolbar}</div>
+      <div className="wb-pantalla fixed inset-0 z-50 flex flex-col" style={{ background: C.bg }}>
+        <div className="wb-mandos shrink-0 overflow-y-auto overscroll-contain">{Toolbar}</div>
         <div className="flex-1 min-h-0 flex gap-2">
           {SquadPanel}
           <div ref={huecoRef} className="flex-1 min-w-0 min-h-0 flex items-center justify-center">{Board}</div>

@@ -70,7 +70,15 @@ export default function Novedades({ usuario, version, lang, C, manual, cerrarMan
     de: ["Unter Standards kannst du Spielzüge vergleichen, bevor du sie auf die Taktiktafel setzt.", "Mit Rückgängig und Wiederholen wechselst du den Spielzug. Tippe auf Löschen und dann auf eine Figur oder Linie.", "Prüfe in der Statistik unter Alle Spiele die Ergebnisse der Liga- und Freundschaftsspiele."],
     pt: ["Em Bola parada, compare as jogadas antes de as colocar no quadro.", "Use Desfazer e Refazer para mudar de jogada. Toque em Eliminar e depois numa peça ou num traço.", "Em Estatísticas, consulte os resultados da liga e dos amigáveis em Todos os jogos."],
   }[lang];
+  const campo = {
+    es: ["En pantalla completa tienes más campo para mover fichas y dibujar.", "Abre Más para guardar o exportar jugadas. Balón parado y Salir siguen a la vista.", "Los botones responden visualmente al pulsarlos."],
+    en: ["Full screen gives you more pitch space to move players and draw.", "Open More to save or export plays. Set pieces and Exit stay in view.", "Buttons now show when you press them."],
+    fr: ["En plein écran, vous avez plus de place pour déplacer les joueurs et dessiner.", "Ouvrez Plus pour enregistrer ou exporter une combinaison. Coups de pied arrêtés et Quitter restent visibles.", "Les boutons réagissent visuellement à chaque pression."],
+    de: ["Im Vollbild hast du mehr Platz zum Verschieben der Spieler und zum Zeichnen.", "Unter Mehr kannst du Spielzüge speichern und exportieren. Standards und Beenden bleiben sichtbar.", "Beim Drücken einer Taste siehst du sofort eine Rückmeldung."],
+    pt: ["Em ecrã inteiro, tem mais espaço para mover os jogadores e desenhar.", "Abra Mais para guardar ou exportar jogadas. Bola parada e Sair continuam visíveis.", "Os botões respondem visualmente ao toque."],
+  }[lang];
   const filas = [
+    ...(version === "3.25.9" && grupos ? campo : []),
     ...(version === "3.25.8" && grupos ? cambios : []),
     version==="3.25.5" && lang==="es" && rffm && "Inicio distingue los partidos de los goleadores de la RFFM y los minutos registrados en CoachBase. Las convocatorias ya no suman minutos.",
     version==="3.25.5" && lang==="es" && grupos && "Los grupos del menú se distinguen en azul. Dentro de cada grupo verás los accesos a sus secciones.",

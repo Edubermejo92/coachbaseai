@@ -64,19 +64,20 @@ export default function ControlesPizarra({ C, t, lang, tools, tool, setTool, und
         <button type="button" className="wb-borrar" aria-pressed={tool==="erase"}
           title={borrar} onClick={()=>setTool(tool==="erase"?"move":"erase")}><Icono accion="erase"/>{eliminar}</button>
       </div>
-      <div className="wb-rapidas">
+      <div className="wb-rapidas" lang={lang}>
         {tools.filter(([id])=>["move","arrow","pass"].includes(id)).map(herramienta)}
         {pelota}
         <button type="button" className="wb-abrir" aria-haspopup="dialog"
           onClick={()=>{dialogo.current.showModal();dialogo.current.scrollTop=0;}}>{titulo}<span aria-hidden="true">▾</span></button>
       </div>
-      <p className="wb-ayuda" role="status" style={{color:tool==="erase"?C.red:C.dim}}>
+      <p className={full && ["move","arrow","erase"].includes(tool) ? "sr-only" : "wb-ayuda"} role="status" style={{color:tool==="erase"?C.red:C.dim}}>
         <strong>{actual}</strong> · {indicacion}
       </p>
     </div>
     {createPortal(<dialog className="wb-caja" aria-labelledby="wb-tools-title" ref={dialogo} style={vars}
       onKeyDown={e=>{if(e.key==="Escape")e.stopPropagation();}}>
       <header><h2 id="wb-tools-title">{titulo}</h2><button type="button" onClick={cerrar}>{t("p.close")}</button></header>
+      {full && <p className="wb-ayuda" style={{color:C.dim}}><strong>{actual}</strong> · {indicacion}</p>}
       <h3>{dibujo}</h3>
       <div className="wb-bandeja">{tools.filter(([id])=>dibujos.includes(id)).map(herramienta)}
         <button type="button" aria-pressed={snapGrid} onClick={()=>setSnapGrid(v=>!v)}><span aria-hidden="true">▦</span>{t("w.grid")}</button>
