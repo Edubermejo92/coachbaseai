@@ -10047,9 +10047,9 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
           clear={()=>{ snap(); setTokens([]); setShapes([]); setDraft(null); jugada3dLibRef.current=null; }} />
       )}
       <div className="flex gap-1.5 mb-2 lg:hidden">
-        {!full && <button className="min-h-11 rounded-lg border flex-1 text-xs font-semibold px-1" style={{borderColor:C.line,color:C.chalk}}
+        {!full && <button className="min-h-11 rounded-lg border flex-1 text-sm leading-tight font-semibold px-1" style={{borderColor:C.line,color:C.chalk}}
           onClick={()=>{abrirMasPizarra(false);setFull(true);}}>⛶ {t("w.fullscreen")}</button>}
-        <button className="min-h-11 rounded-lg border flex-1 text-xs font-semibold px-1" style={{borderColor:C.line,color:C.chalk,background:C.panel2}}
+        <button className="min-h-11 rounded-lg border flex-1 text-sm leading-tight font-semibold px-1" style={{borderColor:C.line,color:C.chalk,background:C.panel2}}
           aria-expanded={masPizarra} aria-controls="wb-opciones" onClick={()=>abrirMasPizarra(v=>!v)}>
           {etiquetaMas} <span aria-hidden="true">{masPizarra?"▴":"▾"}</span>
         </button>
@@ -10480,8 +10480,8 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
     <div className="mb-2 sm:mb-3 sm:rounded-lg sm:border sm:p-3" style={{ borderColor: AC, background: C.panel2 }}>
       <div className="hidden sm:block text-sm font-semibold mb-2" style={{ color: C.chalk }}>⚽ {t("w.introMsg")}</div>
       <div className="grid grid-cols-2 gap-1.5">
-        <button onClick={() => setElegir("partido")} className="min-h-11 p-1.5 rounded-lg text-xs font-semibold" style={{ background: AC, color: C.sobre }}>⚽ {t("w.matchSituations")}</button>
-        <button onClick={() => setElegir("entreno")} className="min-h-11 p-1.5 rounded-lg border text-xs font-semibold" style={{ borderColor: AC, color: AC }}>🎯 {t("w.pickTraining")}</button>
+        <button onClick={() => setElegir("partido")} className="min-h-11 p-1.5 rounded-lg text-sm leading-tight font-semibold" style={{ background: AC, color: C.sobre }}>⚽ {t("w.matchSituations")}</button>
+        <button onClick={() => setElegir("entreno")} className="min-h-11 p-1.5 rounded-lg border text-sm leading-tight font-semibold" style={{ borderColor: AC, color: AC }}>🎯 {t("w.pickTraining")}</button>
       </div>
     </div>
   );
