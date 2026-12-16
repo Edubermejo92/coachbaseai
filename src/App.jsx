@@ -1,4 +1,5 @@
 import PartidosBalance, { DesgloseBalance } from "./PartidosBalance.jsx";
+import ControlesPizarra, { balonParado } from "./ControlesPizarra.jsx";
 import Rffm from "./Rffm.jsx";
 import EstadisticasRffm, { ParticipacionInicio, MinutosEquipo } from "./GoleadoresRffm.jsx";
 import { useState, useEffect, useRef, useMemo, useCallback, lazy, Suspense } from "react";
@@ -9965,6 +9966,16 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
       const a = s.pts[0], b = s.pts[1];
       return <circle key={k} cx={a.x} cy={a.y} r={Math.hypot(b.x - a.x, b.y - a.y)} {...common} fill={col} fillOpacity="0.10" />;
     }
+    if (tool === "erase" && !ghost) {
+      // Una línea fina apenas mide un píxel en móvil. Ampliar el área de toque sin engrosar el dibujo.
+      const d = s.tool === "dribble" ? zigzag(s.pts, s.curva) : pathOf(s.pts);
+      return <g key={k}>
+        <path {...common} d={d} strokeDasharray={s.tool==="pass"?"10 10":undefined}
+          markerEnd={["arrow","pass","dribble"].includes(s.tool)?"url(#wbArrow)":undefined}/>
+        <path d={d} stroke="transparent" strokeWidth="22" vectorEffect="non-scaling-stroke" fill="none"
+          strokeLinecap="round" onPointerDown={common.onPointerDown} style={common.style}/>
+      </g>;
+    }
     if (s.tool === "pass") return <path key={k} d={pathOf(s.pts)} strokeDasharray="10 10" markerEnd="url(#wbArrow)" {...common} />;
     if (s.tool === "dribble") return <path key={k} d={zigzag(s.pts, s.curva)} markerEnd="url(#wbArrow)" {...common} />;
     if (s.tool === "arrow") return <path key={k} d={pathOf(s.pts)} markerEnd="url(#wbArrow)" {...common} />;
@@ -9980,11 +9991,9 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
        en cada sistema es distinto, y es lo que delata una interfaz montada
        deprisa. Aquí el color lo pone el estado, no el icono. */
     ["home", t("w.playerToken"), "○"], ["away", t("w.away"), "◉"], ["neutral", t("w.neutral"), "◍"], ["goal", t("w.viewGoal"), "⊔"],
-    ["girar", t("w.rotate"), "⟳"], ["dorsal", t("w.dorsal"), "№"], ["erase", t("w.erase"), "⌫"],
+    ["girar", t("w.rotate"), "⟳"], ["dorsal", t("w.dorsal"), "№"],
   ];
 
-  /* Barra compacta: en movil los botones son solo icono (h-8) y todo lo que no
-     se usa a cada segundo vive en desplegables, para dejar sitio al campo. */
   const btn = "h-9 px-2.5 rounded-lg border text-xs font-display uppercase tracking-wide inline-flex items-center gap-1 shrink-0";
   const [exQ, setExQ] = useState("");
   const exList = EXERCISES.filter((ex) => {
@@ -10025,54 +10034,27 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
       jugada3d={play3D?.jugada3d && ver3D !== "modelos" ? { ...play3D.jugada3d, nombre: play3D.name } : null}
       onGuardar={guardarJugada3D} onClose={() => setVer3D(false)} />
   );
+  const [masPizarra, abrirMasPizarra] = useState(false);
+  const etiquetaMas = {es:"Más opciones",en:"More options",fr:"Autres options",pt:"Mais opções",de:"Weitere Optionen"}[lang] || "Más opciones";
   const Toolbar = (
     <>
-      {/* herramientas de dibujo: icono siempre, texto solo si hay sitio */}
-      {/* En el móvil, envolver a tres filas dejaba el campo reducido a una
-          tira: ahora es UNA fila que se desliza con el dedo. En pantalla
-          ancha sigue envolviendo como antes. */}
-      <div className={`${videoEj || elegir ? "hidden" : "flex"} flex-nowrap sm:flex-wrap overflow-x-auto sm:overflow-visible gap-1 mb-1.5 -mx-1 px-1 wb-scroll`}>
-        {tools.map(([k, lbl, ic]) => (
-          <button key={k} onClick={() => setTool(k)} title={lbl} aria-label={lbl} aria-pressed={tool === k}
-            className="h-9 min-w-9 shrink-0 px-1.5 rounded-lg border text-xs font-display uppercase tracking-wide inline-flex items-center justify-center gap-1"
-            style={{ borderColor: tool === k ? AC : C.line, background: tool === k ? AC : C.panel2, color: tool === k ? C.sobre : C.chalk }}>
-            <span>{ic}</span><span className="hidden lg:inline">{lbl}</span>
-          </button>
-        ))}
+      {!videoEj && !elegir && (
+        <ControlesPizarra C={C} lang={lang} t={t} tools={tools} tool={tool} setTool={setTool} bloqueada={!!ver3D || playing || recording}
+          undo={undo} redo={redo} canUndo={hist.length>0} canRedo={fut.length>0} full={full}
+          snapGrid={snapGrid} setSnapGrid={setSnapGrid} palette={PALETTE} color={color}
+          setColor={setColor} width={width} setWidth={setWidth} addBall={addBall}
+          empty={!tokens.length && !shapes.length}
+          clear={()=>{ snap(); setTokens([]); setShapes([]); setDraft(null); jugada3dLibRef.current=null; }} />
+      )}
+      <div className="flex gap-1.5 mb-2 lg:hidden">
+        {!full && <button className="min-h-11 rounded-lg border flex-1 text-xs font-semibold px-1" style={{borderColor:C.line,color:C.chalk}}
+          onClick={()=>{abrirMasPizarra(false);setFull(true);}}>⛶ {t("w.fullscreen")}</button>}
+        <button className="min-h-11 rounded-lg border flex-1 text-xs font-semibold px-1" style={{borderColor:C.line,color:C.chalk,background:C.panel2}}
+          aria-expanded={masPizarra} aria-controls="wb-opciones" onClick={()=>abrirMasPizarra(v=>!v)}>
+          {etiquetaMas} <span aria-hidden="true">{masPizarra?"▴":"▾"}</span>
+        </button>
       </div>
-
-      {/* color, grosor y acciones rapidas */}
-      <div className={`${videoEj || elegir ? "hidden" : "flex"} flex-nowrap sm:flex-wrap items-center overflow-x-auto sm:overflow-visible gap-1 mb-1.5 -mx-1 px-1 wb-scroll`}>
-        {/* El blanco era un círculo blanco sin borde sobre la tarjeta blanca
-            -no se veía- y el elegido se marcaba con un borde blanco, que
-            tampoco: no había forma de saber qué color estaba puesto. Ahora
-            todos llevan borde y el elegido un anillo del color de la app. */}
-        <div className="flex gap-1.5 items-center shrink-0 px-1">
-          {PALETTE.map(([c, n]) => (
-            <button key={c} onClick={() => setColor(c)} title={n} aria-label={n} aria-pressed={color === c} className="w-6 h-6 rounded-full border shrink-0"
-              style={{ background: c, borderColor: C.line, boxShadow: color === c ? `0 0 0 2px ${C.panel}, 0 0 0 4px ${AC}` : "none" }} />
-          ))}
-        </div>
-        <div className="flex gap-1 shrink-0">
-          {[3, 5, 8].map((w) => (
-            /* Sobre el verde del campo: es donde va a ir el trazo, y una raya
-               blanca -el color de partida- sobre el gris de los botones no
-               se veía. */
-            <button key={w} onClick={() => setWidth(w)} title={`${t("w.width")} ${w}`} aria-pressed={width === w} className="w-7 h-8 rounded-lg border flex items-center justify-center shrink-0"
-              style={{ borderColor: width === w ? AC : C.line, borderWidth: width === w ? 2 : 1, background: "#152219" }}>
-              <span style={{ display: "block", width: 14, height: w, background: color, borderRadius: 4 }} />
-            </button>
-          ))}
-        </div>
-        <button onClick={undo} disabled={!hist.length} title={t("w.undo")} className={btn + " disabled:opacity-35"} style={{ borderColor: C.line, color: C.chalk }}>↶<span className="hidden lg:inline">{t("w.undo")}</span></button>
-        <button onClick={redo} disabled={!fut.length} title={t("w.redo")} className={btn + " disabled:opacity-35"} style={{ borderColor: C.line, color: C.chalk }}>↷<span className="hidden lg:inline">{t("w.redo")}</span></button>
-        <button onClick={() => setSnapGrid((v) => !v)} title={`${t("w.grid")} ${snapGrid ? "ON" : "OFF"}`} className={btn} style={{ borderColor: snapGrid ? AC : C.line, color: snapGrid ? AC : C.chalk }}>▦<span className="hidden lg:inline">{snapGrid ? "ON" : "OFF"}</span></button>
-        <button onClick={addBall} title={t("w.ball")} className={btn} style={{ borderColor: C.line, color: C.chalk }}>◍<span className="hidden lg:inline">{t("w.ball")}</span></button>
-        <button onClick={() => { snap(); setTokens([]); setShapes([]); setDraft(null); jugada3dLibRef.current = null; }} title={t("w.clear")} className={btn} style={{ borderColor: C.line, color: C.red }}>✕<span className="hidden lg:inline">{t("w.clear")}</span></button>
-      </div>
-
-      {/* desplegables + acciones */}
-      <div className="flex flex-nowrap sm:flex-wrap items-center overflow-x-auto sm:overflow-visible gap-1 mb-2 -mx-1 px-1 wb-scroll">
+      <div id="wb-opciones" className={`${masPizarra || recording?"flex":"hidden"} lg:flex flex-wrap items-center gap-1 mb-2 wb-opciones`}>
         <WbMenu label={t("w.exercises")} icon="🎯" count={(bibWb?.EJERCICIOS.length || 0) + EXERCISES.length} AC={AC} wide>
           {(close) => (
             <div className="flex flex-col" style={{ maxHeight: "min(70vh, 460px)" }}>
@@ -10126,7 +10108,7 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
 
         {/* ABP: coloca las posiciones de partida de la situación y deja que el
             entrenador dibuje encima, en vez de montarlo todo ficha a ficha. */}
-        <WbMenu label="ABP" icon="⚐" AC={AC}>
+        <WbMenu label={balonParado(lang)} icon="⚐" AC={AC}>
           {(close) => {
             /* Córner y falta tienen varias lecturas guardadas (córner corto,
                al primer palo, zona pura, al hombre…); el resto solo tiene una.
@@ -10190,7 +10172,7 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
           }}
         </WbMenu>
 
-        <WbMenu label={t("w.plays")} icon="💾" count={plays.length} AC={AC}>
+        <WbMenu label={t("w.plays")} icon="💾" count={plays.length} AC={AC} wide>
           {(close) => (
             <div className="max-h-[min(50vh,300px)] overflow-y-auto">
               <button onClick={() => { savePlay("libre"); close(); }} className="w-full text-left px-2.5 py-2 border-b text-xs font-display uppercase tracking-wide"
@@ -10216,8 +10198,8 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
                 </button>
               )}
               {plays.map((p, iP) => (
-                <div key={p.id} className="flex items-center border-b" style={{ borderColor: "rgba(54,69,79,0.10)" }}>
-                  <button onClick={() => { loadPlay(p); close(); if (p.jugada3d && canSavePlays) { setPlaying(false); setVer3D("crear"); } }} className="flex-1 flex items-center gap-2 text-left px-2.5 py-3 min-h-11 text-xs" style={{ color: C.chalk }}>
+                <div key={p.id} className="border-b" style={{ borderColor: C.line }}>
+                  <button onClick={() => { loadPlay(p); close(); if (p.jugada3d && canSavePlays) { setPlaying(false); setVer3D("crear"); } }} className="w-full flex items-center gap-2 text-left px-2.5 py-3 min-h-11 text-sm font-semibold" style={{ color: C.chalk }}>
                     {p.jugada3d && <span className="shrink-0 font-display text-[10px] font-bold px-1 rounded" style={{ background: AC, color: C.sobre }}>3D</span>}
                     {p.tipo && p.tipo !== "libre" && (
                       <span className="shrink-0 text-[13px] leading-none" title={ABP_NOMBRE(p.tipo, lang)} style={{ color: AC }}>
@@ -10226,10 +10208,16 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
                     )}
                     <span className="truncate" style={{ color: p.id === playAbierta ? AC : C.chalk }}>{p.name}</span>
                   </button>
-                  <button onClick={() => moverPlay(p.id, -1)} disabled={iP === 0} aria-label={t("w.moveUp")} className="px-1.5 py-2 text-xs disabled:opacity-25" style={{ color: C.dim }}>▲</button>
-                  <button onClick={() => moverPlay(p.id, 1)} disabled={iP === plays.length - 1} aria-label={t("w.moveDown")} className="px-1.5 py-2 text-xs disabled:opacity-25" style={{ color: C.dim }}>▼</button>
-                  <button onClick={() => renombrarPlay(p)} aria-label={t("w.rename")} className="px-1.5 py-2 text-xs" style={{ color: C.dim }}>✎</button>
-                  <button onClick={() => { setPlays((ps) => ps.filter((x) => x.id !== p.id)); if (p.id === playAbierta) setPlayAbierta(null); }} aria-label={t("w.deleteAction")} className="px-2 py-2 text-xs" style={{ color: C.dim }}>✕</button>
+                  <div className="grid gap-1 grid-cols-2 sm:grid-cols-4 px-2 pb-2 text-xs" style={{color:C.chalk}}>
+                    <button className="min-h-11 rounded-lg disabled:opacity-40" style={{background:C.panel2}} onClick={()=>moverPlay(p.id,-1)} disabled={iP===0}>↑ {t("w.moveUp")}</button>
+                    <button className="min-h-11 rounded-lg disabled:opacity-40" style={{background:C.panel2}} onClick={()=>moverPlay(p.id,1)} disabled={iP===plays.length-1}>↓ {t("w.moveDown")}</button>
+                    <button className="min-h-11 rounded-lg" style={{background:C.panel2}} onClick={()=>renombrarPlay(p)}>{t("w.rename")}</button>
+                    <button className="min-h-11 rounded-lg border font-semibold" style={{color:C.red,borderColor:C.red}} onClick={()=>{
+                      if (!window.confirm(t("w.deleteAction")+" «"+p.name+"»?")) return;
+                      setPlays(ps=>ps.filter(x=>x.id!==p.id));
+                      if (p.id===playAbierta) setPlayAbierta(null);
+                    }}>{t("w.deleteAction")}</button>
+                  </div>
                 </div>
               ))}
               {!plays.length && <div className="px-3 py-4 text-xs text-center" style={{ color: C.dim }}>{t("w.noPlaysSaved")}</div>}
@@ -10324,22 +10312,22 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
           </div>
         </WbMenu>
 
-        <WbMenu label={t("w.steps")} icon="⏱" count={steps.length || null} AC={AC}>
+        <WbMenu label={t("w.steps")} icon="⏱" count={steps.length || null} AC={AC} wide>
           <div className="p-2">
-            <button onClick={addStep} className="w-full h-8 rounded-lg border text-xs font-display uppercase tracking-wide mb-2"
+            <button onClick={addStep} className="w-full min-h-11 rounded-lg border text-xs font-display uppercase tracking-wide mb-2"
               style={{ borderColor: AC, color: AC }}>{t("w.addStep")}</button>
             {steps.length > 0 ? (
               <>
                 <div className="flex items-center gap-1 mb-2">
-                  <button onClick={() => goStep(stepIdx - 1)} disabled={stepIdx <= 0} className="w-8 h-8 rounded-lg border disabled:opacity-30" style={{ borderColor: C.line, color: C.chalk }}>‹</button>
+                  <button onClick={() => goStep(stepIdx - 1)} disabled={stepIdx <= 0} className="flex-1 min-h-11 rounded-lg border text-xs disabled:opacity-30" style={{ borderColor: C.line, color: C.chalk }}>‹ {t("as.prev")}</button>
                   <span className="flex-1 text-center text-xs tabular-nums" style={{ color: C.chalk }}>{t("w.stepOf").replace("{a}", stepIdx + 1).replace("{b}", steps.length)}</span>
-                  <button onClick={() => goStep(stepIdx + 1)} disabled={stepIdx >= steps.length - 1} className="w-8 h-8 rounded-lg border disabled:opacity-30" style={{ borderColor: C.line, color: C.chalk }}>›</button>
+                  <button onClick={() => goStep(stepIdx + 1)} disabled={stepIdx >= steps.length - 1} className="flex-1 min-h-11 rounded-lg border text-xs disabled:opacity-30" style={{ borderColor: C.line, color: C.chalk }}>{t("as.next")} ›</button>
                 </div>
-                <button onClick={() => setPlaying((v) => !v)} className="w-full h-8 rounded-lg border text-xs font-semibold mb-1"
+                <button onClick={() => setPlaying((v) => !v)} className="w-full min-h-11 rounded-lg border text-xs font-semibold mb-1"
                   style={{ borderColor: playing ? AC : C.line, background: playing ? AC : "transparent", color: playing ? C.sobre : C.chalk }}>
                   {playing ? t("w.pause") : t("w.play")}
                 </button>
-                <button onClick={clearSteps} className="w-full h-8 rounded-lg border text-xs" style={{ borderColor: C.line, color: C.red }}>{t("w.deleteSequence")}</button>
+                <button onClick={()=>{ if(window.confirm(t("w.deleteSequence")+"?")) clearSteps(); }} className="w-full min-h-11 rounded-lg border text-xs" style={{ borderColor: C.line, color: C.red }}>{t("w.deleteSequence")}</button>
               </>
             ) : <div className="text-[11px] text-center py-2" style={{ color: C.dim }}>{t("w.noStepsSaved")}</div>}
           </div>
@@ -10348,21 +10336,21 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
         {/* Solo en móvil y fuera de pantalla completa: es quien abre el panel
             de sistemas, que únicamente existe en la vista normal. */}
         {!full && (
-          <button onClick={() => setSistemasAbierto((v) => !v)} title={t("w.systems")} className={btn + " sm:hidden"}
+          <button onClick={() => setSistemasAbierto((v) => !v)} title={t("w.systems")} className={btn + " wb-accion sm:hidden"}
             style={{ borderColor: sistemasAbierto ? AC : C.line, color: sistemasAbierto ? AC : C.chalk }}>
-            ⊞ {codeHome} <span style={{ color: C.dim }}>vs</span> {codeAway}
+            ⊞ {t("w.systems")} · {codeHome} <span style={{ color: C.dim }}>vs</span> {codeAway}
           </button>
         )}
-        <button onClick={() => abrir3D()} title={t("w.3dTitle")} className={btn + " font-semibold"} style={{ borderColor: AC, color: AC }}>◆ 3D</button>
-        <button onClick={exportPng} title={t("w.exportPng")} className={btn} style={{ borderColor: C.line, color: C.chalk }}>⤓<span className="hidden lg:inline">PNG</span></button>
+        <button onClick={() => abrir3D()} title={t("w.3dTitle")} className={btn + " wb-accion font-semibold"} style={{ borderColor: AC, color: AC }}>◆ {t("w.3dTitle")}</button>
+        <button onClick={exportPng} title={t("w.exportPng")} className={btn + " wb-accion"} style={{ borderColor: C.line, color: C.chalk }}>⤓ {t("w.exportPng")}</button>
         {!recording
-          ? <button onClick={startRecording} title={t("w.recordVideo")} className={btn} style={{ borderColor: C.line, color: C.chalk }}>⏺<span className="hidden lg:inline">{t("w.video")}</span></button>
-          : <button onClick={stopRecording} className={btn + " font-semibold"} style={{ background: C.red, color: "#fff", borderColor: C.red }}>
+          ? <button onClick={startRecording} title={t("w.recordVideo")} className={btn + " wb-accion"} style={{ borderColor: C.line, color: C.chalk }}>⏺ {t("w.recordVideo")}</button>
+          : <button onClick={stopRecording} className={btn + " wb-accion font-semibold"} style={{ background: C.red, color: "#fff", borderColor: C.red }}>
               ■ {String(Math.floor(recSecs / 60)).padStart(2, "0")}:{String(recSecs % 60).padStart(2, "0")}
             </button>}
-        <button onClick={() => setFull((f) => !f)} className={btn + " font-semibold ml-auto"}
+        <button onClick={() => setFull((f) => !f)} className="hidden lg:inline-flex wb-accion items-center gap-1 ml-auto font-semibold rounded-lg px-2"
           style={{ background: full ? C.red : AC, color: full ? "#fff" : C.sobre, borderColor: full ? C.red : AC }}>
-          {full ? "✕" : "⛶"}<span className="hidden sm:inline">{full ? t("w.exit") : t("w.fullscreen")}</span>
+          {full ? "✕" : "⛶"}<span>{full ? t("w.exit") : t("w.fullscreen")}</span>
         </button>
       </div>
       {alMsg && <div className="text-[11px] mb-2 px-1" style={{ color: C.green }}>{alMsg}</div>}
@@ -10383,7 +10371,7 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
       style={{ borderColor: "rgba(255,255,255,.22)", background: "rgba(10,14,12,.72)", backdropFilter: "blur(2px)" }}>
       <button onClick={() => zoomBy(1.25)} aria-label={t("w.zoomOut")} className="w-8 h-8 rounded-md border font-display text-base leading-none"
         style={SOBRE_CAMPO}>−</button>
-      <button onClick={resetView} className="px-2 h-8 rounded-md border text-[11px] tabular-nums"
+      <button onClick={resetView} aria-label={t("acc.reset")+" · "+zoomPct+"%"} className="px-2 h-8 rounded-md border text-[11px] tabular-nums"
         style={{ ...SOBRE_CAMPO, color: zoomPct === 100 ? "rgba(255,255,255,.6)" : "#FFFFFF" }}>{zoomPct}%</button>
       <button onClick={() => zoomBy(0.8)} aria-label={t("w.zoomIn")} className="w-8 h-8 rounded-md border font-display text-base leading-none"
         style={SOBRE_CAMPO}>+</button>
@@ -10391,7 +10379,7 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
   );
 
   /* La caja del campo manda sobre el tamaño, y no el <svg>: así los botones
-     que flotan encima (⛶ y el zoom) caen en las esquinas del propio campo.
+     que flotan encima (zoom) caen en las esquinas del propio campo.
      Antes la caja medía todo el ancho y el campo, más estrecho y centrado,
      dejaba esos botones montados a medias sobre la línea de banda. */
   const ratioCampo = vertical ? base.h / base.w : base.w / base.h; /* ancho / alto */
@@ -10445,14 +10433,6 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
       ))}
       </g>
     </svg>
-    {/* Pantalla completa al alcance del pulgar y sin gastar una fila entera:
-        antes era un cartel a lo ancho justo encima del campo, en el sitio que
-        peor se puede gastar en un móvil. En escritorio ya está en la barra. */}
-    {!full && (
-      <button onClick={() => setFull(true)} aria-label={t("w.fullscreen")} title={t("w.fullscreen")}
-        className="sm:hidden absolute right-2 top-2 w-9 h-9 rounded-lg border flex items-center justify-center"
-        style={{ ...SOBRE_CAMPO, background: "rgba(10,14,12,.72)", backdropFilter: "blur(2px)" }}>⛶</button>
-    )}
     {ZoomPad}
     </div>
   );
@@ -10497,11 +10477,11 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
   );
   /* Mensaje de entrada de la Pizarra y las dos listas que abre. */
   const AvisoPizarra = !videoEj && !elegir && (
-    <div className="mb-3 rounded-lg border p-3" style={{ borderColor: AC, background: C.panel2 }}>
-      <div className="text-sm font-semibold mb-2" style={{ color: C.chalk }}>⚽ {t("w.introMsg")}</div>
+    <div className="mb-2 sm:mb-3 sm:rounded-lg sm:border sm:p-3" style={{ borderColor: AC, background: C.panel2 }}>
+      <div className="hidden sm:block text-sm font-semibold mb-2" style={{ color: C.chalk }}>⚽ {t("w.introMsg")}</div>
       <div className="grid grid-cols-2 gap-1.5">
-        <button onClick={() => setElegir("partido")} className="h-11 px-2 rounded-lg text-xs font-display uppercase tracking-wide font-semibold" style={{ background: AC, color: C.sobre }}>⚽ {t("w.matchSituations")}</button>
-        <button onClick={() => setElegir("entreno")} className="h-11 px-2 rounded-lg border text-xs font-display uppercase tracking-wide font-semibold" style={{ borderColor: AC, color: AC }}>🎯 {t("w.pickTraining")}</button>
+        <button onClick={() => setElegir("partido")} className="min-h-11 p-1.5 rounded-lg text-xs font-semibold" style={{ background: AC, color: C.sobre }}>⚽ {t("w.matchSituations")}</button>
+        <button onClick={() => setElegir("entreno")} className="min-h-11 p-1.5 rounded-lg border text-xs font-semibold" style={{ borderColor: AC, color: AC }}>🎯 {t("w.pickTraining")}</button>
       </div>
     </div>
   );
@@ -10667,11 +10647,6 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
     </div>
   );
 
-  /* Aquí vivía un aviso a lo ancho ("gira el móvil / abre pantalla completa")
-     que existía solo porque el campo en vertical salía diminuto. Ahora el
-     campo ya viene girado y ocupa la pantalla, así que el aviso sobra: la
-     pantalla completa sigue a un toque, en el botón ⛶ sobre el propio campo. */
-
   if (full) {
     const salir = (
       <button onClick={() => setFull(false)} className="shrink-0 text-xs sm:text-sm px-3 sm:px-4 py-2 rounded-lg font-display uppercase tracking-wide font-semibold" style={{ background: C.red, color: "#fff" }}>
@@ -10703,7 +10678,7 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
           <div className="font-display text-sm uppercase tracking-widest truncate" style={{ color: C.dim }}>{t("w.title")} · {t("w.fullscreenSuffix")}</div>
           {salir}
         </div>
-        <div className="shrink-0">{Toolbar}</div>
+        <div className="shrink-0 max-h-[50dvh] overflow-y-auto overscroll-contain">{Toolbar}</div>
         <div className="flex-1 min-h-0 flex gap-2">
           {SquadPanel}
           <div ref={huecoRef} className="flex-1 min-w-0 min-h-0 flex items-center justify-center">{Board}</div>
@@ -10716,24 +10691,11 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
   }
 
   return (
-    <div className="rounded-lg border p-4" style={{ background: C.panel, borderColor: C.line }}>
+    <div className="rounded-lg border p-2 sm:p-4" style={{ background: C.panel, borderColor: C.line }}>
       {/* El título se cae en móvil: la sección ya se llama Pizarra en el menú
           y ese renglón es sitio que le quitas al campo. */}
       <div className="hidden sm:block font-display text-sm uppercase tracking-widest mb-3" style={{ color: C.dim }}>{t("w.title")}</div>
       {Toolbar}
-      {!videoEj && !elegir && <div className="hidden sm:block text-[11px] mb-3" style={{ color: C.dim }}>{t("w.hint")}</div>}
-      {/* En el móvil la barra es solo iconos y "〰", "⊓" o "№" no dicen nada
-          por sí solos: aquí se nombra la herramienta que está puesta. */}
-      {(() => {
-        const act = !videoEj && !elegir && tools.find(([k]) => k === tool);
-        return act ? (
-          <div className="sm:hidden text-[11px] mb-2 px-0.5 flex items-center gap-1.5 min-w-0" style={{ color: C.dim }}>
-            <span className="shrink-0 font-display uppercase tracking-wide font-semibold" style={{ color: C.chalk }}>{act[2]} {act[1]}</span>
-            <span className="truncate">· {t("w.hint")}</span>
-          </div>
-        ) : null;
-      })()}
-
       {/* Los sistemas se eligen una vez y no se vuelven a tocar en toda la
           sesión: en el móvil van plegados, y el botón que los abre viaja con
           los demás en la fila deslizable de la barra, no ocupando él solo un
