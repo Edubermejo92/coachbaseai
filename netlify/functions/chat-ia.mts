@@ -236,8 +236,15 @@ const atender = async (req: Request): Promise<Response> => {
       const total = duracionPedida(pregunta);
       const nJug = jugadoresPedidos(pregunta);
       const pm = b?.permisos || {};
-      const tools = herramientas({ alineacion: !!pm.alineacion, convocatoria: !!pm.convocatoria, entrenamiento: !!pm.entrenamiento });
-      const estado = textoEstadoApp(limpiarEstadoApp(b?.estadoApp, recs), seud);
+      // Las versiones anteriores sin sección y la portada tienen alcance general.
+      const seccion = b.seccion === undefined ? "inicio" : /^[a-z]{2,30}$/.test(b.seccion) && typeof b.seccion==="string" ? b.seccion : "otra";
+      const permite = (k:string) => pm[k] === true && (seccion==="inicio" || seccion===k);
+      const actual = limpiarEstadoApp(b?.estadoApp, recs);
+      const tools = herramientas({
+        alineacion: permite("alineacion"), convocatoria: permite("convocatoria"), entrenamiento: permite("entrenamiento"),
+      }, seccion==="entrenamiento").filter(t => !b.editandoPublicada || t.name!=="publicar_entrenamiento");
+      const estado = textoEstadoApp(actual, seud);
+      const foco = `[Sección activa: ${seccion}. Interpreta «aquí» y «esto» según esta pantalla. Solo cambia datos si lo piden y tienes la herramienta. Si falta, orienta sin afirmar que hiciste cambios.${seccion==="entrenamiento" ? " Para cambios parciales usa ajustar_entrenamiento. Reserva crear_entrenamiento para una sesión nueva o una sustitución completa. No combines ambas herramientas." : ""}${b.editandoPublicada ? " La sesión abierta ya está publicada. El entrenador debe guardar la edición." : ""}]`;
 
       /* Memoria corta: los últimos turnos de ESTA conversación, con los
          nombres otra vez cambiados por códigos. */
@@ -250,7 +257,7 @@ const atender = async (req: Request): Promise<Response> => {
         messages.push({ role: "assistant", content: seud.seudonimizar(String(m.respuesta).slice(0, 4000)) });
       }
       const pista = total ? `\n[Duración pedida: ${total} minutos exactos.]` : "";
-      messages.push({ role: "user", content: `${seud.seudonimizar(pregunta)}${pista}${estado ? `\n\n${estado}` : ""}` });
+      messages.push({ role: "user", content: `${b.seccion ? foco+"\n" : ""}${seud.seudonimizar(pregunta)}${pista}${estado ? `\n\n${estado}` : ""}` });
 
       /* Netlify corta a los 60 s. Alineaciones y sesiones piensan un poco
          más (esfuerzo medio); el resto, rápido. */
@@ -290,7 +297,10 @@ const atender = async (req: Request): Promise<Response> => {
       }
       let texto = resp.content.filter((x: any) => x.type === "text").map((x: any) => x.text).join("\n").trim();
       const usos = resp.content.filter((x: any) => x.type === "tool_use").map((x: any) => ({ name: x.name, input: x.input }));
-      const hecho = interpretarHerramientas(usos, prep, { total, jugadores: nJug });
+      const autorizados = usos.filter((u:any)=>tools.some(t=>t.name===u.name));
+      const ajuste = autorizados.some((u:any)=>u.name==="ajustar_entrenamiento");
+      const hecho = interpretarHerramientas(ajuste ? autorizados.filter((u:any)=>u.name==="ajustar_entrenamiento") : autorizados,
+        prep, { total, jugadores: nJug, bloques: actual?.entreno.bloques.length });
       if (hecho.texto) texto = [texto, hecho.texto].filter(Boolean).join("\n\n");
       if (!texto) {
         const usadas = await cerrar(false, u);

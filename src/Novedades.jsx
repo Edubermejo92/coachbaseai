@@ -64,6 +64,8 @@ export default function Novedades({ usuario, version, lang, C, manual, cerrarMan
   }[lang] || [];
   const accion = { es: "Probar menú", en: "Try menu", pt: "Testar menu", fr: "Essayer le menu", de: "Menü testen" };
   const filas = [
+    version==="3.25.4" && lang==="es" && grupos && "Los grupos del menú se distinguen en azul. Dentro de cada grupo verás los accesos a sus secciones.",
+    version==="3.25.4" && lang==="es" && probar && "En PRO, abre el asistente en Entrenamiento, Alineación o Convocatoria para pedir cambios en esa pantalla.",
     (version === "3.25.2" || version === "3.25.3") && "En Inicio, «Editar entreno» cambia la sesión publicada de hoy en vez de crear otra, y el borrador que tuvieras se guarda aparte.",
     version === "3.25.1" && rffm && "En Estadísticas, los equipos vinculados abren directamente el balance de Liga y los goleadores de la RFFM.",
     version === "3.25.1" && rffm && "Elige «Todos los partidos» para consultar los amistosos, tus actas y los ajustes individuales.",

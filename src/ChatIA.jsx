@@ -15,6 +15,13 @@ import { createPortal } from "react-dom";
 
 const FN = "/.netlify/functions/chat-ia";
 const MAX = 1000;
+const modos = {
+  es:["Editar aquí","Solo consultas","Equipo","La pantalla ha cambiado. Repite la petición para aplicar el cambio."],
+  en:["Edit here","Questions only","Team","The screen changed. Please ask again."],
+  fr:["Modifier ici","Consultation","Équipe","L’écran a changé. Réessayez."],
+  pt:["Editar aqui","Só consultas","Equipa","O ecrã mudou. Repita o pedido."],
+  de:["Hier bearbeiten","Nur Fragen","Team","Die Ansicht hat sich geändert. Bitte erneut fragen."],
+};
 
 const TXT = {
   es: {
@@ -241,6 +248,22 @@ export default function ChatIA({ lang = "es", C, AC, cbFetch, equipo, equipoNomb
   const [hechos, setHechos] = useState({});
   const fin = useRef(null);
   const caja = useRef(null);
+  const seccion = agente?.seccion || "inicio";
+  const modo = modos[lang] || modos.es;
+  const editable = !!agente?.permisos?.[seccion];
+  const general = seccion==="inicio" && Object.values(agente?.permisos || {}).some(Boolean);
+  const ejemplos = lang==="es" && editable && ({
+    entrenamiento:["Cambia la hora a las 19:00","Deja el primer bloque en 10 minutos","¿Cómo puedo mejorar esta sesión?"],
+    alineacion:["¿Cómo mejorarías este once?","¿Qué sistema encaja con estos titulares?","¿Quién puede entrar desde el banquillo?"],
+    convocatoria:["¿Quién falta por convocar?","Quita de la convocatoria a los no disponibles","¿Qué posiciones faltan por cubrir?"],
+  })[seccion];
+  const sugerencias = ejemplos || (general ? tx.sugerencias : tx.sugerencias.slice(0,2));
+  const actual = useRef(null);
+  useEffect(()=>{
+    actual.current=agente;
+    return ()=>{ actual.current=null; };
+  },[agente]);
+  useEffect(()=>{setConversacion(nuevaConversacion());setTexto("");setError("");},[seccion]);
 
   const leer = async (qs) => {
     const r = await cbFetch(`${FN}?${qs}`);
@@ -298,6 +321,7 @@ export default function ChatIA({ lang = "es", C, AC, cbFetch, equipo, equipoNomb
     const temporal = { id: `t${Date.now()}`, conversacion, pregunta, respuesta: "", creado: new Date().toISOString(), pendiente: true };
     setMensajes((m) => [...m, temporal]);
     let d = null;
+    const contexto = agente?.estado?.();
     try {
       const r = await cbFetch(`${FN}?action=preguntar`, {
         method: "POST", headers: { "content-type": "application/json" },
@@ -305,11 +329,11 @@ export default function ChatIA({ lang = "es", C, AC, cbFetch, equipo, equipoNomb
            convocatorias guardadas solo en este móvil): así el asistente
            dice lo mismo que la pantalla. */
         body: JSON.stringify({
-          equipo, pregunta, conversacion, idioma: lang,
+          equipo, pregunta, conversacion, idioma: lang, seccion, editandoPublicada:!!agente?.publicacion,
           minutos: (() => { try { return minutosApp?.() || undefined; } catch { return undefined; } })(),
           /* Lo que hay ahora en sus pantallas y qué puede cambiar: el
              asistente edita sobre eso. */
-          estadoApp: (() => { try { return agente?.estado?.() || undefined; } catch { return undefined; } })(),
+          estadoApp: contexto,
           permisos: agente?.permisos || undefined,
         }),
       });
@@ -323,7 +347,15 @@ export default function ChatIA({ lang = "es", C, AC, cbFetch, equipo, equipoNomb
       if (Array.isArray(d.acciones) && d.acciones.length && agente?.ejecutar) {
         const idMsg = d.id ?? temporal.id;
         try {
-          const r = await agente.ejecutar(d.acciones);
+          const vigente = actual.current;
+          if (!vigente || vigente.seccion!==seccion || vigente.publicacion!==agente.publicacion ||
+              JSON.stringify(vigente.estado())!==JSON.stringify(contexto)) {
+            setHechos(h=>({...h,[idMsg]:{lineas:[{ok:false,msg:modo[3]}]}}));
+            setEnviando(false);
+            if (d.uso) setEstado(e=>({...e,uso:d.uso}));
+            return;
+          }
+          const r = await vigente.ejecutar(d.acciones);
           setHechos((h) => ({ ...h, [idMsg]: { lineas: r?.lineas || [], seccion: r?.seccion || null, deshacer: r?.deshacer || null } }));
         } catch { setHechos((h) => ({ ...h, [idMsg]: { lineas: [{ ok: false, msg: tx.errores.caido }] } })); }
       }
@@ -386,6 +418,12 @@ export default function ChatIA({ lang = "es", C, AC, cbFetch, equipo, equipoNomb
             )}
             <button onClick={() => setAbierto(false)} aria-label={tx.cerrar} className="text-lg leading-none px-1" style={{ color: C.dim }}>✕</button>
           </div>
+          {premium && estado.permitido && (
+            <div className="mt-2 flex items-center justify-between gap-2 text-xs font-semibold">
+              <span className="truncate" style={{color:C.chalk}}>{agente?.nombre}</span>
+              <span className="px-2 py-1 rounded-lg shrink-0" style={{background:C.panel2,color:editable||general ? AC : C.dim}}>{editable ? modo[0] : general ? modo[2] : modo[1]}</span>
+            </div>
+          )}
           {premium && uso && (
             <div className="mt-2">
               <div className="flex items-center justify-between text-[11px]" style={{ color: C.dim }}>
@@ -424,7 +462,7 @@ export default function ChatIA({ lang = "es", C, AC, cbFetch, equipo, equipoNomb
                 <div className="space-y-2">
                   <div className="text-sm" style={{ color: C.dim }}>{tx.vacio}</div>
                   <div className="flex flex-wrap gap-1.5">
-                    {tx.sugerencias.map((s) => (
+                    {sugerencias.map((s) => (
                       <button key={s} disabled={!puedePreguntar} onClick={() => enviar(s)}
                         className="text-left text-[12.5px] px-2.5 py-1.5 rounded-lg border disabled:opacity-50" style={{ borderColor: C.line, color: C.chalk, background: C.panel2 }}>{s}</button>
                     ))}
@@ -450,12 +488,12 @@ export default function ChatIA({ lang = "es", C, AC, cbFetch, equipo, equipoNomb
                             ))}
                             <div className="flex flex-wrap gap-1.5">
                               {h.seccion && !h.deshecho && agente?.ir && (
-                                <button onClick={() => { setAbierto(false); agente.ir(h.seccion); }} className="text-[12px] px-2.5 py-1 rounded-lg font-semibold" style={{ background: AC, color: C.sobre || "#fff" }}>
+                                <button onClick={() => { setAbierto(false); agente.ir(h.seccion); }} className="text-[13px] min-h-11 px-3 py-1 rounded-lg font-semibold" style={{ background: AC, color: C.sobre || "#fff" }}>
                                   {tx.ver.replace("{s}", nombre)}
                                 </button>
                               )}
-                              {h.deshacer && !h.deshecho && (
-                                <button onClick={() => { h.deshacer(); setHechos((x) => ({ ...x, [m.id]: { ...h, deshecho: true } })); }} className="text-[12px] px-2.5 py-1 rounded-lg border" style={{ borderColor: C.line, color: C.chalk }}>
+                              {h.deshacer && !h.deshecho && (general || seccion===h.seccion) && (
+                                <button onClick={() => { h.deshacer(); setHechos((x) => ({ ...x, [m.id]: { ...h, deshecho: true } })); }} className="text-[13px] min-h-11 px-3 py-1 rounded-lg border font-semibold" style={{ borderColor: C.line, color: C.chalk }}>
                                   ↩ {tx.deshacer}
                                 </button>
                               )}

@@ -19280,7 +19280,7 @@ export default function App() {
       once: Object.entries(once).map(([k, id]) => ({ puesto: slotPos[k]?.label || k, rec: players.find((p) => p.id === id)?.rec })).filter((x) => x.rec),
       convocados: players.filter((p) => called.has(p.id)).map((p) => p.rec).filter(Boolean),
       partido: { rival: matchInfo.rival || "", fecha: matchInfo.fecha || "" },
-      entreno: { fecha: trainMeta.fecha || "", objetivo: trainMeta.objetivo || "", bloques: trainBlocks.map((b) => ({ titulo: String(b.name || ""), min: Number(b.dur) || 0 })) },
+      entreno: { fecha: trainMeta.fecha || "", hora: trainMeta.hora || "", objetivo: trainMeta.objetivo || "", bloques: trainBlocks.map((b) => ({ titulo: String(b.name || ""), min: Number(b.dur) || 0 })) },
     };
   };
   const ejecutarAccionesIA = async (acciones) => {
@@ -19305,6 +19305,13 @@ export default function App() {
       return true;
     };
     for (const a of Array.isArray(acciones) ? acciones : []) {
+      // También acotar la respuesta de un servidor anterior al ámbito visible.
+      const destino = {alineacion:"alineacion", cambio_once:"alineacion", sistema:"alineacion",
+        convocatoria:"convocatoria", entrenamiento:"entrenamiento", ajuste_entreno:"entrenamiento",
+        publicar_entrenamiento:"entrenamiento"}[a?.tipo];
+      if (destino && (!visibleTabs.includes(destino) || (tab!=="inicio" && destino!==tab))) {
+        lineas.push({ok:false,msg:t("ia.noPerm")}); continue;
+      }
       if (["alineacion", "cambio_once", "sistema"].includes(a?.tipo)) {
         if (!puedeOnce) { lineas.push({ ok: false, msg: t("ia.noPerm") }); continue; }
         if (canProposeChanges() && miPropuestaPendiente("lineup")) { lineas.push({ ok: false, msg: t("ln.iaPending") }); continue; }
@@ -19342,6 +19349,16 @@ export default function App() {
         else ids.forEach((id) => cv.delete(id));
         if (!info?.fecha || String(info.fecha) < hoyISO()) info = partidoParaIA() || info;
         toca.add("conv"); seccion = seccion || "convocatoria";
+      } else if (a?.tipo === "ajuste_entreno") {
+        if (!puedeEnt || tab!=="entrenamiento") { lineas.push({ ok:false, msg:t("ia.noPerm") }); continue; }
+        const meta = { ...ent.meta };
+        if (a.fecha) meta.fecha = fechaDeIA(a.fecha);
+        if (a.hora) meta.hora = a.hora;
+        if (a.objetivo) meta.objetivo = a.objetivo;
+        const minutos = new Map(a.duraciones.map(d=>[d.bloque,d.minutos]));
+        const blocks = ent.blocks.map((b,i)=>minutos.has(i+1) ? {...b,dur:minutos.get(i+1)} : b);
+        ent = {meta,blocks,target:minutos.size ? blocks.reduce((n,b)=>n+Number(b.dur),0) : ent.target};
+        toca.add("ent"); seccion = "entrenamiento";
       } else if (a?.tipo === "entrenamiento") {
         if (!puedeEnt) { lineas.push({ ok: false, msg: t("ia.noPerm") }); continue; }
         const blocks = await bloquesDeIA(a.bloques);
@@ -19350,6 +19367,7 @@ export default function App() {
         toca.add("ent"); seccion = seccion || "entrenamiento";
       } else if (a?.tipo === "publicar_entrenamiento") {
         if (!puedeEnt) { lineas.push({ ok: false, msg: t("ia.noPerm") }); continue; }
+        if (ent.meta.pubRec) { lineas.push({ok:false,msg:t("ia.noPerm")}); continue; }
         if (!ent.blocks.length) { lineas.push({ ok: false, msg: t("tr.emptyTemplate") }); continue; }
         const r = await publicarSesion({ meta: ent.meta, blocks: ent.blocks, target: ent.target });
         lineas.push({ ok: r.ok, msg: r.msg });
@@ -19364,7 +19382,7 @@ export default function App() {
     };
     aplicar({ once, slots, sis, called: cv, info, blocks: ent.blocks, meta: ent.meta, target: ent.target });
     if (toca.has("ent")) setSesMsg(t("tr.iaLoaded").replace("{d}", fechaLegible(ent.meta.fecha, lang) || ent.meta.fecha));
-    if (irYa && seccion) { setTab(seccion); window.scrollTo?.(0, 0); }
+    if (irYa && seccion) irDesdeMenu(seccion);
     return { lineas, seccion, deshacer: toca.size ? () => aplicar({ ...antes, called: antes.called }) : null };
   };
   /* Todos los rivales que aparecen en el calendario, sin repetir y en el
@@ -30614,14 +30632,15 @@ export default function App() {
           el servidor (netlify/functions/chat-ia.mts). */}
       {session && !["familia", "jugador"].includes(session.role) && (
         <Suspense fallback={null}>
-          <ChatIA lang={lang} C={C} AC={MC} cbFetch={cbFetch} equipo={teamRec} equipoNombre={session.team?.name || ""}
+          <ChatIA key={JSON.stringify([session.userId || session.email,teamRec])} lang={lang} C={C} AC={MC} cbFetch={cbFetch} equipo={teamRec} equipoNombre={session.team?.name || ""}
             ventas={VENTAS} esDemo={session.email === "demo"} oculto={tab === "partido"}
             onVerPro={() => { setTab("premium"); window.scrollTo?.(0, 0); }}
             agente={{
+              seccion:tab, nombre:navLabel(tab), publicacion:trainMeta.pubRec,
               estado: estadoParaIA,
-              permisos: { alineacion: can("editLineup") || canProposeChanges(), convocatoria: can("editCall"), entrenamiento: can("editTraining") || canProposeChanges() },
+              permisos: { alineacion: visibleTabs.includes("alineacion") && (can("editLineup") || canProposeChanges()), convocatoria: visibleTabs.includes("convocatoria") && can("editCall"), entrenamiento: visibleTabs.includes("entrenamiento") && (can("editTraining") || canProposeChanges()) },
               ejecutar: ejecutarAccionesIA,
-              ir: (k) => { setTab(k); window.scrollTo?.(0, 0); },
+              ir: (k) => { if (visibleTabs.includes(k)) irDesdeMenu(k); },
             }}
             minutosApp={() => Object.fromEntries(players.filter((p) => p.rec).map((p) => { const mc = minCon(p); return [p.rec, { m: mc.minutos, e: mc.estimados }]; }))} />
         </Suspense>

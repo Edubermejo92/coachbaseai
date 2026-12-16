@@ -6,6 +6,8 @@
   --borde: #dde6e1;
   --tinta: #132d29;
   --detalle: #52665f;
+  --grupo: #075975;
+  --grupo-fondo: #e2f3fa;
   --accion: var(--cb-acento, #08604c);
   --activo: color-mix(in srgb, var(--accion) 9%, var(--papel));
   --sombra: 0 2px 6px #0e332909;
@@ -17,6 +19,8 @@
   --tinta: #eff8f5;
   --borde: #273934;
   --detalle: #b1c3bd;
+  --grupo: #92defb;
+  --grupo-fondo: #123547;
   --accion: var(--cb-acento, #c4f477);
 }
 .cb-header, .cb-sidebar, .cb-dock, .cb-nav-sheet {
@@ -186,7 +190,12 @@ html:has(.cb-nav-sheet[open]) { overflow: hidden; }
   font-weight: 700;
   letter-spacing: -.025em;
 }
-.cb-sheet-title h2 svg { color: var(--accion); }
+.cb-sheet-title h2 {
+  color: var(--grupo);
+  background: var(--grupo-fondo);
+  border-radius: 12px;
+  padding: 7px 14px;
+}
 .cb-sheet-body { overflow-y: auto; overscroll-behavior: contain; padding: 2px 2px 14px; }
 .cb-nav-sheet .cb-bottom { flex: none; width: 100%; margin: 0 auto; border-top: 1px solid var(--borde); }
 .cb-bottom :is([aria-current],[data-current=true])::before {
@@ -227,7 +236,16 @@ html:has(.cb-nav-sheet[open]) { overflow: hidden; }
   @keyframes cb-sheet-enter { from { opacity: .6; transform: translateY(14px); } }
 }
 .cb-sheet-title button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--fondo); }
-.cb-sheet-body h3 { font-size: 12px; font-weight: 700; color: var(--detalle); padding: 12px 0 7px; }
+.cb-sheet-body h3 {
+  margin: 14px 0 7px;
+  padding: 7px 12px;
+  border-inline-start: 3px solid var(--grupo);
+  border-radius: 4px 10px 10px 4px;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--grupo-fondo);
+  color: var(--grupo);
+}
 .cb-nav-options, .cb-nav-tools { display: grid; grid-template-columns: minmax(0,1fr); gap: 6px; }
 .cb-destination { display: flex; align-items: center; gap: 4px; }
 .cb-destination button, .cb-nav-tools button, .cb-nav-tools a, .cb-nav-group > button {
@@ -247,6 +265,16 @@ html:has(.cb-nav-sheet[open]) { overflow: hidden; }
 .cb-nav-sheet .cb-destination button { background: var(--fondo); min-height: 52px; }
 .cb-nav-sheet .cb-destination [aria-current] { background: var(--activo); box-shadow: inset 0 0 0 1px var(--accion); }
 .cb-destination button svg, .cb-nav-tools svg { color: var(--accion); }
+.cb-bottom button[data-nav-group], .cb-sidebar button[data-nav-group] {
+  color: var(--grupo);
+  font-weight: 700;
+}
+.cb-sidebar button[data-nav-group],
+.cb-bottom button[data-nav-group]:is([data-current=true],[aria-expanded=true]) {
+  background: var(--grupo-fondo);
+}
+.cb-bottom button[data-nav-group][data-current=true]::before { background: var(--grupo); }
+.cb-sidebar button[data-nav-group][aria-expanded=true] { box-shadow: inset 3px 0 var(--grupo); }
 .cb-destination small { font-size: 9px; color: var(--detalle); margin-left: auto; font-weight: 700; }
 .cb-nav-tools { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--borde); }
 .cb-nav-tools a { font-size: 12px; color: var(--accion); }

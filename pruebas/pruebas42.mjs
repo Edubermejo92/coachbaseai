@@ -353,6 +353,27 @@ r = await call("action=preguntar", { token: tk.dir, method: "POST", body: { equi
 dice("agente: sin permisos no se le dan herramientas", !enviados.at(-1).body.tools && r.d?.acciones?.length === 0);
 r = await call("action=preguntar", { token: tk.dir, method: "POST", body: { equipo: "recIB", pregunta: "¿Quién ha jugado menos?", permisos: { convocatoria: true } } });
 dice("agente: solo las herramientas de lo que puede tocar", enviados.at(-1).body.tools.map((t) => t.name).join() === "editar_convocatoria,ir_a_seccion");
+const ajuste = {fecha:"",hora:"19:00",objetivo:"",duraciones:[{bloque:1,minutos:10}]};
+const preguntaAqui = (seccion) => call("action=preguntar", {token:tk.dir,method:"POST",body:{
+  equipo:"recIB", pregunta:"Cambia la hora y el primer bloque", permisos:permisosTodos, seccion, editandoPublicada:true,
+  estadoApp:{...estadoApp,entreno:{hora:"18:30",objetivo:"Salida de balón",bloques:[{titulo:"Rondo",min:20}]}}
+}});
+respuestaIA = () => msgIA([{type:"text",text:"Propuesta."},{type:"tool_use",id:"a",name:"ajustar_entrenamiento",input:ajuste},
+  {type:"tool_use",id:"b",name:"cambiar_sistema",input:{sistema:"1-4-4-2"}}]);
+r=await preguntaAqui("entrenamiento");
+const peticion=enviados.at(-1).body;
+dice("contexto del entreno con hora y bloque", /Sección activa: entrenamiento[\s\S]*18:30[\s\S]*#1 Rondo/.test(peticion.messages.at(-1).content));
+dice("solo ajusta la sesión abierta sin publicar ni tocar el once",r.d?.acciones?.length===1 && r.d.acciones[0].tipo==="ajuste_entreno" && r.d.acciones[0].hora==="19:00" && !peticion.tools.some(t=>["publicar_entrenamiento","cambiar_sistema"].includes(t.name)));
+r=await preguntaAqui("estadisticas");
+dice("estadísticas admite consultas sin cambios",!enviados.at(-1).body.tools && r.d?.acciones?.length===0);
+ajuste.duraciones[0].bloque=3;
+r=await preguntaAqui("entrenamiento");
+dice("rechaza un bloque inexistente",r.d?.acciones?.length===0);
+await fake.pg.query("delete from public.chat_ia_mensajes where usuario = 'recDIR'");
+r=await preguntaAqui("alineacion");
+dice("alineación solo aplica el sistema", r.d?.acciones?.length===1 && r.d.acciones[0].tipo==="sistema");
+r=await preguntaAqui("convocatoria");
+dice("convocatoria ignora el sistema y el entrenamiento",r.d?.acciones?.length===0 && enviados.at(-1).body.tools.map(t=>t.name).join()==="editar_convocatoria,ir_a_seccion");
 await fake.pg.query("delete from public.chat_ia_mensajes where usuario = 'recDIR'"); /* el freno de 5 por minuto */
 r = await call("action=preguntar", { token: tk.dir, method: "POST", body: { equipo: "recIB", pregunta: "¿Quién ha jugado menos minutos?", minutos: { recA: { m: 300, e: 70 }, recB: { m: 20, e: 0 }, recOTRO: { m: 1, e: 0 } } } });
 const ctxSrv = enviados.at(-1).body.system[2].text;

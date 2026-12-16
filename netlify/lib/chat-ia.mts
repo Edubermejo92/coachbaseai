@@ -675,7 +675,7 @@ export const costeDe = (u: { entrada?: number; salida?: number; cacheLectura?: n
    pregunta (estadoApp) y aquí se resume con códigos, nunca con nombres. */
 export type Permisos = { alineacion: boolean; convocatoria: boolean; entrenamiento: boolean };
 const CODIGO = { type: "string", description: "Código del jugador (JG01, JG02…)" } as const;
-export function herramientas(p: Permisos): any[] {
+export function herramientas(p: Permisos, enEntreno = false): any[] {
   const t: any[] = [];
   if (p.alineacion) {
     t.push({
@@ -716,6 +716,20 @@ export function herramientas(p: Permisos): any[] {
     });
   }
   if (p.entrenamiento) {
+    if (enEntreno) t.push({
+      name: "ajustar_entrenamiento",
+      description: "Modifica la sesión abierta sin reemplazar los ejercicios. Para cambiar hora, fecha, objetivo o minutos utiliza SIEMPRE esta herramienta. Deja vacíos los campos que no cambien. Un solo ajuste con todos los cambios. No guarda ni publica.",
+      strict: true,
+      input_schema: { type: "object", additionalProperties: false, required: ["fecha","hora","objetivo","duraciones"],
+        properties: {
+          fecha: { type: "string", description: "AAAA-MM-DD, hoy, mañana o vacío" },
+          hora: { type: "string", description: "HH:MM en 24 horas o vacío" },
+          objetivo: { type: "string" },
+          duraciones: { type: "array", items: { type: "object", additionalProperties: false, required: ["bloque","minutos"],
+            properties: { bloque: {type:"integer",description:"Número de bloque empezando en 1"}, minutos:{type:"integer"} } } },
+        },
+      },
+    });
     t.push({
       name: "crear_entrenamiento",
       description: "Monta una sesión de entrenamiento en la pantalla Entrenamiento de la app (sustituye la que haya abierta). Úsala cuando pidan crear, preparar o cambiar un entrenamiento. Usa ejercicios de la BIBLIOTECA con su título exacto cuando encajen.",
@@ -752,7 +766,7 @@ export function herramientas(p: Permisos): any[] {
    app (recs), limpio y con un tope de tamaño. */
 export type EstadoApp = {
   sistema: string; once: { puesto: string; rec: string }[]; convocados: string[];
-  partido: { rival: string; fecha: string }; entreno: { fecha: string; objetivo: string; bloques: { titulo: string; min: number }[] };
+  partido: { rival: string; fecha: string }; entreno: { fecha: string; hora: string; objetivo: string; bloques: { titulo: string; min: number }[] };
 };
 export function limpiarEstadoApp(x: any, recs: Set<string>): EstadoApp | null {
   if (!x || typeof x !== "object") return null;
@@ -766,9 +780,10 @@ export function limpiarEstadoApp(x: any, recs: Set<string>): EstadoApp | null {
     partido: { rival: corta(x.partido?.rival, 60), fecha: /^\d{4}-\d{2}-\d{2}$/.test(String(x.partido?.fecha || "")) ? String(x.partido.fecha) : "" },
     entreno: {
       fecha: /^\d{4}-\d{2}-\d{2}$/.test(String(x.entreno?.fecha || "")) ? String(x.entreno.fecha) : "",
-      objetivo: corta(x.entreno?.objetivo, 120),
+      hora: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(x.entreno?.hora)) ? String(x.entreno.hora) : "",
+      objetivo: corta(x.entreno?.objetivo, 300),
       bloques: (Array.isArray(x.entreno?.bloques) ? x.entreno.bloques : []).slice(0, 12)
-        .map((b: any) => ({ titulo: corta(b?.titulo, 80), min: Math.max(0, Math.round(Number(b?.min) || 0)) })).filter((b: any) => b.titulo),
+        .map((b: any) => ({ titulo: corta(b?.titulo, 80) || "Sin título", min: Math.max(0, Math.round(Number(b?.min) || 0)) })),
     },
   };
 }
@@ -778,8 +793,8 @@ export function textoEstadoApp(e: EstadoApp | null, s: Seudonimos): string {
   const L = ["[Lo que hay AHORA en la app del entrenador (edítalo con las herramientas si te lo pide):"];
   L.push(`- Alineación${e.sistema ? ` (sistema ${e.sistema})` : ""}: ${e.once.length ? e.once.map((o) => `${o.puesto} ${c(o.rec)}`).join(", ") : "vacía"}`);
   L.push(`- Convocatoria${e.partido.rival ? ` vs ${e.partido.rival}` : ""}${e.partido.fecha ? ` (${e.partido.fecha})` : ""}: ${e.convocados.length ? `${e.convocados.length} jugadores: ${e.convocados.map(c).join(", ")}` : "vacía"}`);
-  L.push(`- Entrenamiento abierto${e.entreno.fecha ? ` para el ${e.entreno.fecha}` : ""}: ${e.entreno.bloques.length ? `${e.entreno.objetivo || "sin objetivo"} · ${e.entreno.bloques.map((b) => `${b.titulo} ${b.min}'`).join(" / ")}` : "vacío"}]`);
-  return L.join("\n");
+  L.push(`- Entrenamiento abierto ${e.entreno.fecha} ${e.entreno.hora}: ${e.entreno.objetivo || "sin objetivo"} · ${e.entreno.bloques.map((b,i) => `#${i+1} ${b.titulo} ${b.min}'`).join(" / ") || "sin bloques"}]`);
+  return s.seudonimizar(L.join("\n"));
 }
 
 /* De lo que ha decidido la IA (bloques tool_use) a acciones para la app,
@@ -792,9 +807,10 @@ export type Accion =
   | { tipo: "convocatoria"; modo: "reemplazar" | "anadir" | "quitar"; recs: string[] }
   | { tipo: "entrenamiento"; fecha: string; titulo: string; objetivo: string; bloques: Bloque[] }
   | { tipo: "publicar_entrenamiento" }
+  | { tipo: "ajuste_entreno"; fecha:string; hora:string; objetivo:string; duraciones:{bloque:number;minutos:number}[] }
   | { tipo: "ir"; seccion: string };
 const SISTEMA_OK = (x: unknown) => /^\d+(-\d+){1,5}$/.test(String(x || "").replace(/\s/g, ""));
-export function interpretarHerramientas(usos: { name: string; input: any }[], prep: PreparadoEquipo, opciones: { total?: number | null; jugadores?: number | null } = {}) {
+export function interpretarHerramientas(usos: { name: string; input: any }[], prep: PreparadoEquipo, opciones: { total?: number | null; jugadores?: number | null; bloques?: number } = {}) {
   const recDe = new Map(prep.plantilla.map((j) => [j.codigo, j.rec]));
   const jug = new Map(prep.plantilla.map((j) => [j.codigo, j]));
   const norm = (c: unknown) => String(c ?? "").toUpperCase().match(/JG\d{2}/)?.[0] || "";
@@ -830,6 +846,20 @@ export function interpretarHerramientas(usos: { name: string; input: any }[], pr
       acciones.push({ tipo: "convocatoria", modo, recs: validos.map((c) => recDe.get(c)!) });
       resumen.push(modo === "reemplazar" ? `✓ Convocatoria preparada con ${validos.length} jugadores: ${validos.join(", ")}.`
         : modo === "anadir" ? `✓ Añadidos a la convocatoria: ${validos.join(", ")}.` : `✓ Quitados de la convocatoria: ${validos.join(", ")}.`);
+    } else if (u.name === "ajustar_entrenamiento") {
+      const {fecha,hora,duraciones} = i;
+      const objetivo = sinMarkdown(i.objetivo, 300);
+      const dia = new Date(fecha+"T12:00:00Z");
+      if (typeof fecha !== "string" || (fecha && !["hoy","mañana"].includes(fecha) &&
+          (!/^\d{4}-\d\d-\d\d$/.test(fecha) || !Number.isFinite(dia.getTime()) || dia.toISOString().slice(0,10)!==fecha))
+        || typeof hora !== "string" || (hora && !/^([01]\d|2[0-3]):[0-5]\d$/.test(hora))
+        || !Array.isArray(duraciones) || duraciones.some((d:any)=>!Number.isInteger(d?.bloque) || d.bloque<1 || d.bloque>(opciones.bloques || 0)
+          || !Number.isInteger(d.minutos) || d.minutos<1 || d.minutos>240)
+        || (!objetivo && !hora && !fecha && !duraciones.length)) {
+        avisos.push("Revisa la fecha, la hora y los números de bloque. No se ha aplicado el ajuste."); continue;
+      }
+      acciones.push({tipo:"ajuste_entreno",fecha,hora,objetivo,duraciones});
+      resumen.push("Ajuste en el planificador · " + [fecha,hora,objetivo,...duraciones.map((d:any)=>`Bloque ${d.bloque} · ${d.minutos} min`)].filter(Boolean).join(" · ") + ". Revisa y guarda la sesión.");
     } else if (u.name === "crear_entrenamiento") {
       const total = opciones.total || null;
       const te = textoEntrenamiento(i, total, opciones.jugadores || null);
