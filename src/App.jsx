@@ -1,5 +1,6 @@
 import BalonParado from "./BalonParado.jsx";
 import PartidosBalance, { DesgloseBalance } from "./PartidosBalance.jsx";
+import BarraPizarra from "./BarraPizarra.jsx";
 import ControlesPizarra, { balonParado } from "./ControlesPizarra.jsx";
 import Rffm from "./Rffm.jsx";
 import EstadisticasRffm, { ParticipacionInicio, MinutosEquipo } from "./GoleadoresRffm.jsx";
@@ -10385,6 +10386,9 @@ function Whiteboard({ AC, lang, destinoChat, teamId, teamRec, isF7, pendingExId,
   const cajaCampo = full && huecoFull
     ? (() => { const w = Math.max(120, Math.min(huecoFull.w, huecoFull.h * ratioCampo)); return { width: Math.floor(w), height: Math.floor(w / ratioCampo), marginInline: "auto" }; })()
     : vertical ? { width: `min(100%, calc(max(380px, 100dvh - 300px) * ${ratioCampo.toFixed(4)}))`, marginInline: "auto" } : undefined;
+  // El eje vertical de la pantalla corresponde a -X cuando giramos el campo.
+  const recorrido = vertical ? VB.w - view.w : VB.h - view.h;
+  const conBarra = !full || (zoomPct > 100 && recorrido > 0);
   const Board = (
     <div className="relative" style={cajaCampo}>
     {/* En vertical se intercambian el encuadre y la proporción de la caja: el
@@ -10433,6 +10437,9 @@ function Whiteboard({ AC, lang, destinoChat, teamId, teamRec, isF7, pendingExId,
       </g>
     </svg>
     {ZoomPad}
+    {conBarra && <BarraPizarra lang={lang} full={full}
+      posicion={full ? (vertical ? 1 - view.x / recorrido : view.y / recorrido) : 0}
+      desplazar={p => setView(v => vertical ? { ...v, x: (1 - p) * recorrido } : { ...v, y: p * recorrido })} />}
     </div>
   );
 
@@ -10654,7 +10661,7 @@ function Whiteboard({ AC, lang, destinoChat, teamId, teamRec, isF7, pendingExId,
     if (lateral) {
       return (
         <div className="wb-pantalla fixed inset-0 z-50 flex" style={{ background: C.bg }}>
-          <div ref={huecoRef} className="flex-1 min-w-0 min-h-0 flex items-center justify-center">{Board}</div>
+          <div ref={huecoRef} style={{paddingRight:conBarra ? 34 : 0}} className="flex-1 min-w-0 min-h-0 flex items-center justify-center">{Board}</div>
           <div lang={lang} className="wb-lateral shrink-0 overflow-y-auto overscroll-contain">
             {Toolbar}
           </div>
@@ -10671,7 +10678,7 @@ function Whiteboard({ AC, lang, destinoChat, teamId, teamRec, isF7, pendingExId,
         <div className="wb-mandos shrink-0 overflow-y-auto overscroll-contain">{Toolbar}</div>
         <div className="flex-1 min-h-0 flex gap-2">
           {SquadPanel}
-          <div ref={huecoRef} className="flex-1 min-w-0 min-h-0 flex items-center justify-center">{Board}</div>
+          <div ref={huecoRef} style={{paddingRight:conBarra ? 34 : 0}} className="flex-1 min-w-0 min-h-0 flex items-center justify-center">{Board}</div>
         </div>
         <div className="shrink-0">{SquadStrip}</div>
         {RecCanvas}
@@ -10727,7 +10734,7 @@ function Whiteboard({ AC, lang, destinoChat, teamId, teamRec, isF7, pendingExId,
         <>
           <div className="flex gap-2 items-start">
             {SquadPanel}
-            <div className="flex-1 min-w-0">{Board}</div>
+            <div className="flex-1 min-w-0" style={{paddingRight:34}}>{Board}</div>
           </div>
           {SquadStrip}
         </>

@@ -2,11 +2,11 @@
 // producción. Los textos se conservan al publicar versiones posteriores.
 export const historial = [
   { fecha: "2026-12-16", version: "3.25.10",
-    es: "La pizarra tiene botones más pequeños. Con Mover, desliza el dedo por el césped para subir o bajar por la página.",
-    en: "The board has smaller buttons. With Move selected, swipe the pitch to scroll up or down the page.",
-    fr: "Les boutons du tableau sont plus petits. Avec Déplacer, balayez le terrain pour faire défiler la page.",
-    de: "Die Taktiktafel hat kleinere Tasten. Wähle Bewegen und wische über den Rasen, um die Seite zu scrollen.",
-    pt: "O quadro tem botões mais pequenos. Com Mover, deslize o dedo sobre o campo para percorrer a página." },
+    es: "La pizarra tiene botones más pequeños. Arrastra la barra derecha para subir o bajar sin mover fichas, incluso al dibujar.",
+    en: "The board has smaller buttons. Drag the bar on the right to scroll without moving players, even while drawing.",
+    fr: "Les boutons du tableau sont plus petits. Faites glisser la barre de droite pour défiler sans déplacer les pions, même en mode dessin.",
+    de: "Die Taktiktafel hat kleinere Tasten. Mit der Leiste rechts scrollst du auch beim Zeichnen, ohne Figuren zu verschieben.",
+    pt: "O quadro tem botões mais pequenos. Arraste a barra à direita para subir ou descer sem mover as peças, mesmo ao desenhar." },
   { fecha: "2026-12-16", version: "3.25.10",
     es: "En Mi cuenta, abre Ajustes y consulta las novedades por mes, fecha y versión.",
     en: "Open Settings in My account to browse updates by month, date and version.",

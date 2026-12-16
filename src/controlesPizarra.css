@@ -158,3 +158,24 @@ html:has(.wb-caja[open]) { overflow:hidden }
   .wb-mandos .wb-fila > button { padding-inline:14px; flex:none }
   .wb-mandos .wb-opciones { grid-column:1/-1; margin:0 }
 }
+
+/* Carril estrecho con una zona táctil que ocupa toda la banda derecha. */
+.wb-barra {
+  position:fixed; z-index:8; width:34px; margin:0; padding:0;
+  writing-mode:vertical-lr; direction:ltr; appearance:none; -webkit-appearance:none;
+  touch-action:none; cursor:ns-resize; border:none; border-radius:12px;
+  background:linear-gradient(#68867f,#68867f) center / 5px 100% no-repeat;
+  --tirador:linear-gradient(transparent 40%,#def5ff 40% 43%,transparent 43% 49%,#def5ff 49% 52%,transparent 52% 58%,#def5ff 58% 61%,transparent 61%) center / 12px 100% no-repeat #075575;
+}
+.wb-pantalla .wb-barra {
+  position:absolute; left:100%; top:50%; transform:translateY(-50%); height:min(65%,240px);
+}
+.wb-barra::-webkit-slider-thumb {
+  appearance:none; -webkit-appearance:none; width:24px; height:46px;
+  border:1px solid #9edfff; border-radius:12px; background:var(--tirador);
+}
+.wb-barra::-moz-range-thumb {
+  width:22px; height:44px; border:1px solid #9edfff; border-radius:12px; background:var(--tirador);
+}
+.wb-barra:active { filter:brightness(1.3) }
+.wb-barra:focus-visible { outline:2px solid #3aa4d6 }
