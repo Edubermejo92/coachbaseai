@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { historial, meses, novedadesDelMes } from "./novedadesMes.js";
 import "./novedades.css";
 
 const textos = {
@@ -20,7 +21,68 @@ const textos = {
     "Die Startseite passt sich an Training, Spiel oder Ruhetag an.", "Die Werkzeuge sind gruppiert und die Aufstellung hat mehr Kontrast.",
     "Wähle vier mobile Schnellzugriffe. Änderungen kannst du rückgängig machen und wiederholen.", "Die Neuigkeiten findest du jederzeit unter Mein Konto."],
 };
-export const tituloNovedades = lang => (textos[lang] || textos.es)[0];
+const etiquetas = {
+  es: ["Ajustes", "Novedades del mes", "Última actualización", "Mes"],
+  en: ["Settings", "Monthly updates", "Latest update", "Month"],
+  fr: ["Réglages", "Nouveautés du mois", "Dernière mise à jour", "Mois"],
+  de: ["Einstellungen", "Neuerungen des Monats", "Letztes Update", "Monat"],
+  pt: ["Definições", "Novidades do mês", "Última atualização", "Mês"],
+};
+
+export function AjustesNovedades({ lang, C, version, verUltima, cerrar }) {
+  const panel = useRef(null);
+  const [mes, setMes] = useState(meses[0]);
+  const [ajustes, titulo, ultima, elegir] = etiquetas[lang] || etiquetas.es;
+  const formato = opciones => new Intl.DateTimeFormat(lang, { ...opciones, timeZone:"UTC" });
+  const formatoMes = formato({ month:"long", year:"numeric" });
+  const formatoDia = formato({ day:"numeric", month:"long" });
+  const abrir = () => {
+    panel.current.showModal();
+    panel.current.scrollTop = 0;
+  };
+  return (
+    <section className="cb-news-settings" style={{"--linea":C.line, "--suave":C.panel2, color:C.chalk}}>
+      <h3 style={{color:C.dim}}>{ajustes}</h3>
+      <button type="button" className="cb-archivo" onClick={abrir} aria-haspopup="dialog">
+        <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+          <rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M7 14h3m-3 3h7"/>
+        </svg>
+        <span>{titulo}</span><span aria-hidden="true">›</span>
+      </button>
+      <button type="button" onClick={verUltima} aria-haspopup="dialog">
+        <span>{ultima}</span><span style={{color:C.dim}}>v{version} ›</span>
+      </button>
+      <dialog ref={panel} className="cb-news cb-mes" aria-labelledby="cb-titulo-mes" lang={lang}
+        style={{background:C.panel, color:C.chalk}} onClick={e=>{ if(e.target===panel.current) panel.current.close(); }}>
+        <div>
+          <header>
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="cb-titulo-mes">{titulo}</h2>
+              <button type="button" aria-label={cerrar} onClick={()=>panel.current.close()}>×</button>
+            </div>
+            <select aria-label={elegir} value={mes} onChange={e=>{ setMes(e.target.value); panel.current.scrollTop=0; }}>
+              {meses.map(m=><option key={m} value={m}>{formatoMes.format(new Date(m+"-01"))}</option>)}
+            </select>
+          </header>
+          <div className="cb-dias" role="region" aria-label={formatoMes.format(new Date(mes+"-01"))}>
+            {novedadesDelMes(mes).map(([fecha, cambios])=>(
+              <section key={fecha}>
+                <h3><time dateTime={fecha}>{formatoDia.format(new Date(fecha))}</time></h3>
+                <ul>
+                  {cambios.map(n=><li key={n.version+n.es}>
+                    <span className="cb-version" style={{color:C.dim}}>v{n.version}</span>
+                    <p>{n[lang] || n.es}</p>
+                  </li>)}
+                </ul>
+              </section>
+            ))}
+          </div>
+        </div>
+      </dialog>
+    </section>
+  );
+}
+
 
 // Cada compilación publicada lleva una ruta con hash, aunque no cambie la
 // versión de package.json. En desarrollo se usa la versión de la app.
@@ -77,7 +139,8 @@ export default function Novedades({ usuario, version, lang, C, manual, cerrarMan
     de: ["Im Vollbild hast du mehr Platz zum Verschieben der Spieler und zum Zeichnen.", "Unter Mehr kannst du Spielzüge speichern und exportieren. Standards und Beenden bleiben sichtbar.", "Beim Drücken einer Taste siehst du sofort eine Rückmeldung."],
     pt: ["Em ecrã inteiro, tem mais espaço para mover os jogadores e desenhar.", "Abra Mais para guardar ou exportar jogadas. Bola parada e Sair continuam visíveis.", "Os botões respondem visualmente ao toque."],
   }[lang];
-  const filas = [
+  const actuales = historial.filter(n => n.version === version).map(n => n[lang] || n.es);
+  const filas = actuales.length ? actuales : [
     ...(version === "3.25.9" && grupos ? campo : []),
     ...(version === "3.25.8" && grupos ? cambios : []),
     version==="3.25.5" && lang==="es" && rffm && "Inicio distingue los partidos de los goleadores de la RFFM y los minutos registrados en CoachBase. Las convocatorias ya no suman minutos.",

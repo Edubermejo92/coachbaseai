@@ -28,3 +28,40 @@ html:has(.cb-news[open]) { overflow: hidden; }
   text-align: center;
 }
 .cb-news button:focus-visible { outline: 3px solid #579efe; outline-offset: -3px; }
+
+.cb-news-settings { margin-bottom:18px }
+.cb-news-settings > h3 { font-size:.8rem; font-weight:700; letter-spacing:.09em; text-transform:uppercase; margin-bottom:7px }
+.cb-news-settings > button {
+  display:flex; align-items:center; gap:9px; width:100%; min-height:46px; text-align:left;
+  border:1px solid var(--linea); border-radius:11px; margin-top:6px; padding:9px 12px;
+  font-size:.875rem; line-height:1.35;
+}
+.cb-news-settings > button > :last-child { margin-left:auto; white-space:nowrap; flex:none }
+.cb-news-settings .cb-archivo { background:var(--suave); font-weight:700 }
+.cb-archivo svg { flex:none }
+.cb-archivo span:last-child { font-size:1.4rem; line-height:1 }
+.cb-mes { width:min(34rem,calc(100vw - 24px)); scrollbar-width:thin }
+.cb-mes header { position:sticky; top:0; z-index:1; padding:9px 16px 16px }
+.cb-mes h2 { font-size:1.16rem; line-height:1.3; font-weight:700 }
+.cb-mes header button { flex:none; width:44px; height:44px; font-size:24px; color:white; border-radius:12px }
+.cb-mes select {
+  display:block; width:100%; min-height:44px; margin-top:4px; padding:6px 10px;
+  font-size:1rem; font-weight:650; color:#103c32; background:#fff; border-radius:10px; color-scheme:light;
+}
+.cb-dias { padding:0 18px 14px }
+.cb-dias h3 { font-weight:700; font-size:1rem; padding:16px 0 6px }
+.cb-dias li {
+  display:flex; align-items:baseline; gap:12px; padding:12px 0;
+  border-bottom:1px solid var(--linea); font-size:.925rem; line-height:1.45;
+}
+.cb-version { background:var(--suave); padding:3px 6px; border-radius:6px; font-size:.78rem; font-weight:650; flex:none }
+@media (max-width:380px) {
+  .cb-dias li { flex-direction:column; gap:5px }
+  .cb-news-settings > button:not(.cb-archivo) { flex-wrap:wrap; gap:4px }
+}
+@media (max-height:440px) {
+  .cb-mes header { display:flex; align-items:center; gap:10px; padding:6px 10px }
+  .cb-mes header div { flex:1 }
+  .cb-mes select { width:46%; margin:0 }
+  .cb-mes h2 { font-size:1rem }
+}

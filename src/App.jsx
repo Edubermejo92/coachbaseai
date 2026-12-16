@@ -7,7 +7,7 @@ import { useState, useEffect, useRef, useMemo, useCallback, lazy, Suspense } fro
 import { createPortal } from "react-dom";
 import { amazonES as amz } from "./materialAfiliado.js";
 import { useMaterial, PreferenciasMaterial, SeleccionMaterial, personalizados } from "./MaterialAfiliado.jsx";
-import Novedades, { tituloNovedades } from "./Novedades.jsx";
+import Novedades, { AjustesNovedades } from "./Novedades.jsx";
 import InicioEquipo from "./InicioEquipo.jsx";
 import Navegacion, { AjustesNavegacion } from "./Navegacion.jsx";
 import { crearNavegacion, leerHistorial, editarAccesos } from "./navegacion.js";
@@ -17642,11 +17642,9 @@ export default function App() {
           📘 {t("gu.account")}
         </button>
 
-        <button type="button" onClick={() => setVerNovedades(true)}
-          className="w-full mb-4 min-h-11 flex justify-between items-center border rounded-lg px-3 text-sm"
-          style={{ borderColor: C.line, color: C.chalk }}>
-          <span>{tituloNovedades(lang)}</span><span>v{APP_VERSION} ›</span>
-        </button>
+        <AjustesNovedades lang={lang} C={C} version={APP_VERSION}
+          verUltima={() => setVerNovedades(true)} cerrar={t("p.close")} />
+
         {/* ---- MI EQUIPO ----
             Cambiarse de equipo es cosa de cada uno: la gente cambia a mitad de
             temporada y no puede depender de que el Master esté disponible. */}
