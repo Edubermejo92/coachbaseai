@@ -24,7 +24,14 @@ export default function ControlesPizarra({ C, t, lang, tools, tool, setTool, und
   const dialogo=useRef(null);
   const [titulo,eliminar,borrar,mover,dibujar,colocar,dorsal,girar,material,dibujo,trazo,vaciar,confirmar,balon]=textos[lang] || textos.es;
   const dibujos=["arrow","pass","dribble","free","zone","circle","text"];
-  const indicacion={erase:borrar,move:mover,dorsal,girar,text:colocar}[tool] || (dibujos.includes(tool)?dibujar:colocar);
+  const desplazar = {
+    es:"Desliza en el césped o arrastra una ficha.",
+    en:"Swipe the pitch to scroll or drag a player.",
+    fr:"Balayez le terrain ou déplacez un pion.",
+    de:"Zum Scrollen über den Rasen wischen oder eine Figur ziehen.",
+    pt:"Deslize no campo ou arraste uma peça.",
+  }[lang];
+  const indicacion={erase:borrar,move:full ? mover : desplazar || mover,dorsal,girar,text:colocar}[tool] || (dibujos.includes(tool)?dibujar:colocar);
   const actual=tool==="erase"?eliminar:tools.find(([id])=>id===tool)?.[1];
   const vars={"--wb-bg":C.panel,"--wb-soft":C.panel2,"--wb-fg":C.chalk,"--wb-dim":C.dim,"--wb-line":C.line,
     "--wb-danger":C.red,"--wb-active":C.mando,"--wb-on":C.sobre};

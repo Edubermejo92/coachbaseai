@@ -9833,8 +9833,7 @@ function Whiteboard({ AC, lang, destinoChat, teamId, teamRec, isF7, pendingExId,
 
   /* --- interacción --- */
   const TOKEN_TOOLS = { cone: "cone", disc: "disc", home: "home", away: "away", goal: "goal", neutral: "neutral", pica: "pica", escalera: "escalera", valla: "valla" };
-  const onTokenDown = (e, id) => {
-    e.stopPropagation();
+  const tocarFicha = (id) => {
     if (tool === "erase") { snap(); setTokens((ts) => ts.filter((x) => x.id !== id)); return; }
     /* Girar: la portería, la escalera y la valla se ponen en cualquier
        dirección, de 45 en 45 grados. */
@@ -9857,8 +9856,8 @@ function Whiteboard({ AC, lang, destinoChat, teamId, teamRec, isF7, pendingExId,
       setTokens((ts) => ts.map((x) => (x.id === id ? { ...x, label: v.trim().slice(0, 3) } : x)));
       return;
     }
-    if (tool === "move") { cancelAnimationFrame(tweenRef.current); snap(); drag.current = id; e.currentTarget.setPointerCapture?.(e.pointerId); }
   };
+  const dibujando = ["arrow", "pass", "dribble", "free", "zone", "circle"].includes(tool);
   const onDown = (e) => {
     const p = toVB(e);
     if (TOKEN_TOOLS[tool]) {
@@ -9875,10 +9874,10 @@ function Whiteboard({ AC, lang, destinoChat, teamId, teamRec, isF7, pendingExId,
       setShapes((s) => [...s, { id: uid.current++, tool: "text", pts: [p], text: txt, color, width }]);
       return;
     }
-    if (["arrow", "pass", "dribble", "free", "zone", "circle"].includes(tool)) setDraft({ tool, pts: [p, p], color, width });
+    if (dibujando) setDraft({ tool, pts: [p, p], color, width });
   };
   const onMove = (e) => {
-    if (drag.current != null) { const p = toVB(e); setTokens((ts) => ts.map((tk) => (tk.id === drag.current ? { ...tk, x: p.x, y: p.y } : tk))); return; }
+    if (drag.current != null) { const id = drag.current, p = toVB(e); setTokens((ts) => ts.map((tk) => (tk.id === id ? { ...tk, x: p.x, y: p.y } : tk))); return; }
     if (draft) { const p = toVB(e); setDraft((d) => (d.tool === "free" ? { ...d, pts: [...d.pts, p] } : { ...d, pts: [d.pts[0], p] })); }
   };
   const onUp = () => {
@@ -9891,28 +9890,31 @@ function Whiteboard({ AC, lang, destinoChat, teamId, teamRec, isF7, pendingExId,
     }
   };
 
-  /* --- gestos: 1 dedo dibuja, 2 dedos hacen zoom y desplazan --- */
+  // El navegador desplaza la página al deslizar sobre el césped. Las
+  // acciones de un toque esperan al levantar el dedo para poder cancelarlas.
+  const inicioGesto = useRef(null);
   const ptrs = useRef(new Map());
   const gesture = useRef(null);
   const midOf = () => { const [a, b] = [...ptrs.current.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; };
-  const onSvgDown = (e) => {
+  const onSvgDown = (e, objetivo = {}) => {
+    e.stopPropagation();
+    svgRef.current.setPointerCapture?.(e.pointerId);
     ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (ptrs.current.size === 2) {
       /* al aparecer el segundo dedo se anula lo que estuviera dibujando o
          arrastrando: el gesto pasa a ser zoom, no trazo */
-      setDraft(null); drag.current = null;
+      setDraft(null); drag.current = null; inicioGesto.current = null;
       const m = midOf();
       gesture.current = { d: m.d, mid: toSvg(m.x, m.y) };
       return;
     }
     if (ptrs.current.size > 1) return;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    try { onDown(e); } catch (err) { console.error(err); }
-    /* si TEXTO se cancela, libera el capture para que otros controles funcionen */
-    if (tool === "text") e.currentTarget.releasePointerCapture?.(e.pointerId);
+    inicioGesto.current = { ...objetivo, x:e.clientX, y:e.clientY };
+    if (dibujando && objetivo.ficha == null) onDown(e);
   };
   const onSvgMove = (e) => {
-    if (ptrs.current.has(e.pointerId)) ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (!ptrs.current.has(e.pointerId)) return;
+    ptrs.current.set(e.pointerId, { x:e.clientX, y:e.clientY });
     if (gesture.current && ptrs.current.size >= 2) {
       const m = midOf();
       const midSvg = toSvg(m.x, m.y);
@@ -9932,14 +9934,51 @@ function Whiteboard({ AC, lang, destinoChat, teamId, teamRec, isF7, pendingExId,
       gesture.current = { d: m.d, mid: midSvg };
       return;
     }
-    if (ptrs.current.size > 1) return;
+    const inicio = inicioGesto.current;
+    if (!inicio || ptrs.current.size !== 1) return;
+    if (!inicio.movido && Math.hypot(e.clientX-inicio.x, e.clientY-inicio.y) > (e.pointerType === "touch" ? 7 : 2)) {
+      inicio.movido = true;
+      if (tool === "move" && inicio.ficha != null) {
+        cancelAnimationFrame(tweenRef.current);
+        snap();
+        drag.current = inicio.ficha;
+      }
+    }
+    if (full && tool === "move" && inicio.ficha == null && zoomPct > 100 && inicio.movido) {
+      // Con el campo ampliado, sigue el dedo también en la vista vertical.
+      const origen = toSvg(inicio.x, inicio.y), punto = toSvg(e.clientX, e.clientY);
+      inicio.x = e.clientX; inicio.y = e.clientY;
+      setView(v => clampView({...v, x:v.x + origen.x - punto.x, y:v.y + origen.y - punto.y}));
+      return;
+    }
     onMove(e);
   };
   const onSvgUp = (e) => {
-    ptrs.current.delete(e.pointerId);
+    if (!ptrs.current.delete(e.pointerId)) return;
     if (ptrs.current.size < 2) gesture.current = null;
-    if (ptrs.current.size === 0) onUp();
+    const inicio = inicioGesto.current;
+    inicioGesto.current = null;
+    if (e.type === "pointercancel" || !inicio) {
+      drag.current = null; setDraft(null);
+      return;
+    }
+    onUp();
+    if (inicio.movido || Math.hypot(e.clientX-inicio.x, e.clientY-inicio.y) > 7) return;
+    if (inicio.ficha != null) tocarFicha(inicio.ficha);
+    else if (inicio.trazo != null) {
+      snap(); setShapes(ss => ss.filter(s => s.id !== inicio.trazo));
+    } else if (!dibujando && tool !== "move") onDown(e);
   };
+  // En SVG algunos navegadores ignoran touch-action en los grupos de fichas.
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (full || !svg) return;
+    const reservarGesto = e => {
+      if (e.cancelable && (e.touches.length >= 2 || e.target.closest?.("[data-wb-drag]"))) e.preventDefault();
+    };
+    svg.addEventListener("touchstart", reservarGesto, {passive:false});
+    return () => svg.removeEventListener("touchstart", reservarGesto);
+  }, [full, lateral, videoEj, elegir]);
   /* Zoom con rueda / trackpad. Va como listener nativo con passive:false porque
      React registra onWheel como pasivo y ahí preventDefault no haría nada. */
   useEffect(() => {
@@ -9962,7 +10001,7 @@ function Whiteboard({ AC, lang, destinoChat, teamId, teamRec, isF7, pendingExId,
     const common = {
       fill: "none", stroke: col, strokeWidth: sw, strokeLinecap: "round", strokeLinejoin: "round",
       style: { cursor: tool === "erase" ? "pointer" : "default" },
-      onPointerDown: (e) => { if (tool === "erase") { e.stopPropagation(); snap(); setShapes((x) => x.filter((z) => z.id !== s.id)); } },
+      onPointerDown: tool === "erase" ? e => onSvgDown(e, {trazo:s.id}) : undefined,
     };
     const k = s.id ?? "d";
     if (s.tool === "text") {
@@ -9970,7 +10009,7 @@ function Whiteboard({ AC, lang, destinoChat, teamId, teamRec, isF7, pendingExId,
         <text key={k} data-wb-up x={s.pts[0].x} y={s.pts[0].y} fill={col} fontSize={22 + sw * 2} fontFamily="Barlow Condensed, sans-serif" fontWeight="700"
           transform={textoDerecho(s.pts[0].x, s.pts[0].y)}
           style={{ cursor: tool === "erase" ? "pointer" : "default" }}
-          onPointerDown={(e) => { if (tool === "erase") { e.stopPropagation(); snap(); setShapes((x) => x.filter((z) => z.id !== s.id)); } }}>{s.text}</text>
+          onPointerDown={common.onPointerDown}>{s.text}</text>
       );
     }
     if (s.tool === "zone") {
@@ -10356,7 +10395,7 @@ function Whiteboard({ AC, lang, destinoChat, teamId, teamRec, isF7, pendingExId,
         máximo, la proporción sale exacta, el campo llena su caja y los
         controles de debajo no se salen de la pantalla. */}
     <svg ref={svgRef} viewBox={vertical ? `0 0 ${view.h} ${view.w}` : `${view.x} ${view.y} ${view.w} ${view.h}`}
-      className="w-full rounded-lg border touch-none select-none"
+      className={`w-full rounded-lg border select-none ${full || dibujando ? "touch-none" : "touch-pan-y"}`}
       style={{ borderColor: C.line, aspectRatio: vertical ? `${base.h}/${base.w}` : `${base.w}/${base.h}`, background: cesped.a, filter: `brightness(${bright})`, maxHeight: full && !huecoFull ? "72vh" : undefined, height: full && huecoFull ? "100%" : undefined }}
       onPointerDown={onSvgDown} onPointerMove={onSvgMove} onPointerUp={onSvgUp} onPointerCancel={onSvgUp}>
       <defs>
@@ -10385,7 +10424,7 @@ function Whiteboard({ AC, lang, destinoChat, teamId, teamRec, isF7, pendingExId,
       {shapes.map((s) => drawShape(s, false))}
       {draft && drawShape(draft, true)}
       {tokens.map((tk) => (
-        <g key={tk.id} onPointerDown={(e) => onTokenDown(e, tk.id)} style={{ cursor: tool === "move" ? "grab" : tool === "erase" || tool === "dorsal" ? "pointer" : "default" }}>
+        <g key={tk.id} data-wb-drag={tool === "move" ? "" : undefined} onPointerDown={e => onSvgDown(e, {ficha:tk.id})} style={{ touchAction:tool === "move" ? "none" : "auto", cursor: tool === "move" ? "grab" : tool === "erase" || tool === "dorsal" ? "pointer" : "default" }}>
           {/* Área de toque invisible: sin esto la ficha mide ~7 px reales en móvil */}
           <circle cx={tk.x} cy={tk.y} r="34" fill="transparent" />
           <FichaPizarra tk={tk} colores={colores} k={escalaFichas} textoTransform={textoDerecho(tk.x, tk.y)} />
@@ -10439,8 +10478,8 @@ function Whiteboard({ AC, lang, destinoChat, teamId, teamRec, isF7, pendingExId,
   const AvisoPizarra = !videoEj && !elegir && (
     <div className="mb-2 sm:mb-3 sm:rounded-lg sm:border sm:p-3" style={{ borderColor: AC, background: C.panel2 }}>
       <div className="hidden sm:block text-sm font-semibold mb-2" style={{ color: C.chalk }}>⚽ {t("w.introMsg")}</div>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-        <div className="col-span-2 sm:col-span-1 flex gap-2">{selectorABP}<div className="bp-chat empty:hidden" ref={destinoChat}/></div>
+      <div className="wb-accesos grid grid-cols-2 sm:grid-cols-3 gap-1">
+        <div className="col-span-2 sm:col-span-1 flex gap-1">{selectorABP}<div className="bp-chat empty:hidden" ref={destinoChat}/></div>
         <button onClick={() => setElegir("partido")} className="min-h-11 p-1.5 rounded-lg text-sm leading-tight font-semibold" style={{ background: AC, color: C.sobre }}>⚽ {t("w.matchSituations")}</button>
         <button onClick={() => setElegir("entreno")} className="min-h-11 p-1.5 rounded-lg border text-sm leading-tight font-semibold" style={{ borderColor: AC, color: AC }}>🎯 {t("w.pickTraining")}</button>
       </div>

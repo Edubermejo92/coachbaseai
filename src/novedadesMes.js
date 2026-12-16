@@ -2,6 +2,12 @@
 // producción. Los textos se conservan al publicar versiones posteriores.
 export const historial = [
   { fecha: "2026-12-16", version: "3.25.10",
+    es: "La pizarra tiene botones más pequeños. Con Mover, desliza el dedo por el césped para subir o bajar por la página.",
+    en: "The board has smaller buttons. With Move selected, swipe the pitch to scroll up or down the page.",
+    fr: "Les boutons du tableau sont plus petits. Avec Déplacer, balayez le terrain pour faire défiler la page.",
+    de: "Die Taktiktafel hat kleinere Tasten. Wähle Bewegen und wische über den Rasen, um die Seite zu scrollen.",
+    pt: "O quadro tem botões mais pequenos. Com Mover, deslize o dedo sobre o campo para percorrer a página." },
+  { fecha: "2026-12-16", version: "3.25.10",
     es: "En Mi cuenta, abre Ajustes y consulta las novedades por mes, fecha y versión.",
     en: "Open Settings in My account to browse updates by month, date and version.",
     fr: "Dans Mon compte, ouvrez Réglages pour consulter les nouveautés par mois, date et version.",
