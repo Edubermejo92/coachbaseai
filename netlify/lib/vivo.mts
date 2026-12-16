@@ -8,7 +8,7 @@
    Lo que sale al público lo compone limpiarDatos: una lista cerrada de
    campos, recortados. Nada de plantilla, notas, estadísticas ni datos de los
    jugadores más allá del nombre de quien marca, asiste, entra o sale, como lo
-   haya elegido el entrenador (nombre e inicial, completo o solo el dorsal).
+   haya elegido el entrenador (nombre e inicial o solo el dorsal).
 
    Un enlace por equipo: sirve para todos los partidos hasta que el
    entrenador lo desactiva, y entre partido y partido sigue enseñando el
@@ -33,6 +33,14 @@ const escudo = (v: unknown) => {
   return /^https:\/\/[^\s"'<>]+$/.test(s) || /^\/[A-Za-z0-9._\-/]+$/.test(s) ? s.slice(0, 1500) : "";
 };
 
+// Aplica la misma privacidad al guardar, a los avisos y a los enlaces
+// antiguos, que podían haberse guardado con apellidos completos.
+const nombrePublico = (valor: unknown) => {
+  const texto = txt(valor, 60);
+  if (/^Nº \d{1,3}$/.test(texto)) return texto;
+  const [nombre, apellido] = texto.split(/\s+/);
+  return apellido ? nombre + " " + apellido[0] + "." : nombre;
+};
 export function limpiarDatos(d: any) {
   const ahora = Date.now();
   const r = d?.reloj || {};
@@ -41,16 +49,17 @@ export function limpiarDatos(d: any) {
     id: txt(g?.id, 40) || String(i),
     lado: g?.lado === "them" ? "them" : "us",
     min: txt(g?.min, 8),
-    nombre: g?.lado === "them" ? "" : txt(g?.nombre, 60),
-    asist: g?.lado === "them" ? "" : txt(g?.asist, 60),
+    nombre: g?.lado === "them" ? "" : nombrePublico(g?.nombre),
+    asist: g?.lado === "them" ? "" : nombrePublico(g?.asist),
     /* La foto del goleador (enlace firmado de Supabase) y su dorsal, para el
        clip de gol de la página pública. Solo si el entrenador lo deja
        activado en el panel de retransmitir; nunca del rival. */
-    foto: g?.lado === "them" ? "" : (/^https:\/\/[^\s"'<>]+$/.test(String(g?.foto || "")) ? String(g.foto).slice(0, 1500) : ""),
+    foto: d?.fotos !== true || g?.lado === "them" ? "" : (/^https:\/\/[^\s"'<>]+$/.test(String(g?.foto || "")) ? String(g.foto).slice(0, 1500) : ""),
     dorsal: g?.lado === "them" ? "" : txt(g?.dorsal, 4),
   }));
   return {
     v: 1,
+    fotos: d?.fotos === true,
     lang: IDIOMAS.includes(d?.lang) ? d.lang : "es",
     partido: txt(d?.partido, 120),
     nos: { nombre: txt(d?.nos?.nombre, 80), sub: txt(d?.nos?.sub, 40), escudo: escudo(d?.nos?.escudo) },
@@ -76,7 +85,7 @@ export function limpiarDatos(d: any) {
     tarjetas: (Array.isArray(d?.tarjetas) ? d.tarjetas : []).slice(0, 40).map((c: any, i: number) => ({
       id: txt(c?.id, 40) || `t${i}`,
       min: txt(c?.min, 8),
-      nombre: txt(c?.nombre, 60),
+      nombre: nombrePublico(c?.nombre),
       card: ["amarilla", "roja", "azul"].includes(c?.card) ? c.card : "amarilla",
     })),
     /* Los cambios: minuto, quién entra y quién sale (con el formato de
@@ -85,8 +94,8 @@ export function limpiarDatos(d: any) {
     cambios: (Array.isArray(d?.cambios) ? d.cambios : []).slice(0, 30).map((c: any, i: number) => ({
       id: txt(c?.id, 40) || `c${i}`,
       min: txt(c?.min, 8),
-      entra: txt(c?.entra, 60),
-      sale: txt(c?.sale, 60),
+      entra: nombrePublico(c?.entra),
+      sale: nombrePublico(c?.sale),
     })),
     t: ahora,
   };
@@ -146,6 +155,12 @@ export function avisosNuevos(codigo: string, viejo: any, nuevo: any) {
 const fila = async (codigo: string) =>
   (await rest(`retransmisiones?select=codigo,equipo,datos,activa,actualizado&codigo=eq.${enc(codigo)}`))[0] || null;
 const json = (s: string) => { try { return JSON.parse(s || "{}"); } catch { return {}; } };
+const paraFamilias = (s: string) => {
+  const d = json(s);
+  if (!d?.v) return null;
+  // Leer un resultado anterior nunca debe renovar su hora de publicación.
+  return { ...limpiarDatos(d), t: d.t };
+};
 const nuevoCodigo = () => {
   const abc = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
   const b = crypto.getRandomValues(new Uint8Array(16));
@@ -187,7 +202,7 @@ export async function leerPublico(codigo: string) {
   if (!CODIGO_OK.test(codigo)) return null;
   const f = await fila(codigo);
   if (!f) return null;
-  return { ok: true, activa: !!f.activa, datos: f.activa ? json(f.datos) : null, clave: f.activa ? await clavePublica().catch(() => "") : "" };
+  return { ok: true, activa: !!f.activa, datos: f.activa ? paraFamilias(f.datos) : null, clave: f.activa ? await clavePublica().catch(() => "") : "" };
 }
 
 /* ---------- lo que ve quien es del equipo, dentro de la app ---------- */
@@ -196,7 +211,7 @@ export async function leerPublico(codigo: string) {
 export async function activaDeEquipo(equipo: string) {
   const f = (await rest(`retransmisiones?select=codigo,datos&equipo=eq.${enc(equipo)}&activa=eq.true&order=creado.desc&limit=1`))[0];
   if (!f) return { ok: true, activa: false, codigo: null, datos: null };
-  return { ok: true, activa: true, codigo: f.codigo, datos: json(f.datos) };
+  return { ok: true, activa: true, codigo: f.codigo, datos: paraFamilias(f.datos) };
 }
 
 export async function suscribirPublico(codigo: string, sub: any) {
@@ -217,6 +232,6 @@ export async function suscribirPublico(codigo: string, sub: any) {
 
 export async function desuscribirPublico(codigo: string, endpoint: string) {
   if (!CODIGO_OK.test(codigo) || !endpoint) return { ok: true };
-  await rest(`vivo_avisos?codigo=eq.${enc(codigo)}&endpoint=eq.${enc(endpoint)}`, { method: "DELETE" }).catch(() => {});
+  await rest(`vivo_avisos?codigo=eq.${enc(codigo)}&endpoint=eq.${enc(endpoint)}`, { method: "DELETE" });
   return { ok: true };
 }

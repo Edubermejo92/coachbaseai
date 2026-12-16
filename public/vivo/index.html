@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B1F3E">
+<meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <title>Partido en directo · CoachBase AI</title>
 <link rel="icon" type="image/png" href="/favicon.png">
@@ -49,19 +50,7 @@
   .goles { height: 74px; display: flex; align-items: center; gap: 12px; font-size: 68px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; padding: 0 4px; }
   .goles .guion { color: var(--verde); font-size: 40px; }
   .pen { color: var(--tenue); font-size: 14px; font-weight: 700; margin-top: 10px; }
-  .min { color: var(--verde); font-size: 30px; font-weight: 800; margin-top: 18px; font-variant-numeric: tabular-nums; }
-  .parte { color: var(--tenue); font-size: 15px; font-weight: 600; margin-top: 2px; }
-  h2 { margin: 26px 16px 12px; font-size: 14px; font-weight: 800; letter-spacing: .26em; color: var(--verde); text-transform: uppercase; }
-  .gol-fila { display: flex; align-items: stretch; margin: 0 0 6px; background: var(--fila); min-height: 62px; }
-  .gol-fila.rival { background: var(--fila2); }
-  .gol-fila .m { width: 66px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 800;
-    background: var(--verde); color: var(--oscuro); font-variant-numeric: tabular-nums; }
-  .gol-fila.rival .m { background: var(--fila); color: var(--tinta); }
-  .gol-fila .t { padding: 10px 16px; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
-  .gol-fila .n { font-size: 17px; font-weight: 800; }
-  .gol-fila .a { font-size: 13px; font-weight: 500; color: var(--tenue); margin-top: 2px; }
-  .vacio { margin: 0 16px; color: var(--tenue); font-size: 14px; }
-  .avisos { padding: 0 16px; }
+  .avisos { padding: 14px 0 4px; }
   .btn { width: 100%; border: 0; border-radius: 10px; padding: 17px 16px; font: inherit; font-size: 17px; font-weight: 800; cursor: pointer;
     background: var(--verde); color: var(--oscuro); }
   .btn.hecho { background: transparent; color: var(--verde); box-shadow: inset 0 0 0 2px var(--verde); }
@@ -111,10 +100,6 @@
   @keyframes baja { from { transform: translateY(-40px); opacity: 0; } to { transform: none; opacity: .9; } }
   @media (prefers-reduced-motion: reduce) { .clip, .clip * { animation: none !important; } }
   /* Cambios: en la lista, flecha verde el que entra y roja el que sale. */
-  .cambio-fila { display: flex; align-items: stretch; margin: 0 0 6px; background: var(--fila2); min-height: 58px; }
-  .cambio-fila .m { width: 66px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 800;
-    background: var(--fila); color: var(--tinta); font-variant-numeric: tabular-nums; }
-  .cambio-fila .t { padding: 8px 16px; display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; }
   .lado { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 800; min-width: 0; }
   .lado.sale { color: var(--tenue); font-weight: 600; }
   .lado span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -135,6 +120,53 @@
   @keyframes rotulo { 0% { transform: translateY(150%); opacity: 0; } 8% { transform: none; opacity: 1; } 90% { transform: none; opacity: 1; } 100% { transform: translateY(150%); opacity: 0; } }
   @keyframes desliza { from { transform: translateX(-22px); opacity: 0; } to { transform: none; opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .rotulo, .rotulo .lado, .golazo { animation: none !important; } }
+  /* La cabecera del partido y el minuto a minuto comparten el ancho. */
+  :root { --verde:#baf37b; --tenue:#bdcde3; --fondo:#081729; --panel:#102743; }
+  main { padding: 0 12px 26px; max-width:620px }
+  .cab { font-size:12px; letter-spacing:.03em; text-transform:none; padding:16px 4px 12px; overflow-wrap:anywhere }
+  .hero { border-radius:20px; padding:16px 10px 12px; border:1px solid #264362;
+    background:radial-gradient(ellipse at top,#193d57,transparent 85%), var(--panel) }
+  .fase,.conexion,.titulo,summary { display:flex; align-items:center; gap:8px }
+  .fase { justify-content:center; flex-wrap:wrap; font-weight:700; font-size:13px }
+  .pill { font-size:11px; letter-spacing:.06em; padding:6px 10px; gap:6px }
+  .pill .punto { width:6px; height:6px }
+  .min { font-variant-numeric:tabular-nums; color:var(--verde); font-size:18px }
+  .marcador { margin:18px 0 14px; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) }
+  .eq { gap:8px }
+  .nom { font-size:clamp(13px,3.8vw,16px); max-width:100%; text-wrap:balance }
+  .esc,.esc .letra { width:54px; height:54px }
+  .esc .letra { font-size:23px; border:1px solid #89b6d6; background:#244b69 }
+  .goles { height:54px; font-size:clamp(34px,11vw,56px); gap:6px; padding:0 }
+  .goles .guion { font-size:26px }
+  .pen { margin:0 0 10px; color:var(--verde) }
+  .conexion { justify-content:center; border-top:1px solid #ffffff20; padding-top:10px; font-size:12px; color:var(--tenue); flex-wrap:wrap }
+  .conexion:empty { display:none }
+  .error .conexion { color:#ffd084 }
+  .error .pill { background:#ffd084 }
+  .error .punto { display:none }
+  .reintentar { background:#fff1; color:inherit; border:1px solid currentColor; border-radius:10px; font:inherit; padding:8px 12px; cursor:pointer }
+  details { margin:10px 0 18px; border:1px solid #29415e; padding:0 13px 4px; border-radius:14px; background:#10233a }
+  summary { list-style:none; cursor:pointer; font-size:14px; font-weight:700; min-height:44px }
+  summary::-webkit-details-marker { display:none }
+  summary::before { content:""; width:9px; height:9px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); margin:0 5px 4px 2px }
+  details[open] summary::before { transform:rotate(225deg); margin-bottom:-5px }
+  summary small { margin-left:auto; color:var(--verde) }
+  .btn { font-size:15px; padding:13px 10px }
+  .quitar { padding:8px 4px }
+  .titulo { margin:18px 3px 8px; font-size:18px; letter-spacing:-.02em }
+  .titulo::after { content:""; height:1px; background:#29415e; flex:1 }
+  .vacio { color:var(--tenue); font-size:14px }
+  .evento { display:grid; grid-template-columns:52px 32px 1fr; gap:8px; padding:14px 0; align-items:start; border-bottom:1px solid #20354a }
+  .evento time { font-size:14px; font-weight:800; font-variant-numeric:tabular-nums; text-align:center; padding-top:5px }
+  .evento .tipo { background:#193751; border-radius:50%; font-size:16px; height:32px; display:grid; place-items:center }
+  .evento .detalle { min-width:0; overflow-wrap:anywhere; line-height:1.4; font-weight:700; font-size:15px }
+  .evento small { display:block; font-size:13px; font-weight:500; color:var(--tenue); margin:2px 0 }
+  .evento .gol { color:var(--verde) }
+  .evento .lado span:last-child { white-space:normal }
+  .golazo .grito { font-size:clamp(28px,9vw,46px); overflow-wrap:anywhere }
+  .golazo { max-height:90dvh; overflow:auto }
+  button:active,summary:active { filter:brightness(.85) }
+  @media (prefers-reduced-motion: reduce) { .pill .punto { animation:none } }
 </style>
 </head>
 <body>
@@ -202,17 +234,27 @@
       gone: "Esta transmissão já não está ativa", goneSub: "A ligação foi desativada. Pede a nova à tua equipa.", notFound: "Não encontramos este jogo", notFoundSub: "Verifica se a ligação está completa.",
       offline: "Sem ligação. A tentar de novo…", footer: "Transmissão em direto com {app}", penalties: "Penáltis: {a}-{b}" },
   };
-  let lang = (navigator.language || "es").slice(0, 2);
-  if (!TX[lang]) lang = "es";
+  const extras = {
+    es:["Minuto a minuto","Aún no hay jugadas registradas.","Gol","Comprobado a las","Sin actualizar","Reintentar","Avisos y sonido","Activados","No se pudieron quitar los avisos.","Reloj parado","Demostración","Tarjeta amarilla","Tarjeta roja","Tarjeta azul"],
+    en:["Match timeline","No events recorded yet.","Goal","Checked at","Not updating","Try again","Alerts and sound","On","Could not turn off alerts.","Clock paused","Demo","Yellow card","Red card","Blue card"],
+    fr:["Fil du match","Aucune action enregistrée.","But","Vérifié à","Mise à jour interrompue","Réessayer","Alertes et son","Activées","Impossible de désactiver les alertes.","Chrono arrêté","Démo","Carton jaune","Carton rouge","Carton bleu"],
+    de:["Liveticker","Noch keine Ereignisse erfasst.","Tor","Geprüft um","Keine Aktualisierung","Erneut versuchen","Meldungen und Ton","Aktiv","Meldungen konnten nicht deaktiviert werden.","Uhr angehalten","Demo","Gelbe Karte","Rote Karte","Blaue Karte"],
+    pt:["Minuto a minuto","Ainda não há lances registados.","Golo","Verificado às","Sem atualização","Tentar de novo","Avisos e som","Ativos","Não foi possível desativar os avisos.","Relógio parado","Demonstração","Cartão amarelo","Cartão vermelho","Cartão azul"],
+  };
+  let preferido;
+  try { preferido = localStorage.getItem("cb_lang"); } catch {}
+  const lang = [q.get("lang"), preferido, navigator.language?.slice(0,2), "es"].find(l => Object.hasOwn(TX,l));
+  document.documentElement.lang = lang;
+  const [timeline, vacio, gol, comprobado, sinDatos, reintentar, ajustes, activos, falloBaja, pausa, ejemplo, amarilla, roja, azul] = extras[lang];
   const t = (k, v = {}) => (TX[lang][k] || TX.es[k] || k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
 
   /* ---------- utilidades ---------- */
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const EN_JUEGO = ["p1", "p2", "pr1", "pr2", "pen"];
-  const minutoDe = (d) => {
+  const minutoDe = (d, ahora = Date.now()) => {
     const r = d.reloj || {};
-    const secs = (r.base || 0) + (r.desde ? Math.max(0, (Date.now() - r.desde) / 1000) : 0);
+    const secs = (r.base || 0) + (r.desde ? Math.max(0, (ahora - r.desde) / 1000) : 0);
     const el = Math.floor(secs / 60), len = r.periodLen || 35, over = el - len;
     if (over > 0) return `${(r.periodBase || 0) + len}+${over}`;
     return String((r.periodBase || 0) + Math.max(r.desde ? 1 : 0, el));
@@ -286,6 +328,44 @@
 
   /* ---------- pintar ---------- */
   let datos = null, clavePush = "", primera = true, vistos = new Set(), vistosCambios = new Set(), partidoVisto = "", firma = "";
+  // 35+2 va detrás de 35 y antes de 36. Los eventos sin minuto van al final.
+  const orden = e => {
+    const m = /^(\d+)(?:\s*\+\s*(\d+))?/.exec(e.min);
+    return m ? Number(m[1]) * 1000 + Number(m[2] || 0) : -1;
+  };
+  const jugadas = d => {
+    const lista = [];
+    const agregar = (e, icono, detalle) => lista.push({ min:e.min, icono, detalle });
+    for (const g of d.goles || []) {
+      const propio = g.lado === "us";
+      const equipo = propio ? d.nos : d.rival;
+      agregar(g, "⚽", `<div class="${propio ? "gol" : ""}">${esc(gol)} · ${esc(equipo?.nombre)}</div>
+        ${propio && g.nombre ? esc(g.nombre) : ""}
+        ${propio && g.asist ? `<small>${esc(t("assist",{n:g.asist}))}</small>` : ""}`);
+    }
+    for (const c of d.tarjetas || []) {
+      const [icono,nombre] = c.card === "roja" ? ["🟥",roja] : c.card === "azul" ? ["🟦",azul] : ["🟨",amarilla];
+      agregar(c,icono,`${esc(nombre)}<small>${esc(c.nombre)}</small>`);
+    }
+    for (const c of d.cambios || []) {
+      agregar(c,"⇄",`${esc(t("sub"))}
+        <small>↑ ${esc(t("subIn"))} · ${esc(c.entra || "—")}</small>
+        ${c.sale ? `<small>↓ ${esc(t("subOut"))} · ${esc(c.sale)}</small>` : ""}`);
+    }
+    return lista.reverse().sort((a,b) => orden(b)-orden(a)).map(e => `
+      <div class="evento"><time>${e.min ? esc(e.min)+"′" : "—"}</time>
+      <span class="tipo" aria-hidden="true">${e.icono}</span><div class="detalle">${e.detalle}</div></div>`).join("");
+  };
+  let ultimaLectura = 0, fallos = 0;
+  const conexion = () => {
+    if (!$("conexion")) return;
+    $("app").classList.toggle("error", !!fallos);
+    const hora = new Date(ultimaLectura).toLocaleTimeString(lang,{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+    $("conexion").innerHTML = demo ? ejemplo : `${comprobado} ${esc(hora)}${fallos ? botonReintentar() : ""}`;
+    const pill = $("estado");
+    $("estadoTexto").textContent = fallos ? sinDatos : pill.dataset.estado;
+    if ($("min")) $("min").textContent = minutoDe(datos, fallos ? ultimaLectura : Date.now())+"′";
+  };
   const pintar = () => {
     const d = datos;
     const nos = d.nos || {}, riv = d.rival || {};
@@ -300,45 +380,45 @@
     else if (est === "descanso") parte = t("descanso");
     else if (est === "final") parte = t("final");
     else parte = d.hora ? t("startsAt", { h: d.hora }) : t("previa");
-    const goles = (d.goles || []).map((g) => g.lado === "us"
-      ? `<div class="gol-fila"><div class="m">${esc(g.min)}′</div><div class="t"><div class="n">${esc(g.nombre || nos.nombre)}</div>${g.asist ? `<div class="a">${esc(t("assist", { n: g.asist }))}</div>` : ""}</div></div>`
-      : `<div class="gol-fila rival"><div class="m">${esc(g.min)}′</div><div class="t"><div class="n">${esc(t("goalOf", { e: riv.nombre }))}</div></div></div>`).join("");
-    /* Tarjetas: minuto, color y a quién (solo de los nuestros). */
-    const tarjetas = (d.tarjetas || []).map((c) => `<div class="cambio-fila"><div class="m">${esc(c.min)}′</div><div class="t"><div class="lado"><span>${c.card === "roja" ? "🟥" : c.card === "azul" ? "🟦" : "🟨"}</span><span>${esc(c.nombre || "")}</span></div></div></div>`).join("");
-    const cambios = (d.cambios || []).map((c) => `<div class="cambio-fila"><div class="m">${esc(c.min)}′</div><div class="t">
-      <div class="lado entra"><span class="flecha entra" aria-label="${esc(t("subIn"))}">▲</span><span>${esc(c.entra || "—")}</span></div>
-      ${c.sale ? `<div class="lado sale"><span class="flecha sale" aria-label="${esc(t("subOut"))}">▼</span><span>${esc(c.sale)}</span></div>` : ""}</div></div>`).join("");
+    const previa = est === "previa";
+    const eventos = previa ? "" : jugadas(d);
+    const abierto = $("preferencias")?.open;
+    const foco = document.activeElement?.id;
+    const estado = min && !d.reloj?.desde ? pausa : pill[1];
+    document.title = [A.nombre, previa ? "vs" : gA+"–"+gB, B.nombre, "· CoachBase AI"].join(" ");
     $("app").innerHTML = `
       <header class="cab">${linea1 ? `<div>${linea1}</div>` : ""}${d.lugar ? `<div>${esc(d.lugar)}</div>` : ""}</header>
       <section class="hero">
-        <span class="pill ${pill[0]}"><span class="punto"></span>${esc(pill[1])}</span>
+        <div class="fase"><span id="estado" class="pill ${pill[0]}" data-estado="${esc(estado)}"><span class="punto"></span><span id="estadoTexto" role="status">${esc(estado)}</span></span>
+          ${min ? `<span class="min" id="min">${esc(min)}</span>` : ""}
+          ${est === "final" || est === "descanso" ? "" : esc(parte)}
+        </div>
         <div class="marcador">
           <div class="eq"><div class="esc">${escudoHTML(A)}</div><div class="nom">${esc(A.nombre)}${A.sub ? `<small>${esc(A.sub)}</small>` : ""}</div></div>
-          <div class="goles"><span>${gA}</span><span class="guion">–</span><span>${gB}</span></div>
+          <div class="goles" aria-live="polite" aria-atomic="true">${previa ? '<span class="guion">vs</span>' : `<span>${esc(gA)}</span><span class="guion">–</span><span>${esc(gB)}</span>`}</div>
           <div class="eq"><div class="esc">${escudoHTML(B)}</div><div class="nom">${esc(B.nombre)}${B.sub ? `<small>${esc(B.sub)}</small>` : ""}</div></div>
         </div>
-        ${d.pen ? `<div class="pen">${esc(t("penalties", { a: d.casa !== false ? d.pen.us : d.pen.them, b: d.casa !== false ? d.pen.them : d.pen.us }))}</div>` : ""}
-        ${min ? `<div class="min" id="min">${esc(min)}</div>` : ""}
-        <div class="parte">${esc(parte)}</div>
+        ${!previa && d.pen ? `<div class="pen">${esc(t("penalties", { a: d.casa !== false ? d.pen.us : d.pen.them, b: d.casa !== false ? d.pen.them : d.pen.us }))}</div>` : ""}
+        <div id="conexion" class="conexion"></div>
       </section>
-      <h2>${esc(t("goals"))}</h2>
-      ${goles || `<p class="vacio">${esc(t("noGoals"))}</p>`}
-      ${cambios ? `<h2>${esc(t("subs"))}</h2>${cambios}` : ""}
-      ${tarjetas ? `<h2>${esc(t("cards"))}</h2>${tarjetas}` : ""}
-      <h2>${esc(t("alerts"))}</h2>
+      <details id="preferencias" ${abierto ? "open" : ""}>
+      <summary id="resumen">${ajustes}<small id="activo"></small></summary>
       <div class="avisos">
         <button class="btn" id="avisar">${esc(t("notify"))}</button>
         <p class="nota" id="avisoNota">${esc(t("notifyNote"))}</p>
         <label class="chk"><input type="checkbox" id="sonido" ${sonido ? "checked" : ""}> ${esc(t("sound"))}</label>
       </div>
+      </details>
+      ${previa ? "" : `<h2 class="titulo">${timeline}</h2><section aria-live="polite">${eventos || `<p class="vacio">${vacio}</p>`}</section>`}
       <footer>${t("footer", { app: '<a href="/">CoachBase AI</a>' })}</footer>`;
     arreglarEscudos();
     $("sonido").onchange = (e) => { sonido = e.target.checked; despertarAudio(); try { localStorage.setItem(LS_SONIDO, sonido ? "1" : "0"); } catch {} };
     $("avisar").onclick = avisarme;
     pintarBotonAvisos();
+    if (foco) $(foco)?.focus({ preventScroll:true });
   };
   /* El minuto corre solo entre lectura y lectura. */
-  setInterval(() => { if (datos && $("min") && EN_JUEGO.includes(datos.estado)) $("min").textContent = `${minutoDe(datos)}′`; }, 1000);
+  setInterval(() => { if (!fallos && datos && $("min") && EN_JUEGO.includes(datos.estado)) $("min").textContent = `${minutoDe(datos)}′`; }, 1000);
 
   const mostrarGol = (g) => {
     const d = datos, nos = d.nos || {}, riv = d.rival || {};
@@ -393,12 +473,13 @@
     const cambiosNuevos = (d.cambios || []).filter((c) => !vistosCambios.has(c.id) && mismo && !primera);
     vistosCambios = new Set((d.cambios || []).map((c) => c.id));
     partidoVisto = d.partido;
-    if (d.lang && TX[d.lang]) { lang = d.lang; document.documentElement.lang = lang; }
+    ultimaLectura = Date.now();
     datos = d;
     /* Solo se repinta si algo ha cambiado: el minuto corre solo (abajo). */
     const f = JSON.stringify({ ...d, t: 0 });
     if (f !== firma) { firma = f; pintar(); }
-    if (nuevos.length) mostrarGol(nuevos[nuevos.length - 1]);
+    conexion();
+    if (nuevos.length && d.estado !== "final") mostrarGol(nuevos[nuevos.length - 1]);
     if (cambiosNuevos.length) mostrarCambio(cambiosNuevos[cambiosNuevos.length - 1]);
     primera = false;
   };
@@ -407,34 +488,51 @@
   /* ---------- lectura periódica ---------- */
   /* Sin "no-store": la petición tiene que poder salir de la caché de la CDN
      (3 s), que es lo que aguanta a un grupo entero preguntando a la vez. */
-  let fallos = 0, siguiente = 0, enCurso = false;
-  const leer = async () => {
-    clearTimeout(siguiente);
-    if (demo || enCurso) return;
-    enCurso = true;
-    let seguir = true;
-    try {
-      const r = await fetch(`${API}&c=${encodeURIComponent(codigo)}`);
-      if (r.status === 404) { pagina(t("notFound"), t("notFoundSub")); seguir = false; }
-      else {
-        const j = await r.json();
-        fallos = 0;
-        if (!j.activa) { pagina(t("gone"), t("goneSub")); seguir = false; }
-        else {
-          clavePush = j.clave || clavePush;
-          if (j.datos && j.datos.v) recibir(j.datos);
-          else if (!datos) pagina(t("soon"), t("soonSub"));
-        }
-      }
-    } catch {
-      fallos++;
-      if (!datos) pagina(t("offline"), "");
-    }
-    enCurso = false;
-    if (seguir) siguiente = setTimeout(leer, document.hidden ? 15000 : fallos ? 8000 : 4000);
+  let siguiente = 0, enCurso = false, cerrado = false;
+  const botonReintentar = () => `<button class="reintentar" type="button">${reintentar}</button>`;
+  $("app").addEventListener("click", e => { if (e.target.closest(".reintentar")) leer(); });
+  const cerrar = existe => {
+    cerrado = true;
+    datos = null;
+    $("capa").hidden = true;
+    $("capa").replaceChildren();
+    document.querySelectorAll(".rotulo").forEach(el => el.remove());
+    document.title = "CoachBase AI";
+    pagina(t(existe ? "gone" : "notFound"), t(existe ? "goneSub" : "notFoundSub"));
   };
-  /* Al volver a la página (desbloquear el móvil) se lee al momento. */
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && !demo && codigo) leer(); });
+  const fallo = () => {
+    fallos++;
+    if (datos) conexion();
+    else { pagina(t("offline"),""); $("app").insertAdjacentHTML("beforeend", `<div style="text-align:center">${botonReintentar()}</div>`); }
+  };
+  const leer = async () => {
+    if (demo || !codigo || enCurso || cerrado) return;
+    clearTimeout(siguiente);
+    enCurso = true;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    try {
+      const r = await fetch(`${API}&c=${encodeURIComponent(codigo)}`,{signal:controller.signal});
+      if (r.status === 404) return cerrar(false);
+      if (!r.ok) throw new Error("HTTP "+r.status);
+      const j = await r.json();
+      if (typeof j.activa !== "boolean") throw new Error("activa");
+      if (!j.activa) return cerrar(true);
+      clavePush = j.clave || clavePush;
+      fallos = 0;
+      if (j.datos?.v) recibir(j.datos);
+      else if (!datos) pagina(t("soon"), t("soonSub"));
+      else fallo();
+    } catch { fallo(); }
+    finally {
+      clearTimeout(timeout);
+      enCurso = false;
+      if (!cerrado && !document.hidden) siguiente = setTimeout(leer, fallos ? 8000 : datos?.estado === "final" ? 30000 : 4000);
+    }
+  };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) clearTimeout(siguiente); else leer(); });
+  window.addEventListener("online", leer);
+  window.addEventListener("offline", () => { if (codigo && !demo && !cerrado) fallo(); });
 
   /* ---------- avisos con el móvil bloqueado ---------- */
   const LS_AVISOS = `cb_vivo_avisos_${codigo}`;
@@ -442,9 +540,10 @@
   const pintarBotonAvisos = (msg) => {
     const b = $("avisar"), n = $("avisoNota");
     if (!b) return;
+    $("activo").textContent = avisosActivos() ? "✓ "+activos : "";
     if (avisosActivos()) {
       b.textContent = t("notified"); b.className = "btn hecho";
-      n.innerHTML = `${esc(t("notifyNote"))} <button class="quitar" id="quitar">${esc(t("remove"))}</button>`;
+      n.innerHTML = `${esc(msg || t("notifyNote"))} <button class="quitar" id="quitar">${esc(t("remove"))}</button>`;
       $("quitar").onclick = quitarAvisos;
     } else {
       b.textContent = t("notify"); b.className = "btn";
@@ -487,10 +586,15 @@
   /* Solo se borra la suscripción de este partido: el mismo navegador puede
      tener también los avisos de la app, y esos se quedan. */
   async function quitarAvisos() {
-    let endpoint = "";
-    try { endpoint = localStorage.getItem(LS_AVISOS) || ""; localStorage.removeItem(LS_AVISOS); } catch {}
-    if (endpoint && !demo) fetch(`${API}&c=${encodeURIComponent(codigo)}`, { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ endpoint }) }).catch(() => {});
-    pintarBotonAvisos();
+    try {
+      const endpoint = localStorage.getItem(LS_AVISOS);
+      if (endpoint && !demo) {
+        const r = await fetch(`${API}&c=${encodeURIComponent(codigo)}`, { method:"DELETE", headers:{"content-type":"application/json"}, body:JSON.stringify({ endpoint }) });
+        if (!r.ok || !(await r.json()).ok) throw new Error("DELETE");
+      }
+      localStorage.removeItem(LS_AVISOS);
+      pintarBotonAvisos();
+    } catch { pintarBotonAvisos(falloBaja); }
   }
 
   /* ---------- arranque ---------- */

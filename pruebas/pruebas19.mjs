@@ -34,6 +34,14 @@ dice("fusionar une campos y {fields}",
 const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), m }; };
 const resp = (status, obj = {}) => new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json" } });
 
+const directos = crearSincro({ almacen:mem(), enLinea:()=>false, enviar:async()=>resp(200) });
+for (const [codigo, marcador] of [["A",0],["B",2],["A",1]]) {
+  const url = AIR+"?res=retransmision-datos", cuerpo = body({codigo, marcador});
+  directos.encolar({url,metodo:"POST",cuerpo},clasificar(url,"POST",cuerpo));
+}
+dice("sin cobertura se conserva el último marcador de cada enlace",
+  directos._cola().map(it=>JSON.parse(it.cuerpo)).map(d=>d.codigo+d.marcador).join(",")==="B2,A1");
+
 let red = false;
 let enviados = [];
 let contestar = () => resp(200, { ok: true });

@@ -1,6 +1,12 @@
 // Una entrada por mejora visible. La fecha es la del cambio en la rama de
 // producción. Los textos se conservan al publicar versiones posteriores.
 export const historial = [
+  { fecha: "2026-12-16", version: "3.25.11",
+    es: "Las familias pueden seguir goles, cambios y tarjetas en el minuto a minuto. Si falla la conexión, verán cuándo se comprobó el marcador por última vez.",
+    en: "Families can follow goals, substitutions and cards in one timeline. If the connection drops, they can see when the score was last checked.",
+    fr: "Les familles suivent les buts, changements et cartons dans le fil du match. En cas de coupure, la dernière vérification du score reste visible.",
+    de: "Familien sehen Tore, Wechsel und Karten im Liveticker. Bei einer Unterbrechung sehen sie, wann der Spielstand zuletzt geprüft wurde.",
+    pt: "As famílias acompanham golos, substituições e cartões minuto a minuto. Se a ligação falhar, veem quando o resultado foi verificado pela última vez." },
   { fecha: "2026-12-16", version: "3.25.10",
     es: "La pizarra tiene botones más pequeños. Arrastra la barra derecha para subir o bajar sin mover fichas, incluso al dibujar.",
     en: "The board has smaller buttons. Drag the bar on the right to scroll without moving players, even while drawing.",

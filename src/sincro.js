@@ -70,6 +70,10 @@ export function clasificar(url, metodo, cuerpo, cola) {
   }
   if (DOCS.has(res)) return metodo === "POST" ? { clave: `doc ${res} ${team}`, modo: "sustituir" } : null;
   if (POST_IDEMPOTENTES.has(res) && metodo === "POST") {
+    if (res === "retransmision-datos") {
+      const codigo = json(cuerpo)?.codigo;
+      return codigo ? { clave: `directo ${codigo}`, modo: "sustituir" } : null;
+    }
     if (res === "convocatoria-enviada") {
       const b = json(cuerpo) || {};
       return { clave: `conv ${b.team || ""} ${b.fecha || ""}`, modo: "sustituir" };

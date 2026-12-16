@@ -1,3 +1,4 @@
+import { textoDirecto } from "./directo.js";
 import BalonParado from "./BalonParado.jsx";
 import PartidosBalance, { DesgloseBalance } from "./PartidosBalance.jsx";
 import BarraPizarra from "./BarraPizarra.jsx";
@@ -11745,47 +11746,61 @@ const directoDemo = (nombreNos) => {
   };
 };
 function DirectoEquipo({ teamRec, demo, nombreNos, lang, t }) {
-  const [vivo, setVivo] = useState(null); // { codigo, datos }
+  const [vivo, setVivo] = useState(null);
   const [ahora, setAhora] = useState(Date.now());
+  const [sinDatos, setSinDatos] = useState(false);
   useEffect(() => {
     if (demo) { setVivo(directoDemo(nombreNos)); return; }
-    if (!teamRec) { setVivo(null); return; }
-    let activo = true, reloj = null, codigo = null;
-    const otraVez = (ms) => { clearTimeout(reloj); reloj = setTimeout(mirar, ms); };
+    if (!teamRec) return;
+    let activo = true, reloj, codigo, peticion;
     async function mirar() {
-      if (!activo) return;
-      if (document.hidden) { otraVez(30000); return; }
-      let datos = null;
+      if (!activo || document.hidden || peticion) return;
+      clearTimeout(reloj);
+      peticion = new AbortController();
+      const timeout = setTimeout(() => peticion.abort(), 10000);
+      let espera = 8000;
       try {
-        if (!codigo) {
-          const r = await cbFetch(`${AIR}?res=retransmision&team=${encodeURIComponent(teamRec)}`);
-          const d = r.ok ? await r.json() : null;
-          if (d?.activa && d.codigo) { codigo = d.codigo; datos = d.datos; }
+        const opciones = { signal:peticion.signal };
+        const r = codigo ? await fetch(`${AIR}?res=vivo&c=${encodeURIComponent(codigo)}`, opciones)
+          : await cbFetch(`${AIR}?res=retransmision&team=${encodeURIComponent(teamRec)}`, opciones);
+        if (!r.ok && r.status !== 404 && r.status !== 403 && r.status !== 401) throw new Error("HTTP "+r.status);
+        const d = r.ok ? await r.json() : { activa:false };
+        if (!activo) return;
+        if (typeof d.activa !== "boolean") throw new Error("activa");
+        if (!d.activa) {
+          espera = codigo ? 1000 : 30000;
+          codigo = null;
         } else {
-          const r = await fetch(`${AIR}?res=vivo&c=${encodeURIComponent(codigo)}`);
-          const d = r.ok ? await r.json() : null;
-          if (d?.activa) datos = d.datos;
-          else codigo = null;
+          codigo = d.codigo || codigo;
+          if (d.datos?.estado === "final") espera = 30000;
         }
-      } catch { otraVez(30000); return; }
-      if (!activo) return;
-      setVivo(codigo && datos ? { codigo, datos } : null);
-      /* Con el partido en juego, cada 8 s; si no, cada minuto (y cada dos
-         si el equipo ni siquiera tiene enlace). */
-      otraVez(!codigo ? 120000 : EN_JUEGO_VIVO.includes(datos?.estado) || datos?.estado === "descanso" ? 8000 : 60000);
+        setAhora(Date.now());
+        setSinDatos(false);
+        setVivo(codigo && d.datos?.v ? { codigo, datos:d.datos } : null);
+      } catch {
+        if (activo) setSinDatos(true);
+      } finally {
+        clearTimeout(timeout);
+        peticion = null;
+        if (activo && !document.hidden) reloj = setTimeout(mirar, espera);
+      }
     }
     mirar();
-    const alVolver = () => { if (!document.hidden) mirar(); };
-    document.addEventListener("visibilitychange", alVolver);
-    return () => { activo = false; clearTimeout(reloj); document.removeEventListener("visibilitychange", alVolver); };
-  }, [teamRec, demo]); // eslint-disable-line
+    document.addEventListener("visibilitychange", mirar);
+    window.addEventListener("online", mirar);
+    return () => {
+      activo = false; clearTimeout(reloj); peticion?.abort();
+      document.removeEventListener("visibilitychange", mirar);
+      window.removeEventListener("online", mirar);
+    };
+  }, [teamRec, demo, nombreNos]);
   const d = vivo?.datos;
   const enJuego = !!d && EN_JUEGO_VIVO.includes(d.estado);
   useEffect(() => {
-    if (!enJuego || !d?.reloj?.desde) return;
+    if (sinDatos || !enJuego || !d?.reloj?.desde) return;
     const id = setInterval(() => setAhora(Date.now()), 1000);
     return () => clearInterval(id);
-  }, [enJuego, d?.reloj?.desde]);
+  }, [sinDatos, enJuego, d?.reloj?.desde]);
   if (!d) return null;
   /* Se enseña mientras se juega, en el descanso, el día del partido antes de
      empezar y unas horas después del final; el resto de la semana, nada (el
@@ -11796,8 +11811,9 @@ function DirectoEquipo({ teamRec, demo, nombreNos, lang, t }) {
   const local = d.casa !== false ? d.nos : d.rival, visit = d.casa !== false ? d.rival : d.nos;
   const gL = d.casa !== false ? d.score?.us : d.score?.them, gV = d.casa !== false ? d.score?.them : d.score?.us;
   const parte = PERIODOS.find((p) => p.k === d.estado)?.name;
-  const etiqueta = enJuego ? t("vf.live") : d.estado === "descanso" ? t("vf.half") : d.estado === "final" ? t("vf.final") : t("vf.today");
-  const ultimo = (d.goles || [])[d.goles.length - 1];
+  const parado = enJuego && d.estado !== "pen" && !d.reloj?.desde;
+  const etiqueta = sinDatos ? textoDirecto(lang).sinDatos : parado ? textoDirecto(lang).pausa : enJuego ? t("vf.live") : d.estado === "descanso" ? t("vf.half") : d.estado === "final" ? t("vf.final") : t("vf.today");
+  const ultimo = d.goles?.[d.goles.length - 1];
   const VERDE = "#7DC242";
   const fila = (e, g) => (
     <div className="flex items-center justify-between gap-3 min-w-0">
@@ -11810,7 +11826,7 @@ function DirectoEquipo({ teamRec, demo, nombreNos, lang, t }) {
       <div className="flex items-center justify-between gap-2 mb-3">
         <span className="inline-flex items-center gap-1.5 text-[11px] font-display uppercase tracking-widest px-2.5 py-1 rounded-full"
           style={{ background: enJuego ? VERDE : "rgba(255,255,255,.12)", color: enJuego ? "#0B1F3E" : "#fff" }}>
-          {enJuego && <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "#0B1F3E" }} />}
+          {enJuego && !sinDatos && !parado && <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "#0B1F3E" }} />}
           {etiqueta}
         </span>
         <span className="text-[11px] truncate" style={{ color: "rgba(255,255,255,.65)" }}>
@@ -11823,7 +11839,7 @@ function DirectoEquipo({ teamRec, demo, nombreNos, lang, t }) {
       </div>
       {enJuego && (
         <div className="mt-2 text-sm font-display" style={{ color: VERDE }}>
-          {minutoVivo(d, ahora)}′{parte ? <span className="ml-2 font-sans text-xs" style={{ color: "rgba(255,255,255,.7)" }}>{parte[lang] || parte.es}</span> : null}
+          {d.estado !== "pen" && minutoVivo(d, ahora)+"′"}{parte ? <span className="ml-2 font-sans text-xs" style={{ color: "rgba(255,255,255,.7)" }}>{parte[lang] || parte.es}</span> : null}
         </div>
       )}
       {d.pen && <div className="mt-1 text-xs" style={{ color: "rgba(255,255,255,.7)" }}>{t("lg.pens").replace("{a}", d.casa !== false ? d.pen.us : d.pen.them).replace("{b}", d.casa !== false ? d.pen.them : d.pen.us)}</div>}
@@ -11833,7 +11849,7 @@ function DirectoEquipo({ teamRec, demo, nombreNos, lang, t }) {
           {ultimo.lado === "them" ? t("vf.goalOf").replace("{x}", d.rival?.nombre || "") : `${ultimo.nombre || ""}${ultimo.asist ? ` (${t("mt.assistShort")} ${ultimo.asist})` : ""}`}
         </div>
       )}
-      <a href={vivo.codigo === "demo" ? "/vivo/?demo=1" : `/vivo/?c=${vivo.codigo}`} target="_blank" rel="noopener noreferrer"
+      <a href={vivo.codigo === "demo" ? `/vivo/?demo=1&lang=${lang}` : `/vivo/?c=${vivo.codigo}&lang=${lang}`} target="_blank" rel="noopener noreferrer"
         className="mt-3 flex items-center justify-center gap-2 w-full rounded-lg py-2.5 font-display uppercase tracking-wide text-sm font-semibold"
         style={{ background: VERDE, color: "#0B1F3E" }}>
         {t("vf.watch")} ›
@@ -16520,17 +16536,26 @@ export default function App() {
      manda cada segundo: viaja el ancla del reloj y la página lo cuenta sola.
      `vivo` se guarda en el dispositivo: { codigo, nombres, final }. */
   const vivoKey = `cb_vivo_${session?.team?.id || "demo"}`;
-  const [vivo, setVivoRaw] = useState(null);
+  const [emision, setVivoRaw] = useState(null);
+  const vivo = emision?.equipo === vivoKey ? emision.valor : null;
+  const equipoActivo = useRef(vivoKey);
+  equipoActivo.current = vivoKey;
   const [vivoAbierto, setVivoAbierto] = useState(false);
   const [vivoMsg, setVivoMsg] = useState("");
   const [vivoBusy, setVivoBusy] = useState(false);
   const [vivoSync, setVivoSync] = useState("");
+  const [reenvio, setReenvio] = useState(0);
+  const [errorBaja, setErrorBaja] = useState(false);
+  const directo = textoDirecto(lang);
+  const envioVivo = useRef(Promise.resolve());
   const setVivo = (v) => {
-    setVivoRaw(v);
+    if (equipoActivo.current !== vivoKey) return;
+    setVivoRaw({equipo:vivoKey, valor:v});
     try { if (v) localStorage.setItem(vivoKey, JSON.stringify(v)); else localStorage.removeItem(vivoKey); } catch { /* noop */ }
   };
   useEffect(() => {
-    try { setVivoRaw(JSON.parse(localStorage.getItem(vivoKey) || "null")); } catch { setVivoRaw(null); }
+    setVivoSync(""); setErrorBaja(false); setVivoAbierto(false); setVivoBusy(false);
+    try { setVivoRaw({equipo:vivoKey, valor:JSON.parse(localStorage.getItem(vivoKey) || "null")}); } catch { setVivoRaw(null); }
   }, [vivoKey]);
   const esDemoVivo = !session?.team?.rec || session?.email === "demo";
   /* urlPublica: en la app nativa el origen es capacitor://localhost, que no
@@ -16540,12 +16565,13 @@ export default function App() {
     const modo = vivo?.nombres || "inicial";
     if (modo === "dorsal") return d != null && d !== "" ? `Nº ${d}` : "";
     const txt = String(n || "").trim();
-    if (!txt || modo === "completo") return txt;
+    if (!txt) return "";
     const [nom, ...resto] = txt.split(/\s+/);
     return resto.length ? `${nom} ${resto[0].charAt(0)}.` : nom;
   };
   const datosVivo = () => {
     const r = relojRef.current;
+    const fotos = vivo?.fotos === true && vivo?.nombres !== "dorsal";
     const goles = [...events].reverse().filter((e) => e.type === "gol" || e.type === "golRival").map((e, i) => ({
       id: e.id || `${e.half}-${e.disp}-${i}`,
       lado: e.type === "gol" ? "us" : "them",
@@ -16555,7 +16581,7 @@ export default function App() {
       /* Para el clip de gol de las familias: la foto guardada en el servidor
          (no una de este móvil sin subir) y el dorsal. Se puede quitar en el
          panel ("Foto del goleador"). */
-      ...(e.type === "gol" && vivo?.fotos !== false ? (() => {
+      ...(e.type === "gol" && fotos ? (() => {
         const jg = players.find((x) => x.id === e.pid);
         return { foto: jg?.photo && /^https:\/\//.test(jg.photo) ? jg.photo : "", dorsal: e.dorsal != null ? String(e.dorsal) : "" };
       })() : {}),
@@ -16577,7 +16603,7 @@ export default function App() {
     const empezado = running || secs > 0 || events.length > 0;
     const estado = vivo?.final ? "final" : enDescanso ? "descanso" : periodo === "pen" ? "pen" : empezado ? periodo : "previa";
     return {
-      lang, partido: `${matchInfo.fecha || ""}|${matchInfo.rival || ""}`,
+      lang, fotos, partido: `${matchInfo.fecha || ""}|${matchInfo.rival || ""}`,
       nos: { nombre: session?.club || session?.team?.name || "", sub: session?.club ? session?.team?.name || "" : "", escudo: clubInfo.crest || escudoDe(session?.club) || "" },
       rival: { nombre: matchInfo.rival || t("mt.rival"), escudo: "" },
       casa: somosLocal,
@@ -16630,27 +16656,46 @@ export default function App() {
   const vivoFirma = vivo?.codigo && vivo.codigo !== "demo" ? JSON.stringify(datosVivo()) : "";
   useEffect(() => {
     if (!vivoFirma || !vivo?.codigo) return;
-    /* Un poco de espera: un gol y su asistencia, o dos toques seguidos al
-       reloj, salen en un solo envío. */
-    const tm = setTimeout(async () => {
-      const out = await airVivoDatos(vivo.codigo, JSON.parse(vivoFirma));
-      if (out?.reason === "desactivada" || out?.reason === "no_existe") { setVivo(null); setVivoSync(""); return; }
-      setVivoSync(out?.ok ? "ok" : out?.queued ? "cola" : "error");
+    // Enviar en orden para que una respuesta lenta no sobrescriba el último gol.
+    let activo = true;
+    setVivoSync("enviando");
+    const tm = setTimeout(() => {
+      envioVivo.current = envioVivo.current.then(async () => {
+        if (!activo) return;
+        const out = await airVivoDatos(vivo.codigo, JSON.parse(vivoFirma));
+        if (!activo) return;
+        if (out?.reason === "desactivada" || out?.reason === "no_existe") { setVivo(null); setVivoSync(""); return; }
+        setVivoSync(out?.queued ? "cola" : out?.ok ? "ok" : "error");
+      });
     }, 900);
-    return () => clearTimeout(tm);
-  }, [vivoFirma]); // eslint-disable-line
+    return () => { activo = false; clearTimeout(tm); };
+  }, [vivoFirma, vivo?.codigo, reenvio]);
+  useEffect(() => {
+    if (vivoSync !== "cola") return;
+    const comprobar = e => {
+      if (!e.pendientes && !e.enviando) setVivoSync(e.error ? "error" : "ok");
+    };
+    comprobar(SINCRO.estado());
+    return SINCRO.suscribir(comprobar);
+  }, [vivoSync]);
   const crearVivo = async () => {
     setVivoMsg("");
     if (esDemoVivo) { setVivo({ codigo: "demo", nombres: "inicial", final: false }); return; }
     setVivoBusy(true);
     const out = await airVivoCrear(session.team.rec);
+    if (equipoActivo.current !== vivoKey) return;
     setVivoBusy(false);
-    if (out?.ok && out.codigo) setVivo({ codigo: out.codigo, nombres: vivo?.nombres || "inicial", final: false });
+    if (out?.ok && out.codigo) setVivo({ codigo: out.codigo, nombres: "inicial", fotos: false, final: false });
     else setVivoMsg(t("vv.err"));
   };
   const desactivarVivo = async () => {
     if (!vivo?.codigo || !window.confirm(t("vv.offAsk"))) return;
-    if (vivo.codigo !== "demo") await airVivoDesactivar(vivo.codigo);
+    setVivoBusy(true);
+    const out = vivo.codigo === "demo" ? {ok:true} : await airVivoDesactivar(vivo.codigo);
+    if (equipoActivo.current !== vivoKey) return;
+    setVivoBusy(false);
+    if (!out?.ok && out?.reason !== "no_existe") { setErrorBaja(true); return; }
+    setErrorBaja(false);
     setVivo(null); setVivoSync("");
   };
 
@@ -24433,7 +24478,7 @@ export default function App() {
       <div className="space-y-4">
         {/* ---- 0. El partido en directo, si el cuerpo técnico lo está
             retransmitiendo: lo primero que se busca un sábado por la mañana. */}
-        <DirectoEquipo teamRec={session?.team?.rec || null} demo={session?.email === "demo"}
+        <DirectoEquipo key={session?.team?.rec || session?.email} teamRec={session?.team?.rec || null} demo={session?.email === "demo"}
           nombreNos={`${session?.club || ""} ${session?.team?.name || ""}`.trim()} lang={lang} t={t} />
         {/* ---- Próximo partido ----
             Lo que pregunta un chaval el viernes: cuándo se juega, a qué hora,
@@ -26662,7 +26707,6 @@ export default function App() {
   /* Ficha de la retransmisión: crear el enlace, mandarlo al grupo y cómo
      se ve. Va en un portal: en el móvil es una hoja que sube desde abajo. */
   const renderVivoFicha = () => {
-    const conNegritas = (txt) => String(txt).split("**").map((x, i) => (i % 2 ? <strong key={i} style={{ color: C.chalk }}>{x}</strong> : <span key={i}>{x}</span>));
     const local = somosLocal ? (session?.club || session?.team?.name || "") : (matchInfo.rival || t("mt.rival"));
     const visitante = somosLocal ? (matchInfo.rival || t("mt.rival")) : (session?.club || session?.team?.name || "");
     const wa = t("vv.waMsg").replace("{a}", local).replace("{b}", visitante).replace("{url}", urlVivo);
@@ -26673,10 +26717,14 @@ export default function App() {
         <div className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl p-5" style={{ background: C.panel, color: C.chalk, paddingBottom: "max(20px, env(safe-area-inset-bottom))" }}>
           <div className="text-[10px] font-display uppercase tracking-widest" style={{ color: C.dim }}>{t("vv.kicker")}</div>
           <div className="font-display text-xl font-semibold mt-0.5">{t("vv.title")}</div>
-          <p className="text-sm leading-relaxed mt-3" style={{ color: C.dim }}>{conNegritas(t("vv.intro"))}</p>
-          <ul className="text-[13px] leading-relaxed mt-3 space-y-0.5 pl-3 border-l-2" style={{ color: C.dim, borderColor: C.line }}>
-            {["vv.r1", "vv.r2", "vv.r3", "vv.r4"].map((k) => <li key={k}>{t(k)}</li>)}
-          </ul>
+          <div className="mt-3 p-3 rounded-xl text-sm" style={{background:C.panel2}}>
+            <div className="font-bold text-base break-words">{local} · {visitante}</div>
+            {vivo?.codigo && !esDemoVivo && <div role="status" className="mt-1 font-semibold" style={{color:vivoSync==="ok" ? C.green : C.chalk}}>
+              {directo[vivoSync] || directo.enviando}
+              {vivoSync==="error" && <button className="underline p-2" onClick={()=>setReenvio(n=>n+1)}>{directo.reintentar}</button>}
+            </div>}
+            <p className="mt-1 text-[13px] leading-snug" style={{color:C.dim}}>{directo.publico}</p>
+          </div>
           {!vivo?.codigo ? (
             <>
               <button onClick={crearVivo} disabled={vivoBusy} className={`${btn} w-full mt-5 disabled:opacity-50`} style={{ background: C.chalk, color: C.bg }}>
@@ -26700,30 +26748,30 @@ export default function App() {
               {vivoMsg && <div className="text-xs mt-2" style={{ color: C.green }}>{vivoMsg}</div>}
               {esDemoVivo && <div className="text-[11px] mt-2" style={{ color: C.dim }}>{t("vv.demo")}</div>}
               <div className="text-[11px] font-display uppercase tracking-widest mt-5 mb-1.5" style={{ color: C.dim }}>{t("vv.namesLbl")}</div>
-              <div className="grid grid-cols-3 gap-1.5">
-                {[["inicial", "vv.nInicial"], ["completo", "vv.nCompleto"], ["dorsal", "vv.nDorsal"]].map(([k, clave]) => {
-                  const on = (vivo.nombres || "inicial") === k;
+              <div className="grid grid-cols-2 gap-1.5">
+                {[["inicial", "vv.nInicial"], ["dorsal", "vv.nDorsal"]].map(([k, clave]) => {
+                  const on = (vivo.nombres === "dorsal" ? "dorsal" : "inicial") === k;
                   return (
-                    <button key={k} onClick={() => setVivo({ ...vivo, nombres: k })} className="text-xs px-2 py-2 rounded-lg border"
+                    <button key={k} aria-pressed={on} onClick={() => setVivo({ ...vivo, nombres:k, fotos:k === "dorsal" ? false : vivo.fotos })} className="text-xs px-2 py-2 rounded-lg border"
                       style={{ borderColor: on ? AC : C.line, background: on ? AC : "transparent", color: on ? C.sobre : C.chalk }}>{t(clave)}</button>
                   );
                 })}
               </div>
               {/* El clip de gol con la foto del goleador: el enlace es público,
-                  así que se puede apagar. */}
-              <div className="flex items-center gap-3 mt-4">
+                  así que las fotos requieren activación explícita. */}
+              {vivo.nombres !== "dorsal" && <div className="flex items-center gap-3 mt-4">
                 <div className="flex-1 min-w-0">
                   <div className="text-sm" style={{ color: C.chalk }}>{t("vv.fotosLbl")}</div>
-                  <div className="text-[11px] leading-snug" style={{ color: C.dim }}>{t("vv.fotosHint")}</div>
+                  <div className="text-[11px] leading-snug" style={{ color: C.dim }}>{directo.fotos}</div>
                 </div>
-                <Interruptor AC={AC} on={vivo.fotos !== false} onChange={(v) => setVivo({ ...vivo, fotos: v })} label={t("vv.fotosLbl")} />
-              </div>
+                <Interruptor AC={AC} on={vivo.fotos === true} onChange={(v) => setVivo({ ...vivo, fotos: v })} label={t("vv.fotosLbl")} />
+              </div>}
               <button onClick={() => setVivo({ ...vivo, final: !vivo.final })} className={`${btn} border w-full mt-3`}
                 style={{ borderColor: vivo.final ? C.green : C.line, color: vivo.final ? C.green : C.chalk }}>
                 {vivo.final ? t("vv.finalOn") : t("vv.final")}
               </button>
-              {vivoSync === "error" && <div className="text-[11px] mt-2" style={{ color: C.warn }}>{t("vv.syncErr")}</div>}
-              <button onClick={desactivarVivo} className="text-xs mt-4 underline" style={{ color: C.red }}>{t("vv.off")}</button>
+              {errorBaja && <p className="text-sm mt-2" role="alert" style={{color:C.red}}>{directo.baja}</p>}
+              <button onClick={desactivarVivo} disabled={vivoBusy} className="text-sm py-3 mt-2 underline" style={{color:C.red}}>{t("vv.off")}</button>
             </>
           )}
           {!vivo?.codigo && vivoMsg && <div className="text-xs mt-2" style={{ color: C.red }}>{vivoMsg}</div>}
@@ -26782,7 +26830,7 @@ export default function App() {
             {vivo?.codigo && <span className="w-2.5 h-2.5 rounded-full animate-pulse shrink-0" style={{ background: "#fff" }} />}
             <span className="flex-1 min-w-0">
               <span className="block font-display uppercase tracking-wide text-sm font-semibold" style={{ color: vivo?.codigo ? "#fff" : AC }}>
-                {vivo?.codigo ? t("vv.liveBig") : t("vv.btnBig")}
+                {vivo?.codigo ? vivo.final ? t("vf.final") : esDemoVivo || vivoSync === "ok" ? t("vv.liveBig") : directo[vivoSync] || directo.enviando : t("vv.btnBig")}
                 {vivo?.codigo && (vivoSync === "error" || vivoSync === "cola") ? " · ⚠" : ""}
               </span>
               <span className="block text-[11px] truncate" style={{ color: vivo?.codigo ? "rgba(255,255,255,.85)" : C.dim }}>

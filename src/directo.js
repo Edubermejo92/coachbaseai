@@ -1,0 +1,11 @@
+const textos = {
+  es: ["Sin actualizar", "Actualizando…", "Marcador enviado", "Pendiente de envío", "El enlace sigue activo. Vuelve a intentar desactivarlo.", "Cualquiera con el enlace puede ver el marcador, los goles, los cambios y las tarjetas. El enlace se reutiliza para el siguiente partido.", "Activa las fotos solo si tienes autorización para compartirlas.", "Reloj parado", "No se pudo enviar el marcador", "Reintentar"],
+  en: ["Not updating", "Updating…", "Score sent", "Waiting to send", "The link is still active. Try disabling it again.", "Anyone with the link can see the score, goals, substitutions and cards. This link is reused for the next match.", "Only enable photos if you have permission to share them.", "Clock paused", "Could not send the score", "Retry"],
+  fr: ["Mise à jour interrompue", "Mise à jour…", "Score envoyé", "En attente d’envoi", "Le lien reste actif. Réessayez de le désactiver.", "Toute personne ayant le lien peut voir le score, les buts, les changements et les cartons. Le même lien servira au prochain match.", "Activez les photos uniquement avec l’autorisation de les partager.", "Chrono arrêté", "Échec de l’envoi du score", "Réessayer"],
+  de: ["Keine Aktualisierung", "Aktualisierung…", "Spielstand gesendet", "Versand ausstehend", "Der Link ist noch aktiv. Bitte erneut deaktivieren.", "Alle mit dem Link sehen Spielstand, Tore, Wechsel und Karten. Derselbe Link gilt für das nächste Spiel.", "Fotos nur mit Erlaubnis zur Veröffentlichung aktivieren.", "Uhr angehalten", "Spielstand nicht gesendet", "Erneut versuchen"],
+  pt: ["Sem atualização", "A atualizar…", "Resultado enviado", "Envio pendente", "O link continua ativo. Tenta desativá-lo novamente.", "Quem tiver o link pode ver o resultado, os golos, as substituições e os cartões. O link será reutilizado no próximo jogo.", "Ativa as fotos apenas com autorização para as partilhar.", "Relógio parado", "Não foi possível enviar o resultado", "Tentar de novo"],
+};
+export function textoDirecto(lang) {
+  const [sinDatos, enviando, ok, cola, baja, publico, fotos, pausa, error, reintentar] = textos[lang] || textos.es;
+  return { sinDatos, enviando, ok, cola, baja, publico, fotos, pausa, error, reintentar };
+}

@@ -54,6 +54,16 @@ dice("un escudo con javascript: no pasa", d.rival.escudo === "");
 r = await call("?res=retransmision-datos", { method: "POST", token: tDirB, body: { codigo, datos: base } });
 dice("el director de otro club no puede tocarlo", r.status === 403);
 
+/* El enlace ya creado también debe abreviar los datos de versiones anteriores. */
+const anterior = { ...d, goles:[{ id:"a", lado:"us", nombre:"Ana Pérez López", asist:"Lucía Gómez", foto:"https://example.org/a.jpg" }],
+  cambios:[{ entra:"Luis Fernández", sale:"Nº 12" }], tarjetas:[{ nombre:"Juan Ruiz" }] };
+await q("update retransmisiones set datos=$1 where codigo=$2", [JSON.stringify(anterior), codigo]);
+const vista = (await call(`?res=vivo&c=${codigo}`)).body.datos;
+dice("sin permiso explícito no hay foto", vista.goles[0].foto === "");
+dice("el enlace anterior protege goleador y asistente", vista.goles[0].nombre==="Ana P." && vista.goles[0].asist==="Lucía G.");
+dice("abrevia cambios y tarjetas, conserva dorsal y fecha", vista.cambios[0].entra==="Luis F." && vista.cambios[0].sale==="Nº 12" && vista.tarjetas[0].nombre==="Juan R." && vista.t===d.t);
+await q("update retransmisiones set datos=$1 where codigo=$2", [JSON.stringify(d), codigo]);
+
 /* ---- avisos ---- */
 r = await call(`?res=vivo&c=${codigo}`, { method: "POST", body: { sub: { endpoint: "https://push.test/abuela", keys: { p256dh: "p", auth: "a" } } } });
 dice("la familia se apunta a los goles sin cuenta", r.body.ok === true, JSON.stringify(r.body));
@@ -88,7 +98,7 @@ await call("?res=retransmision-datos", { method: "POST", token: tEnt, body: { co
 dice("las tarjetas avisan, y el cambio no se repite", enviados.length === 2 && enviados.every((e) => e.titulo.startsWith("🟨 Tarjeta amarilla")) && enviados[0].titulo.endsWith("Hugo M."), JSON.stringify(enviados.map((e) => e.titulo)));
 r = await call(`?res=vivo&c=${codigo}`);
 dice("el público ve las tarjetas, solo con colores que existen", r.body.datos.tarjetas?.length === 2 && r.body.datos.tarjetas[1].card === "amarilla", JSON.stringify(r.body.datos.tarjetas));
-await call("?res=retransmision-datos", { method: "POST", token: tEnt, body: { codigo, datos: { ...gol1, goles: [{ ...gol1.goles[0], foto: "https://x.supabase.co/storage/v1/object/sign/f/j.jpg?token=t", dorsal: "7" },
+await call("?res=retransmision-datos", { method: "POST", token: tEnt, body: { codigo, datos: { ...gol1, fotos:true, goles: [{ ...gol1.goles[0], foto: "https://x.supabase.co/storage/v1/object/sign/f/j.jpg?token=t", dorsal: "7" },
   { id: "gX", lado: "us", min: "50", nombre: "Otro", foto: "javascript:alert(1)" }, { id: "gR", lado: "them", min: "51", foto: "https://x/y.jpg" }] } } });
 r = await call(`?res=vivo&c=${codigo}`);
 const gs = r.body.datos.goles || [];
