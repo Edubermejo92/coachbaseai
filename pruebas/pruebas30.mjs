@@ -11,7 +11,7 @@
 import {
   partidosConFicha, fichaEnPartido, asistenciasEnPartido,
   totalesDe, minutosDe, tablaTemporada, resumenTemporada,
-  ajusteDe, hayAjuste, marcadoresDelCalendario,
+  ajusteDe, hayAjuste, marcadoresDelCalendario, partidosDeTemporada,
 } from "../src/estadisticas.js";
 
 let ok = 0, mal = 0;
@@ -190,6 +190,29 @@ const conCalendario = resumenTemporada([...HIST, ...marcadoresDelCalendario(FIX,
 dice("y el balance los suma a los partidos con acta",
   conCalendario.jugados === 6 && conCalendario.ganados === 2 && conCalendario.perdidos === 2,
   JSON.stringify(conCalendario));
+
+const liga = [[4,1,false],[1,0,true],[3,3,false],[0,5,true],[1,0,false],[4,1,true],
+  [2,3,false],[0,2,true],[0,1,false],[1,1,true],[2,1,true]].map(([hg,ag,casa],i)=>({
+    rec:"liga"+i,fecha:new Date(Date.UTC(2026,8,27+i*7)).toISOString().slice(0,10),rffm:true,
+    rival:i?"Rival "+i:"AULA C.F. - BREZO OSUNA 'A'", jornada:String(i+1), hg,ag,casa
+  }));
+const amistosos = [[1,5],[2,1],[6,1]].map(([hg,ag],i)=>({
+  rec:"am"+i, fecha:"2026-09-"+(10+i), rival:"Amistoso "+i, jornada:"AM", hg,ag,casa:true,
+}));
+const reloj = {id:1,fecha:"2026-08-17",rival:'Aula CF - Brezo Osuna "A"',j:1,us:0,them:0,acta:[{type:"periodo"}],jugadores:[]};
+const corte = "2026-12-16";
+const temporada = partidosDeTemporada([...liga,...amistosos,{hg:" ",ag:1},{hg:null,ag:null},
+  {jornada:"PT",hg:0,ag:0},{fecha:"2027-01-02",hg:0,ag:0}],[reloj],corte);
+dice("11 de Liga y 3 amistosos suman 14 resultados y 14 filas", temporada.jugados.length===14 &&
+  JSON.stringify(temporada.balance)===JSON.stringify({jugados:14,ganados:7,empatados:2,perdidos:5,gf:25,gc:27}));
+dice("el 0-0 del reloj queda disponible para revisión", temporada.revision[0]===reloj && !temporada.fichas.length);
+dice("no se elimina un empate real con juego registrado",partidosDeTemporada(liga,[{...reloj,jugadores:[{minutos:30}]}],corte).balance.empatados===3);
+dice("un 0-0 sin conflicto se conserva",partidosDeTemporada([],[reloj],corte).balance.empatados===1);
+dice("dos rivales el mismo día se cuentan por separado",partidosDeTemporada([liga[0]],[{...reloj,fecha:liga[0].fecha,rival:"Otro"}],corte).balance.jugados===2);
+const doble = partidosDeTemporada([liga[0]],[{...reloj,partido:"liga0",jugadores:[{minutos:60}]}],corte);
+dice("la ficha enlazada conserva jugadores y el marcador oficial como visitante",doble.jugados.length===1 && doble.jugados[0].us===1 &&
+  doble.jugados[0].them===4 && doble.jugados[0].jugadores[0].minutos===60);
+dice("un amistoso diferente ante el mismo rival no es la jornada de Liga",partidosDeTemporada(liga,[{...reloj,j:"AM"}],corte).balance.jugados===12);
 
 console.log(`\n${ok} correctas · ${mal} fallos`);
 process.exit(mal ? 1 : 0);

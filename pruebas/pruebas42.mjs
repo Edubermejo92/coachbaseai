@@ -79,6 +79,9 @@ dice("los avisos de pretemporada no son partidos", !ctx.includes("pretemporada")
 dice("convocatoria del próximo partido por códigos", ctx.includes("convocatoria guardada (3): JG03, JG02, JG01"));
 dice("goleadores y racha ya calculados", ctx.includes("Goleadores (solo partidos con acta): JG03 2, JG02 1"));
 dice("balance de la temporada", ctx.includes("1 jugados · 1G 0E 0P · goles 3 a favor, 1 en contra"));
+const balanceIA=L.construirContexto({...datos,partidos:[{...datos.partidos[0],referencia:"RFFM:L:123:35"}],
+  actas:[{datos:JSON.stringify({fecha:"2026-08-18",rival:"AD Esperanza",j:"11",us:0,them:0,acta:[{type:"periodo"}]})}]},s);
+dice("el asistente tampoco suma un empate de prueba contra el rival de Liga",balanceIA.includes("1 jugados · 1G 0E 0P") && !balanceIA.includes("2026-08-18"));
 dice("entrenamientos guardados", ctx.includes("Salida de balón · 75'"));
 dice("la biblioteca va en las instrucciones fijas", L.BIBLIOTECA.includes("Rondo 4 contra 1 a dos toques") && L.BIBLIOTECA.split("\n").length > 60);
 dice("instrucciones: códigos, menores y no inventar", /JG01/.test(L.INSTRUCCIONES) && /menores/.test(L.INSTRUCCIONES) && /inventes/.test(L.INSTRUCCIONES));

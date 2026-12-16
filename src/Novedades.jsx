@@ -64,6 +64,7 @@ export default function Novedades({ usuario, version, lang, C, manual, cerrarMan
   }[lang] || [];
   const accion = { es: "Probar menú", en: "Try menu", pt: "Testar menu", fr: "Essayer le menu", de: "Menü testen" };
   const filas = [
+    version==="3.25.6" && lang==="es" && grupos && "En Estadísticas, Todos los partidos muestra el desglose de Liga y amistosos. Puedes revisar cada marcador y las actas pendientes.",
     version==="3.25.5" && lang==="es" && rffm && "Inicio distingue los partidos de los goleadores de la RFFM y los minutos registrados en CoachBase. Las convocatorias ya no suman minutos.",
     version==="3.25.5" && lang==="es" && grupos && "Los grupos del menú se distinguen en azul. Dentro de cada grupo verás los accesos a sus secciones.",
     version==="3.25.5" && lang==="es" && probar && "En PRO, abre el asistente en Entrenamiento, Alineación o Convocatoria para pedir cambios en esa pantalla.",

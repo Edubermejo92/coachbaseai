@@ -107,7 +107,7 @@ async function datosDelEquipo(eq: any, clubId: string | null) {
        familia, ni pagos. */
     de("jugadores", "id,nombre,dorsal,posicion,estado,apoyo,ajustes"),
     de("actas", "id,fecha,rival,goles_favor,goles_contra,datos"),
-    de("partidos", "id,fecha,hora,jornada,local,visitante,goles_local,goles_visitante"),
+    de("partidos", "id,referencia,fecha,hora,jornada,local,visitante,goles_local,goles_visitante"),
     de("convocatorias", "id,fecha,rival,convocados"),
     de("entrenamientos", "id,fecha,objetivo,duracion,bloques,plantilla"),
     clubId ? rest(`clubes?select=id,nombre&id=eq.${enc(clubId)}`).then((x: any[]) => x[0] || null).catch(() => null) : null,

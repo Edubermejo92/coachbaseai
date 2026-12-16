@@ -19,7 +19,7 @@
 import { EJERCICIOS, CATEGORIAS, OBJETIVOS, textoMaterial } from "../../src/biblioteca/index.js";
 import {
   partidosConFicha, fichaEnPartido, totalesDe, minutosRegistrados,
-  resumenTemporada, marcadoresDelCalendario,
+  partidosDeTemporada,
 } from "../../src/estadisticas.js";
 
 export const MODELO = "claude-haiku-5-5";
@@ -291,12 +291,11 @@ export function prepararEquipo(d: DatosEquipo, s: Seudonimos): PreparadoEquipo {
   const eq = d.equipo || {};
   const clubNombre = d.club?.nombre || "";
   const jugadores = (d.jugadores || []).filter((j) => j && j.id && s.codigoDe(j.id));
-  const historial = (d.actas || []).map((a) => {
+  const actas = (d.actas || []).map((a) => {
     const m = json(a.datos, null);
     if (!m || typeof m !== "object") return null;
     return { ...m, fecha: m.fecha || a.fecha || "", rival: m.rival || a.rival || "", rec: a.id };
   }).filter(Boolean).sort((a: any, b: any) => String(b.fecha).localeCompare(String(a.fecha)));
-  const conFicha = partidosConFicha(historial);
   const asistencia = json(eq.asistencia, {});
   const minApp = d.minutosApp || null;
   const titulares = titularesDe(eq.formato, eq.categoria);
@@ -305,13 +304,14 @@ export function prepararEquipo(d: DatosEquipo, s: Seudonimos): PreparadoEquipo {
   const fixtures = (d.partidos || [])
     .filter((p) => fechaCorta(p.fecha) && String(p.jornada || "").trim().toUpperCase() !== "PT")
     .map((p) => {
-      const lado = ladoNuestro(p.local, p.visitante, clubNombre);
+      const rffm = /^RFFM:[LV]:\d+(?::\d{1,2})?$/.test(p.referencia || "") ? p.referencia : "";
+      const lado = rffm ? (rffm.startsWith("RFFM:L:") ? "home" : "away") : ladoNuestro(p.local, p.visitante, clubNombre);
       const rival = limpia((lado === "home" ? p.visitante : p.local) || p.visitante || p.local, 60);
       const hg = p.goles_local, ag = p.goles_visitante;
       const conRes = hg != null && ag != null && hg !== "" && ag !== "";
       return {
         rec: p.id, fecha: fechaCorta(p.fecha), hora: limpia(p.hora, 8), jornada: limpia(p.jornada, 12),
-        rival, casa: lado === "home" ? true : lado === "away" ? false : null,
+        rival, rffm, casa: lado === "home" ? true : lado === "away" ? false : null,
         hg: conRes ? Number(hg) : null, ag: conRes ? Number(ag) : null,
       };
     }).sort((a, b) => a.fecha.localeCompare(b.fecha));
@@ -323,8 +323,8 @@ export function prepararEquipo(d: DatosEquipo, s: Seudonimos): PreparadoEquipo {
   L.push(`Equipo: ${limpia(eq.nombre, 60) || "—"} · Categoría: ${limpia(eq.categoria, 40) || "—"} · Formato: ${limpia(eq.formato, 30) || "—"} (${titulares} titulares) · Sistema habitual: ${limpia(eq.sistema, 20) || "sin definir"}${eq.dias_de_entreno ? ` · Días de entreno: ${limpia(eq.dias_de_entreno, 40)}` : ""}`);
 
   /* ---- Balance ---- */
-  const bal = resumenTemporada([...historial, ...marcadoresDelCalendario(
-    fixtures.map((f) => ({ rec: f.rec, fecha: f.fecha, hg: f.hg, ag: f.ag, casa: f.casa !== false })), historial)]);
+  const {balance:bal, fichas:historial, jugados} = partidosDeTemporada(fixtures,actas,d.hoy);
+  const conFicha = partidosConFicha(historial);
   L.push(`Balance de la temporada: ${bal.jugados} jugados · ${bal.ganados}G ${bal.empatados}E ${bal.perdidos}P · goles ${bal.gf} a favor, ${bal.gc} en contra. Partidos con acta (minutos y goles por jugador): ${conFicha.length}. En los demás partidos la app no sabe quién marcó.`);
 
   /* ---- Plantilla ---- */
@@ -407,12 +407,13 @@ export function prepararEquipo(d: DatosEquipo, s: Seudonimos): PreparadoEquipo {
   }
 
   /* ---- Últimos partidos ---- */
-  const pasados = fixtures.filter((f) => f.fecha < d.hoy).slice(-8).reverse();
-  if (conFicha.length || pasados.length) {
+  if (jugados.length) {
     L.push("\nÚLTIMOS PARTIDOS");
-    const vistos = new Set<string>();
-    for (const m of conFicha.slice(0, 8) as any[]) {
-      vistos.add(String(m.fecha));
+    for (const m of jugados.slice(0, 8) as any[]) {
+      if (!m.jugadores?.length) {
+        L.push(`- ${m.fecha} ${jornada(m.jornada)} vs ${limpia(m.rival, 60)} ${m.casa === false ? "(fuera)" : m.casa ? "(casa)" : ""}: ${m.us}-${m.them} [${m.origen}, sin minutos]`);
+        continue;
+      }
       const goles = (m.jugadores || []).filter((j: any) => Number(j?.goles) > 0).map((j: any) => {
         const jug = jugadores.find((x) => x.id === j.rec) || jugadores.find((x) => String(x.dorsal) === String(j.d));
         const c = jug ? s.codigoDe(jug.id) : `dorsal ${j.d}`;
@@ -420,11 +421,6 @@ export function prepararEquipo(d: DatosEquipo, s: Seudonimos): PreparadoEquipo {
       });
       const asis = (m.acta || []).filter((e: any) => e?.type === "gol" && e.asistDorsal != null).length;
       L.push(`- ${fechaCorta(m.fecha)} vs ${limpia(m.rival, 60)} ${m.casa === false ? "(fuera)" : m.casa ? "(casa)" : ""}: ${m.us ?? "?"}-${m.them ?? "?"}${goles.length ? ` · goles: ${goles.join(", ")}` : ""}${asis ? ` · ${asis} con asistencia` : ""} [acta]`);
-    }
-    for (const f of pasados) {
-      if (vistos.has(f.fecha)) continue;
-      const res = f.hg != null ? (f.casa === false ? `${f.ag}-${f.hg}` : `${f.hg}-${f.ag}`) : "sin resultado apuntado";
-      L.push(`- ${f.fecha} ${jornada(f.jornada)} vs ${f.rival} ${f.casa === false ? "(fuera)" : f.casa ? "(casa)" : ""}: ${res} [solo calendario, sin minutos]`);
     }
   }
 

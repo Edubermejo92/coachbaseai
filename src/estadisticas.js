@@ -109,6 +109,60 @@ export const marcadoresDelCalendario = (fixtures, historial) => {
   return out;
 };
 
+const rivalClave = valor => String(valor || "").normalize("NFD").toLowerCase().replace(/[^a-z0-9]/g, "");
+const golValido = n => (typeof n === "number" || typeof n === "string") && /^\d+$/.test(String(n).trim());
+const conResultado = m => golValido(m.us) && golValido(m.them);
+const temporada = fecha => Number(fecha.slice(0,4)) - (fecha.slice(5,7)<"07" ? 1 : 0);
+
+// Balance, lista y asistente comparten los mismos encuentros. El calendario
+// aporta el marcador de Liga y el acta de CoachBase aporta la ficha local.
+export function partidosDeTemporada(fixtures, historial, hoy) {
+  const jugados = [], revision = [], fichas = [];
+  const registros = new Set();
+  const calendario = fixtures.filter(f=>f && String(f.jornada).toUpperCase()!=="PT").map(f=>({
+    ...f, us:f.casa===false ? f.ag : f.hg, them:f.casa===false ? f.hg : f.ag,
+  }));
+  const hastaHoy = m => !hoy || !m.fecha || m.fecha<=hoy;
+  const coincide = (m,f) => rivalClave(m.rival) && rivalClave(m.rival)===rivalClave(f.rival);
+  const enlazados = new Set();
+  const agregar = m => {
+    if (hastaHoy(m) && conResultado(m)) jugados.push({...m,us:Number(m.us),them:Number(m.them)});
+  };
+  for (const m of historial) {
+    if (!m || !hastaHoy(m)) continue;
+    const clave = m.id ?? m.rec;
+    if (clave!=null && registros.has(clave)) continue;
+    if (clave!=null) registros.add(clave);
+    const enlace = m.partido && calendario.find(f=>[f.id,f.rec].some(id=>id!=null && String(id)===String(m.partido)));
+    const delDia = calendario.filter(f=>m.fecha && f.fecha===m.fecha && coincide(m,f));
+    const f = enlace || (delDia.length===1 ? delDia[0] : null);
+    // Un 0-0 sin juego registrado puede ser una prueba del reloj. Solo se
+    // aparta si la misma jornada y rival tienen resultado oficial en otra fecha.
+    if (!f && !m.partido && m.fecha && /^\d+$/.test(m.j) && conResultado(m) && +m.us===0 && +m.them===0 &&
+        Array.isArray(m.acta) && m.acta.every(e=>e?.type==="periodo") &&
+        (!m.jugadores || (Array.isArray(m.jugadores) && !m.jugadores.some(j=>j?.minutos>0 || j?.goles>0 || j?.tarjetas>0))) &&
+        calendario.some(c=>c.rffm && c.fecha && c.fecha!==m.fecha && temporada(c.fecha)===temporada(m.fecha)
+          && hastaHoy(c) && conResultado(c) && String(c.jornada)===String(m.j) && coincide(m,c))) {
+      revision.push(m);
+      continue;
+    }
+    if (f && enlazados.has(f)) continue;
+    if (f) enlazados.add(f);
+    const oficial = f?.rffm && conResultado(f);
+    const resultado = f && (oficial || !conResultado(m)) ? f : m;
+    const fila = {...m, us:resultado.us, them:resultado.them, jornada:f?.jornada || m.j,
+      fecha:f?.fecha || m.fecha, rival:f?.rival || m.rival, casa:f?.casa ?? m.casa,
+      origen:oficial ? "RFFM" : resultado===m ? "CoachBase" : "calendario"};
+    fichas.push(fila);
+    agregar(fila);
+  }
+  for (const f of calendario) {
+    if (!enlazados.has(f)) agregar({...f,origen:f.rffm ? "RFFM" : "calendario"});
+  }
+  jugados.sort((a,b)=>String(b.fecha||"").localeCompare(String(a.fecha||"")));
+  return {jugados, revision, fichas, balance:resumenTemporada(jugados)};
+}
+
 /* Todo lo de un jugador en la temporada. `convocado` son los partidos en los
    que aparece en el acta; `partidos` los que hay en total, para poder decir
    "convocado 5 de 7". */

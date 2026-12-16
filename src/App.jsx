@@ -1,3 +1,4 @@
+import PartidosBalance, { DesgloseBalance } from "./PartidosBalance.jsx";
 import Rffm from "./Rffm.jsx";
 import EstadisticasRffm, { ParticipacionInicio, MinutosEquipo } from "./GoleadoresRffm.jsx";
 import { useState, useEffect, useRef, useMemo, useCallback, lazy, Suspense } from "react";
@@ -18,8 +19,8 @@ import { JUGADAS_ABP, CLAVES_ABP, claveAbp, ladoDeAbp, jugadaDeAbp, ETIQUETA_JUG
   abpPorDefecto, abpConSlots, abpSoloPos, zonaAbp, tokensAbp3d, balonAbp,
   ABP_ANCHO, ABP_ALTO, yAbp, yAbpU, yAbpInv, ABP_R_ARCO, ABP_R_ARCO_X, ABP_R_ESQ, ABP_R_ESQ_X,
   misionesDe, ETIQUETA_MISION, misionesLimpias, textoMision, MAX_NOTA_ABP } from "./abp.js";
-import { partidosConFicha, totalesDe, minutosRegistrados, participacionRegistrada, tablaTemporada, resumenTemporada,
-  ajusteDe, hayAjuste, marcadoresDelCalendario } from "./estadisticas.js";
+import { partidosConFicha, totalesDe, minutosRegistrados, participacionRegistrada, tablaTemporada, partidosDeTemporada,
+  ajusteDe, hayAjuste } from "./estadisticas.js";
 import { MOTIVOS_DESCARTE, ESTADOS_JUGADOR, noConvocable, trasCambiarEstado,
   expulsadoEnElAnterior, razonesDeDescarte,
   diasConListaReciente, faltasEnDias, ultimaConvocatoria } from "./convocatoria.js";
@@ -16800,7 +16801,7 @@ export default function App() {
   const out = players.filter((p) => p.st !== "disponible");
   // El historial se declara más abajo. Solo leerlo cuando se pinte la ficha.
   const minTexto = p => {
-    const m = minutosRegistrados(historial,p);
+    const m = minutosRegistrados(resultadosEquipo().fichas,p);
     return m===null ? "—" : m+"′";
   };
   const starters = new Set(Object.values(lineup));
@@ -23728,7 +23729,7 @@ export default function App() {
           Alertas justo debajo: tres veces el mismo dato en una pantalla. */}
       <ParticipacionInicio key={teamRec} recarga={recargaRffm} equipo={mostrarRffm() ? teamRec : ""} obtener={obtenerEstadisticasRffm}
         jugadores={players} Card={Card} C={C}>
-        <MinutosEquipo datos={participacionRegistrada(historial,players)} limite={3} Card={Card} C={C} lang={lang} titulo={t("h.lessMin")}/>
+        <MinutosEquipo datos={participacionRegistrada(resultadosEquipo().fichas,players)} limite={3} Card={Card} C={C} lang={lang} titulo={t("h.lessMin")}/>
       </ParticipacionInicio>
       {atajos.length > 0 && (
       <Card title={t("h.quick")} className="md:col-span-2 lg:col-span-1">
@@ -27603,8 +27604,10 @@ export default function App() {
      temporada sin conexión. */
   const histKey = `cb_hist_${session?.team?.id || "demo"}`;
   const [historial, setHistorial] = useState([]);
-  /* Partido del histórico cuya ficha por jugador está abierta en Estadísticas. */
-  const [partidoStats, setPartidoStats] = useState(null);
+  const resultadosEquipo = () => partidosDeTemporada(sortedFix.filter(f=>!esAviso(f)).map(f=>({
+    id:f.id, rec:f.rec, fecha:f.date, jornada:f.j, hg:f.hg, ag:f.ag, casa:jugamosEnCasa(f),
+    rival:rivalDeFixture(f), rffm:f.rffm,
+  })), historial, hoyISO());
   /* Qué punta de la asistencia se mira: la de arriba o la de abajo. Con media
      plantilla al 100% "mayor asistencia" no dice nada -son los seis primeros
      dorsales-, y lo accionable es justo lo contrario; pero según el mes
@@ -29292,20 +29295,9 @@ export default function App() {
     /* Los jugadores de apoyo (de otro equipo) no cuentan aquí. */
     const players = jugadoresDelEquipo;
     const total = players.length || 1;
-    /* Acumulado de la temporada a partir del histórico de partidos: quién ha
-       jugado cuántos, cuántos ha empezado, y lo que ha hecho. Solo cuenta lo
-       que se haya registrado en Modo partido y guardado en el acta. */
-    const conFicha = partidosConFicha(historial);
-    const acumulado = tablaTemporada(historial, players);
-    /* Un partido que se jugó sin la app y cuyo resultado está escrito en el
-       calendario cuenta para el balance aunque no se sepa quién jugó: si no,
-       el balance de Estadísticas no cuadraba con la clasificación de Liga.
-       `esAviso` deja fuera lo que no es un partido (pretemporada, avisos). */
-    const delCalendario = marcadoresDelCalendario(
-      sortedFix.filter((f) => !esAviso(f)).map((f) => ({ id: f.id, rec: f.rec, fecha: f.date, hg: f.hg, ag: f.ag, casa: jugamosEnCasa(f) })),
-      historial);
-    const balance = resumenTemporada([...historial, ...delCalendario]);
-    const abierto = conFicha.find((m) => m.id === partidoStats) || null;
+    const {jugados, revision, fichas, balance} = resultadosEquipo();
+    const conFicha = partidosConFicha(fichas);
+    const acumulado = tablaTemporada(fichas, players);
     const avail2 = players.filter((p) => p.st === "disponible").length;
     const doubt = players.filter((p) => p.st === "duda").length;
     const injured = players.filter((p) => p.st === "lesionado").length;
@@ -29363,49 +29355,14 @@ export default function App() {
                   </div>
                 ))}
               </div>
-              {delCalendario.length > 0 && (
-                <div className="text-[11px] mt-2" style={{ color: C.dim }}>
-                  {t("st.fromCal").replace("{n}", delCalendario.length)}
-                </div>
-              )}
+              <DesgloseBalance jugados={jugados} revision={revision} lang={lang} C={C}/>
             </Card>
           </div>
         )}
-        {/* ---- Partido a partido ----
-             Los cuatro cuadros de arriba son la foto de hoy. Esto es la
-             temporada: cada partido guardado con su acta y la ficha de cada
-             jugador, para poder abrir el de la jornada 7 y ver quién jugó. */}
         <div className="lg:col-span-2">
           <Card title={t("st.matchByMatch")}>
-            {conFicha.length === 0 ? (
-              <div className="text-sm" style={{ color: C.dim }}>
-                {t("st.noMatchLog")}
-              </div>
-            ) : (
-              <>
-                {/* En rejilla de dos: cada botón medía lo que medía el
-                    nombre del rival -"C.D. TRIVEMA NAVAL \"A\"" el doble que
-                    "A.D. Ejemplo Sur"- y en un móvil bajaban en escalera,
-                    siete botones en seis líneas. Ahora todos miden lo mismo
-                    y el nombre largo se recorta. */}
-                <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 mb-3">
-                  {conFicha.map((m) => {
-                    const sel = m.id === partidoStats;
-                    const res = m.us > m.them ? C.green : m.us < m.them ? C.red : C.dim;
-                    return (
-                      <button key={m.id} onClick={() => setPartidoStats(sel ? null : m.id)}
-                        className="text-left rounded-lg border px-2.5 py-2 min-w-0 sm:min-w-[9.5rem]"
-                        style={{ borderColor: sel ? AC : C.line, background: sel ? C.panel2 : "transparent" }}>
-                        <div className="text-xs truncate" style={{ color: C.chalk }}>{m.rival}</div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-display text-lg tabular-nums" style={{ color: res }}>{m.us}-{m.them}</span>
-                          <span className="text-[10px]" style={{ color: C.dim }}>{m.fecha}</span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-                {abierto ? (
+            {!jugados.length ? <p className="text-sm" style={{color:C.dim}}>{t("st.noMatchLog")}</p> :
+              <PartidosBalance jugados={jugados} lang={lang} C={C} detalle={abierto=>(
                   <div className="rounded-lg border overflow-hidden" style={{ borderColor: C.line }}>
                     <div className="px-3 py-2 text-xs flex items-center justify-between" style={{ background: C.panel2, color: C.chalk }}>
                       <span>{abierto.rival} · {abierto.fecha}{abierto.lugar ? ` · ${abierto.lugar}` : ""}</span>
@@ -29426,9 +29383,9 @@ export default function App() {
                         <tbody>
                           {[...abierto.jugadores].sort((a, b) => Number(b.titular) - Number(a.titular) || a.d - b.d).map((j) => (
                             <tr key={j.id ?? `${j.d}${j.n}`} className="border-t" style={{ borderColor: C.line }}>
-                              <td className="px-1.5 py-1.5"><div className="truncate">#{j.d} <span className="sm:hidden">{abrev(j.n)}</span><span className="hidden sm:inline">{j.n}</span></div></td>
+                              <td className="px-1.5 py-1.5"><div className="truncate">#{j.d} {abrev(j.n)}</div></td>
                               <td className="px-1 py-1.5 text-center" style={{ color: j.titular ? C.green : C.dim }}>{j.titular ? "✓" : "—"}</td>
-                              <td className="px-1 py-1.5 text-center tabular-nums">{j.minutos || "—"}</td>
+                              <td className="px-1 py-1.5 text-center tabular-nums">{j.minutos ?? "—"}</td>
                               <td className="px-1 py-1.5 text-center tabular-nums">{j.goles || "—"}</td>
                               <td className="px-1 py-1.5 text-center tabular-nums hidden sm:table-cell">{j.tarjetas || "—"}</td>
                               <td className="px-1 py-1.5 text-center tabular-nums hidden sm:table-cell">{j.cambios || "—"}</td>
@@ -29445,11 +29402,7 @@ export default function App() {
                       </div>
                     )}
                   </div>
-                ) : (
-                  <div className="text-[11px]" style={{ color: C.dim }}>{t("st.tapMatch")}</div>
-                )}
-              </>
-            )}
+              )}/>}
           </Card>
         </div>
 
@@ -29597,7 +29550,7 @@ export default function App() {
             ))}
           </div>
         </Card>
-        <MinutosEquipo datos={participacionRegistrada(historial,players)} limite={6} Card={Card} C={C} lang={lang} titulo={t("st.lowMin")}/>
+        <MinutosEquipo datos={participacionRegistrada(fichas,players)} limite={6} Card={Card} C={C} lang={lang} titulo={t("st.lowMin")}/>
 
         <Card title={t("st.byPosition")}>
           <div className="space-y-2 text-sm" style={{ color: C.chalk }}>
@@ -30595,10 +30548,13 @@ export default function App() {
               ejecutar: ejecutarAccionesIA,
               ir: (k) => { if (visibleTabs.includes(k)) irDesdeMenu(k); },
             }}
-            minutosApp={() => Object.fromEntries(players.filter(p=>p.rec).flatMap(p=>{
-              const m = minutosRegistrados(historial,p);
-              return m===null ? [] : [[p.rec,{m,e:0,registrado:true}]];
-            }))} />
+            minutosApp={() => {
+              const {fichas} = resultadosEquipo();
+              return Object.fromEntries(players.filter(p=>p.rec).flatMap(p=>{
+                const m = minutosRegistrados(fichas,p);
+                return m===null ? [] : [[p.rec,{m,e:0,registrado:true}]];
+              }));
+            }} />
         </Suspense>
       )}
       {guia && (

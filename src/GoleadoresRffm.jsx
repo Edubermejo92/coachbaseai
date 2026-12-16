@@ -75,7 +75,7 @@ export default function EstadisticasRffm({ equipo, jugadores, obtener, Card, C, 
             className="min-h-11 rounded-lg text-sm font-semibold px-1" style={{background:activo?C.mando:"transparent",color:activo?C.sobre:C.chalk}}>{etiqueta}</button>;
         })}
       </div>
-      {!liga && <p className="text-xs mt-2" style={{color:C.dim}}>Incluye amistosos y actas de la app. Las fichas individuales usan tus registros y ajustes.</p>}
+      {!liga && <p className="text-xs mt-2" style={{color:C.dim}}>Incluye Liga, amistosos y partidos registrados en CoachBase. En Liga se prioriza el marcador de la RFFM.</p>}
     </div>
     {!liga ? children : datos.error ? (
       <div className="lg:col-span-2 text-sm" role="status">No se pudo consultar la RFFM.{" "}
