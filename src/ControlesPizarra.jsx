@@ -56,7 +56,7 @@ export default function ControlesPizarra({ C, t, lang, tools, tool, setTool, und
     <span aria-hidden="true">⚽</span>{t("w.ball")}</button>;
   return <>
     <div className={"wb-editar"+(full?" wb-completa":"")} style={vars}>
-      <div className="wb-cambios">
+      <div className="wb-cambios" lang={lang}>
         <button type="button" className="wb-deshacer" onClick={retroceder} disabled={!canUndo}
           aria-keyshortcuts="Control+z Meta+z" title={t("w.undo")+" (Ctrl+Z / ⌘Z)"}><Icono accion="undo"/>{t("w.undo")}</button>
         <button type="button" onClick={redo} disabled={!canRedo} aria-keyshortcuts="Control+y Control+Shift+z Meta+Shift+z"

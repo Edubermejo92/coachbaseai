@@ -99,3 +99,7 @@ html:has(.wb-caja[open]) { overflow:hidden }
   .wb-rapidas button { min-height:52px }
   .wb-ayuda { clear:both }
 }
+@container (max-width:310px) {
+  .wb-cambios:lang(de) { gap:4px }
+  .wb-cambios:lang(de) button { font-size:.875rem; padding-inline:0; letter-spacing:-.03em }
+}

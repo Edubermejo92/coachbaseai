@@ -232,7 +232,7 @@ const IconoIA = ({ s = 22 }) => (
 /* cbFetch: el de App.jsx (lleva el token y bloquea escrituras en la demo).
    equipo: rec del equipo activo. agente: lo que el asistente puede hacer en
    la app ({ estado(), permisos, ejecutar(acciones), ir(seccion) }). */
-export default function ChatIA({ lang = "es", C, AC, cbFetch, equipo, equipoNombre = "", ventas = true, onVerPro, minutosApp, agente, oculto = false, esDemo = false }) {
+export default function ChatIA({ destinoBoton, lang = "es", C, AC, cbFetch, equipo, equipoNombre = "", ventas = true, onVerPro, minutosApp, agente, oculto = false, esDemo = false }) {
   const tx = textosChat(lang);
   const [abierto, setAbierto] = useState(false);
   const [estado, setEstado] = useState(null);
@@ -553,5 +553,5 @@ export default function ChatIA({ lang = "es", C, AC, cbFetch, equipo, equipoNomb
     </div>
   );
 
-  return createPortal(<>{boton}{panel}</>, document.body);
+  return <>{createPortal(boton, destinoBoton || document.body)}{createPortal(panel, document.body)}</>;
 }

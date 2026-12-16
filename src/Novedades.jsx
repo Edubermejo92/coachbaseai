@@ -63,9 +63,15 @@ export default function Novedades({ usuario, version, lang, C, manual, cerrarMan
     de: ["Wechsle unten den Bereich, ohne das Menü zu schließen.", "Unter Mehr kannst du Bereiche suchen und deine Schnellzugriffe anpassen."],
   }[lang] || [];
   const accion = { es: "Probar menú", en: "Try menu", pt: "Testar menu", fr: "Essayer le menu", de: "Menü testen" };
+  const cambios = {
+    es: ["En Balón parado, compara las jugadas antes de colocarlas en la pizarra.", "Usa Deshacer y Rehacer para cambiar de jugada. Toca Eliminar y después la ficha o el trazo.", "En Estadísticas, revisa los marcadores de liga y amistosos en Todos los partidos."],
+    en: ["In Set pieces, preview plays before placing them on the board.", "Use Undo and Redo to switch plays. Tap Delete, then a player or line.", "In Statistics, review league and friendly scores under All matches."],
+    fr: ["Dans Coups de pied arrêtés, comparez les combinaisons avant de les placer sur le tableau.", "Utilisez Annuler et Rétablir pour changer de combinaison. Touchez Supprimer, puis un pion ou un tracé.", "Dans Statistiques, consultez les résultats du championnat et des matchs amicaux dans Tous les matchs."],
+    de: ["Unter Standards kannst du Spielzüge vergleichen, bevor du sie auf die Taktiktafel setzt.", "Mit Rückgängig und Wiederholen wechselst du den Spielzug. Tippe auf Löschen und dann auf eine Figur oder Linie.", "Prüfe in der Statistik unter Alle Spiele die Ergebnisse der Liga- und Freundschaftsspiele."],
+    pt: ["Em Bola parada, compare as jogadas antes de as colocar no quadro.", "Use Desfazer e Refazer para mudar de jogada. Toque em Eliminar e depois numa peça ou num traço.", "Em Estatísticas, consulte os resultados da liga e dos amigáveis em Todos os jogos."],
+  }[lang];
   const filas = [
-    version==="3.25.7" && lang==="es" && grupos && "En la pizarra, toca Eliminar y después la ficha o el trazo. Deshacer recupera el último cambio.",
-    version==="3.25.7" && lang==="es" && grupos && "En Estadísticas, Todos los partidos muestra el desglose de Liga y amistosos. Puedes revisar cada marcador y las actas pendientes.",
+    ...(version === "3.25.8" && grupos ? cambios : []),
     version==="3.25.5" && lang==="es" && rffm && "Inicio distingue los partidos de los goleadores de la RFFM y los minutos registrados en CoachBase. Las convocatorias ya no suman minutos.",
     version==="3.25.5" && lang==="es" && grupos && "Los grupos del menú se distinguen en azul. Dentro de cada grupo verás los accesos a sus secciones.",
     version==="3.25.5" && lang==="es" && probar && "En PRO, abre el asistente en Entrenamiento, Alineación o Convocatoria para pedir cambios en esa pantalla.",

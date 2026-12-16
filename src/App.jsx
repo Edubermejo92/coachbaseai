@@ -1,3 +1,4 @@
+import BalonParado from "./BalonParado.jsx";
 import PartidosBalance, { DesgloseBalance } from "./PartidosBalance.jsx";
 import ControlesPizarra, { balonParado } from "./ControlesPizarra.jsx";
 import Rffm from "./Rffm.jsx";
@@ -2208,7 +2209,7 @@ const DICT = {
     "a.forgot": "Passwort vergessen?", "a.forgotTitle": "Passwort zurücksetzen", "a.forgotD": "Gib deine E-Mail ein und wir schicken dir einen Link für ein neues Passwort.", "a.forgotSend": "Link senden", "a.sending": "Wird gesendet…", "a.forgotSent": "Falls es zu dieser E-Mail ein Konto gibt, ist der Link unterwegs. Er läuft in einer Stunde ab und gilt nur einmal. Schau auch im Spam-Ordner.", "a.forgotNoMail": "Der E-Mail-Versand ist gerade nicht verfügbar. Sag deinem Verein Bescheid.", "a.resetTitle": "Wähle dein neues Passwort", "a.resetD": "Dieser Link läuft in einer Stunde ab und gilt nur einmal.", "a.newPass": "Neues Passwort", "a.newPass2": "Passwort wiederholen", "a.resetSave": "Passwort speichern", "a.resetOk": "Passwort aktualisiert. Du kannst dich jetzt damit anmelden.", "a.resetBad": "Dieser Link gilt nicht mehr: abgelaufen oder bereits benutzt. Fordere einen neuen an.", "a.passRule": "Mindestens 6 Zeichen, und beide müssen übereinstimmen.", "a.noBackend": "Keine Verbindung zum Server. Versuch es später noch einmal.",
     "p.account": "Mein Konto", "del.title": "Mein Konto löschen", "del.open": "Mein Konto löschen…", "del.intro": "Dein Konto wird gelöscht: Name, E-Mail, Passwort und Zugang, auf allen Geräten. Die Teamdaten (Kader, Spiele, Anwesenheit…) gehören dem Verein und bleiben dort. Ein Abo verlängert sich nicht mehr. Das kann nicht rückgängig gemacht werden.", "del.typeHint": "Gib {w} ein, um zu bestätigen", "del.word": "LÖSCHEN", "del.btn": "Konto endgültig löschen", "del.cancel": "Abbrechen", "del.fail": "Das Konto konnte nicht gelöscht werden. Versuche es gleich noch einmal.", "del.done": "Dein Konto wurde gelöscht.", "del.demo": "Das Demokonto kann nicht gelöscht werden: melde dich mit deinem Konto an.", "p.changePass": "Passwort ändern", "p.current": "Aktuelles Passwort", "p.save": "Speichern", "p.saved": "Passwort aktualisiert.", "p.badCurrent": "Das aktuelle Passwort stimmt nicht.", "p.close": "Schließen",
     "h.nextMatch": "Nächstes Spiel", "h.nextTrain": "Nächstes Training", "h.available": "Verfügbar", "h.lessMinEmpty": "Noch keine Minuten. Sie werden geschätzt, wenn du die Aufstellung jedes Spiels in Aufstellung speicherst, und sind genau, wenn du das Spiel mit «Spiel starten» führst oder sie in Statistik → Manuelle Korrekturen einträgst.", "h.lessMinEst": "≈ geschätzt: wenn nicht von Hand geändert, zählt jeder Nominierte eines Spiels {n} Min. (ohne gespeicherten Kader die aus der Aufstellung). Ein Spiel mit Bericht zählt die echten Minuten.", "h.lessMin": "Wenig Spielzeit", "h.alerts": "Warnungen", "h.quick": "Schnellzugriff", "h.family": "Infos für die Familien", "h.pending": "ausstehende Zugänge", "h.pending1": "ausstehender Zugang", "h.startMatch": "Spiel starten", "h.resultTitle": "Ergebnis", "h.resultSave": "Ergebnis speichern", "h.resultUpdate": "Ergebnis ändern", "h.resultSaved": "✓ Gespeichert", "h.resultHint": "Es steht dann im Kalender und in der Liga. Wenn du das Spiel mit der Uhr führst, wird es beim Abschluss des Spielberichts von selbst gespeichert.", "h.trainToday": "Heutiges Training", "h.restToday": "Ruhetag", "h.restMsg": "Heute kein Training.", "h.trainNoPlanToday": "Heute ist Training, aber noch nicht geplant.",
-    "w.title": "Taktiktafel", "w.move": "Bewegen", "w.arrow": "Pfeil", "w.pass": "Pass", "w.free": "Zeichnen", "w.cone": "Hütchen", "w.ball": "Ball", "w.erase": "Löschen", "w.clear": "Alles löschen", "w.home": "Heim", "w.away": "Gegner", "w.hint": "Werkzeug wählen · Spielsteine ziehen · aufs Feld zeichnen", "w.form": "Aufstellen", "w.f11": "Fußball 11", "w.f7": "Fußball 7", "w.homeSys": "Heimsystem", "w.awaySys": "Gegnersystem", "w.exercises": "Empfohlene Übungen", "w.exHint": "Tippe auf eine Übung, um sie auf der Tafel aufzubauen", "w.autoSave": "Das gewählte System wird automatisch auf diesem Gerät gespeichert", "w.abpForAgainst": "Für oder gegen uns?", "w.abpAttack": "Angriff", "w.abpDefense": "Verteidigung", "w.abpSide": "Auf welcher Seite?", "w.abpLeft": "◂ Links", "w.abpRight": "Rechts ▸", "w.abpPlace": "Situation aufstellen", "w.abpAgainst": "in der Verteidigung", "w.abpFor": "im Angriff", "w.abpOwnBoard": "eigenes Board", "w.abpSaveAs": "Taktiktafel speichern als", "w.viewFull": "Komplett", "w.viewAreaR": "Strafraum ▸", "w.viewAreaL": "◂ Strafraum", "w.viewSideline": "Seitenlinie", "w.viewGoal": "Tor", "w.colorWhite": "Weiß", "w.colorLightGray": "Hellgrau", "w.colorGray": "Grau", "w.colorSlate": "Schiefer", "w.colorCharcoal": "Anthrazit", "w.toScale": "im Originalmaßstab", "w.dribble": "Dribbling", "w.zone": "Zone", "w.circle": "Kreis", "w.text": "Text", "w.disc": "Scheibe", "w.playerToken": "Spieler", "w.dorsal": "Rückennummer", "w.undo": "Rückgängig", "w.redo": "Wiederholen", "w.grid": "Raster", "w.searchDrill": "Übung suchen…", "w.plays": "Spielzüge", "w.saveAsNew": "+ Als neu speichern", "w.shareTeam": "⬆ Mit dem Team teilen", "w.shareTeamHint": "Dein Co-Trainer und dein Betreuer sehen ihn auf ihrem Handy, auch im Spielmodus.", "w.updateChangesIn": "↻ Änderungen speichern in", "w.moveUp": "Nach oben", "w.moveDown": "Nach unten", "w.rename": "Umbenennen", "w.deleteAction": "Löschen", "w.noPlaysSaved": "Noch keine Spielzüge gespeichert", "w.view": "Ansicht", "w.board": "Board", "w.backToFullPitch": "‹ Zurück zum ganzen Feld", "w.framing": "Ausschnitt", "w.zoomLabel": "Zoom", "w.fit": "Einpassen", "w.pinchHint": "Mit zwei Fingern: zusammenziehen zum Zoomen, ziehen zum Verschieben.", "w.brightness": "☀ Helligkeit", "w.steps": "Schritte", "w.addStep": "+ Schritt hinzufügen", "w.stepOf": "Schritt {a} von {b}", "w.pause": "❚❚ Pause", "w.play": "▶ Abspielen", "w.deleteSequence": "Sequenz löschen", "w.noStepsSaved": "Speichere Momentaufnahmen, um den Spielzug Schritt für Schritt zu erklären.", "w.systems": "Systeme", "w.exportPng": "Als PNG exportieren", "w.recordVideo": "Video aufnehmen", "w.video": "Video", "w.exit": "Beenden", "w.fullscreen": "Vollbild", "w.zoomOut": "Verkleinern", "w.zoomIn": "Vergrößern", "w.fullscreenSuffix": "Vollbild", "w.exitEsc": "✕ Beenden (Esc)", "w.otherFormation": "Andere", "w.noVideoSupport": "Dieser Browser unterstützt keine Videoaufnahme. Versuche es mit einem aktuellen Chrome oder Firefox.", "w.playNamePrompt": "Name des Spielzugs", "w.dorsalPrompt": "Rückennummer dieses Spielsteins (leer lassen zum Entfernen)", "w.annotationPrompt": "Text der Anmerkung", "w.needClubAccount": "Melde dich mit deinem Vereinskonto an, um sie teilen zu können.", "w.sharing": "Wird geteilt…", "w.sharedOk": "✓ Mit deinem Team geteilt.", "w.sharedFail": "Teilen nicht möglich. Prüfe deine Verbindung.", "w.width": "Stärke", "w.noResults": "Keine Ergebnisse", "w.pica": "Stange", "w.ladder": "Leiter", "w.hurdle": "Hürde", "w.neutral": "Joker", "w.rotate": "Drehen", "w.outdoor": "Außenmodus", "w.outdoorHint": "Hellerer Rasen und dickere Linien für die Sonne", "w.teamColors": "Teamfarben", "w.tokenSize": "Größe der Figuren", "bl.title": "Trainingsbibliothek", "bl.hint": "Übungen nach Altersklasse mit Schritt-für-Schritt-Animation. Kopiere sie in deinen Verein und bearbeite sie frei: das Original bleibt gleich.", "bl.loading": "Bibliothek wird geladen…", "bl.search": "Übung suchen…", "bl.category": "Altersklasse", "bl.objective": "Ziel", "bl.allCats": "Alle Altersklassen", "bl.allObj": "Alle Ziele", "bl.anyDur": "Beliebige Dauer", "bl.anyMat": "Beliebiges Material", "bl.durS": "Bis 10 Min.", "bl.durM": "11 bis 15 Min.", "bl.durL": "Über 15 Min.", "bl.count": "{n} Übungen", "bl.none": "Keine Übungen mit diesen Filtern.", "bl.clear": "Filter zurücksetzen", "bl.duration": "Dauer", "bl.players": "Spieler", "bl.space": "Feldgröße", "bl.material": "Material", "bl.easier": "Leichter", "bl.harder": "Schwerer", "bl.keys": "Coaching-Punkte", "bl.mistakes": "Typische Fehler", "bl.nSteps": "{n} animierte Schritte", "bl.back": "‹ Zurück zur Liste", "bl.view3d": "In 3D ansehen", "bl.openBoard": "Auf der Tafel öffnen", "bl.play": "Abspielen", "bl.pause": "Pause", "bl.prev": "Vorheriger Schritt", "bl.next": "Nächster Schritt", "bl.restart": "Von vorne", "bl.stepOf": "Schritt {a} von {b}", "bl.run": "Laufweg", "bl.defRun": "Verteidiger", "bl.shot": "Schuss", "bl.addSession": "Zur Einheit hinzufügen", "bl.added": "✓ In der Einheit", "bl.copyTeam": "In mein Team kopieren", "bl.copyClub": "Für den ganzen Verein kopieren", "bl.copied": "✓ In die Trainings deines Teams kopiert", "bl.copiedClub": "✓ Kopiert und mit dem ganzen Verein geteilt", "bl.copyFail": "Kopieren nicht möglich. Prüfe Verbindung oder Rechte.", "bl.copyNeedCloud": "Melde dich mit deinem Vereinskonto an, um es zu kopieren.", "bl.readOnly": "Kopieren und Hinzufügen nur für Trainer mit Trainingsrecht.", "bl.goTraining": "Im Training ansehen ›", "pl.deleteAsk": "„{name}“ löschen? Das kann nicht rückgängig gemacht werden.", "tr.part": "Teil der Einheit", "tr.part.inicio": "Aufwärmen", "tr.part.principal": "Hauptteil", "tr.part.final": "Cool-down", "tr.drag": "Ziehen zum Verschieben", "tr.dropHere": "Hier ablegen", "tr.partEmpty": "Keine Übungen in diesem Teil", "tr.dup": "Duplizieren", "tr.dupSave": "Kopie speichern", "tr.dupTeam": "Team", "tr.dupOther": "✓ Einheit für {t} dupliziert", "ed.title": "Training bearbeiten", "ed.hint": "Das ist die Kopie deines Vereins: ändere sie frei, die Originalübung bleibt gleich.", "ed.needName": "Gib ihm einen Namen.", "ed.block": "Übung", "ed.onePerLine": "einer pro Zeile", "ed.stepsWarn": "Die Animation hat {n} Schritte: änderst du die Anzahl, passt der Text nicht mehr zur Animation.", "ed.board": "Tafel der Übung", "ed.boardKeep": "Die aus der Bibliothek behalten", "ed.save": "Änderungen speichern", "bl.stepsOne": "Schritte", "bl.recording": "Aufnahme…", "bl.videoHint": "Lade das Übungsvideo vom ersten bis zum letzten Schritt herunter", "w.exVideo": "Mit Video", "w.exQuick": "Schnell", "w.backBoard": "Tafel", "w.saveToPlays": "In Spielzüge speichern", "w.editOnBoard": "Auf der Tafel bearbeiten", "w.drillSheet": "Übungsblatt", "w.addedToSession": "✓ Zur Trainingseinheit hinzugefügt", "bl.downloadVideo": "Video herunterladen", "bl.videoReady": "Video fertig", "bl.downloadAgain": "Herunterladen", "bl.share": "Teilen", "bl.faseAtaque": "Angriff", "bl.faseDefensa": "Abwehr", "bl.faseAmbas": "Angriff und Abwehr", "bl.inAttack": "Im Angriff", "bl.inDefense": "In der Abwehr", "bl.phase": "Angriff oder Abwehr", "bl.allPhases": "Alle", "w.introMsg": "Nutze die Tafel für das Spiel oder wähle das Training, das du möchtest", "w.matchSituations": "Spielsituationen", "w.pickTraining": "Training wählen", "w.matchHint": "Was zwischen 1-4-4-2, 1-4-3-3, 1-3-5-2 und 1-5-4-1 oft passiert. Wähle dein System: du bist immer Weiß, im Angriff und in der Abwehr gegen jedes der drei anderen.", "w.ourSystem": "Unser System", "w.us": "wir", "bl.proBadge": "PRO", "bl.onlyPro": "PRO-Paket", "bl.proLockTitle": "Übung aus dem PRO-Paket", "bl.proLockText": "Mit PRO: Schritt-für-Schritt-Animation ({n} Schritte), Varianten, Coaching-Punkte und Kopie in deinen Verein.", "bl.proUnlock": "Mit PRO freischalten", "pf.proLib.nombre": "PRO-Bibliothek und Spielsituationen", "pf.proLib.free": "Titel und Ziel", "pf.proLib.pro": "20 fortgeschrittene Übungen und 12 animierte Spielsituationen", "w.squadLabel": "Kader", "w.3dTitle": "3D-Taktiktafel", "w.3dLoading": "Stadion wird aufgebaut…", "w.3dFail": "Dieses Gerät kann die 3D-Ansicht nicht anzeigen (WebGL ist nicht verfügbar).", "w.3dOnlyPitch": "Die 3D-Ansicht funktioniert auf dem ganzen Feld. Wechsle zurück zum Feld.", "w.3dHint": "Ziehen zum Drehen · zusammenziehen oder scrollen zum Zoomen · zwei Finger zum Verschieben", "w.3dEmpty": "Die Tafel ist leer: Stelle ein System, Spieler oder eine Übung auf und öffne 3D erneut.", "w.3dCam": "Kamera", "w.3dTribuna": "Tribüne", "w.3dCenital": "Von oben", "w.3dPortIzq": "◂ Tor", "w.3dPortDer": "Tor ▸", "w.3dEsquina": "Ecke", "w.3dGiro": "Drehen", "w.3dPlay": "▶ Spielzug animieren", "vv.btn": "📡 Übertragen", "vv.live": "Live", "vv.kicker": "Zuschauermodus", "vv.title": "Live-Übertragung des Spiels", "vv.intro": "Ein Link für die Gruppe: Wer ihn öffnet, sieht den **Spielstand**, die **Tore mit Vorlagengeber** und in welcher **Minute** das Spiel ist, so wie du es live einträgst. **Ohne Konto, ohne Installation.**", "vv.r1": "Mehr ist nicht zu sehen: kein Kader, keine Notizen, keine Statistiken.", "vv.r2": "Was du live einträgst, kommt sofort an. Trägst du nichts ein, erfahren sie nichts.", "vv.r3": "Mit „Bei Toren benachrichtigen“ bekommen sie jedes Tor, die Halbzeit und das Ende, auch bei gesperrtem Handy.", "vv.r4": "Nach dem Spiel zeigt der Link das Ergebnis weiter bis zum nächsten Spiel.", "vv.create": "Link zum Teilen erstellen", "vv.linkLbl": "Link zum Spiel", "vv.whatsapp": "Über WhatsApp teilen", "vv.copy": "Link kopieren", "vv.copied": "✓ Link kopiert", "vv.watch": "Als Zuschauer ansehen", "vv.fotosLbl": "Torclip mit Foto des Torschützen", "vv.fotosHint": "Bei einem Tor sehen die Familien Foto, Nummer und Namen des Spielers animiert. Der Link ist öffentlich: schalte es aus, wenn ihr keine Fotos wollt.", "vv.namesLbl": "Torschützen im Link", "vv.nInicial": "Vorname + Initial", "vv.nCompleto": "Ganzer Name", "vv.nDorsal": "Nur Rückennummer", "vv.final": "🏁 Als Spielende markieren", "vv.finalOn": "✓ Spielende · rückgängig", "vv.off": "Link deaktivieren", "vv.offAsk": "Link deaktivieren? Wer ihn hat, sieht das Spiel nicht mehr. Wenn du wieder überträgst, wird ein neuer erstellt.", "vv.close": "Schließen", "vv.waMsg": "⚽ Verfolge das Spiel live\n{a} – {b}\n{url}", "vv.err": "Link konnte nicht erstellt werden. Prüfe die Verbindung und versuche es erneut.", "vv.syncErr": "Offline: Der Link wird aktualisiert, sobald du wieder online bist.", "vv.demo": "In der Demo zeigt der Link ein Beispielspiel; mit deinem Konto dein echtes.", "vv.matchday": "{n}. Spieltag", "vv.assistQ": "Vorlage von…?", "vv.noAssist": "Ohne Vorlage", "mt.assistShort": "Vorlage", "w.lineupCurrent": "Aktuelle Aufstellung", "w.lineupHint": "Tippe auf eine gespeicherte Aufstellung, um sie mit Rückennummern aufs Feld zu stellen. Gegner, Ball und Hütchen bleiben, wo sie sind.", "w.lineupNone": "Noch keine Aufstellung gespeichert. Erstelle sie unter Aufstellung, dann erscheint sie hier.", "w.lineupPlaced": "✓ {name}: {n} Spieler auf dem Feld", "j3.view": "Ansehen", "j3.create": "Spielzug erstellen", "j3.namePh": "Name des Spielzugs", "j3.defaultName": "3D-Spielzug", "j3.ball": "Ball bei", "j3.addStep": "Schritt hinzufügen", "j3.steps": "Schritte", "j3.t.pase": "Pass", "j3.t.desmarque": "Freilaufen", "j3.t.conduccion": "Dribbling", "j3.t.arrastre": "Verteidiger mitziehen", "j3.t.doblar": "Hinterlaufen", "j3.t.presion": "Pressing", "j3.t.tiro": "Schuss", "j3.f.a": "Wer bekommt den Pass?", "j3.f.j": "Welcher Spieler?", "j3.f.jRival": "Welcher Gegner presst?", "j3.f.def": "Welchen Verteidiger zieht er mit?", "j3.f.comp": "Welchen Mitspieler hinterläuft er?", "j3.f.hasta": "Tippe aufs Feld, wohin er läuft", "j3.orTap": "oder tippe ihn auf dem Feld an", "j3.together": "Gleichzeitig mit dem vorherigen Schritt", "j3.atTime": "gleichzeitig", "j3.cancel": "Abbrechen", "j3.del": "Entfernen", "j3.d.pase": "Pass von {a} zu {b}", "j3.d.desmarque": "{a} läuft sich frei", "j3.d.conduccion": "{a} dribbelt", "j3.d.arrastre": "{a} zieht {b} mit", "j3.d.doblar": "{a} hinterläuft {b}", "j3.d.presion": "{a} presst {b}", "j3.d.tiro": "{a} schießt aufs Tor", "j3.e.sinBalon": "in dem Moment hat niemand den Ball", "j3.e.sinJugador": "dieser Spieler ist nicht mehr auf der Tafel", "j3.e.mismo": "das geht nicht mit sich selbst", "j3.e.sinDestino": "das Ziel fehlt", "j3.noBall": "Wähle zuerst, wer den Ball hat.", "j3.noRivals": "Auf der Tafel sind keine Gegner.", "j3.empty": "Wähle, wer den Ball hat, und füge Schritte hinzu: Pass, Freilaufen, Dribbling, Verteidiger mitziehen… Jeder Schritt wird in 3D animiert und lässt sich als Video aufnehmen.", "j3.noPlayers": "Stelle deine Spieler auf die Tafel (und Gegner, falls nötig) und öffne 3D erneut.", "j3.play": "▶ Abspielen", "j3.stop": "■ Stopp", "j3.record": "⏺ Aufnehmen", "j3.save": "Speichern", "j3.saved": "✓ In Spielzüge gespeichert", "j3.clear": "Leeren", "j3.clearAsk": "Alle Schritte dieses Spielzugs löschen?", "j3.follow": "Kamera folgt dem Ball", "j3.slow": "Langsam", "j3.rival": "Gegner {n}", "j3.new": "Neuer 3D-Spielzug", "j3.models": "Beispielspielzüge", "j3.models3d": "3D-Beispielspielzüge", "j3.modelsHint": "Wähle einen aus und er läuft in 3D ab. Danach änderst du, was du willst (Pässe, Laufwege, wer den Ball hat), nimmst ihn mit ⏺ als Video auf und speicherst ihn: Er bleibt als deiner in den Spielzügen.", "j3.nSteps": "{n} Schritte", "j3.modelReplace": "Den aktuellen Spielzug durch dieses Beispiel ersetzen? Nicht Gespeichertes geht verloren.",
+    "w.title": "Taktiktafel", "w.move": "Bewegen", "w.arrow": "Pfeil", "w.pass": "Pass", "w.free": "Zeichnen", "w.cone": "Hütchen", "w.ball": "Ball", "w.erase": "Löschen", "w.clear": "Alles löschen", "w.home": "Heim", "w.away": "Gegner", "w.hint": "Werkzeug wählen · Spielsteine ziehen · aufs Feld zeichnen", "w.form": "Aufstellen", "w.f11": "Fußball 11", "w.f7": "Fußball 7", "w.homeSys": "Heimsystem", "w.awaySys": "Gegnersystem", "w.exercises": "Empfohlene Übungen", "w.exHint": "Tippe auf eine Übung, um sie auf der Tafel aufzubauen", "w.autoSave": "Das gewählte System wird automatisch auf diesem Gerät gespeichert", "w.abpForAgainst": "Für oder gegen uns?", "w.abpAttack": "Angriff", "w.abpDefense": "Verteidigung", "w.abpSide": "Auf welcher Seite?", "w.abpLeft": "◂ Links", "w.abpRight": "Rechts ▸", "w.abpPlace": "Situation aufstellen", "w.abpAgainst": "in der Verteidigung", "w.abpFor": "im Angriff", "w.abpOwnBoard": "eigenes Board", "w.abpSaveAs": "Taktiktafel speichern als", "w.viewFull": "Komplett", "w.viewAreaR": "Strafraum ▸", "w.viewAreaL": "◂ Strafraum", "w.viewSideline": "Seitenlinie", "w.viewGoal": "Tor", "w.colorWhite": "Weiß", "w.colorLightGray": "Hellgrau", "w.colorGray": "Grau", "w.colorSlate": "Schiefer", "w.colorCharcoal": "Anthrazit", "w.toScale": "im Originalmaßstab", "w.dribble": "Dribbling", "w.zone": "Zone", "w.circle": "Kreis", "w.text": "Text", "w.disc": "Scheibe", "w.playerToken": "Spieler", "w.dorsal": "Rückennummer", "w.undo": "Rückgängig", "w.redo": "Wiederholen", "w.grid": "Raster", "w.searchDrill": "Übung suchen…", "w.plays": "Spielzüge", "w.saveAsNew": "+ Als neu speichern", "w.shareTeam": "⬆ Mit dem Team teilen", "w.shareTeamHint": "Dein Co-Trainer und dein Betreuer sehen ihn auf ihrem Handy, auch im Spielmodus.", "w.updateChangesIn": "↻ Änderungen speichern in", "w.moveUp": "Nach oben", "w.moveDown": "Nach unten", "w.rename": "Umbenennen", "w.deleteAction": "Löschen", "w.noPlaysSaved": "Noch keine Spielzüge gespeichert", "w.view": "Ansicht", "w.board": "Board", "w.backToFullPitch": "‹ Zurück zum ganzen Feld", "w.framing": "Ausschnitt", "w.zoomLabel": "Zoom", "w.fit": "Einpassen", "w.pinchHint": "Mit zwei Fingern: zusammenziehen zum Zoomen, ziehen zum Verschieben.", "w.brightness": "☀ Helligkeit", "w.steps": "Schritte", "w.addStep": "+ Schritt hinzufügen", "w.stepOf": "Schritt {a} von {b}", "w.pause": "❚❚ Pause", "w.play": "▶ Abspielen", "w.deleteSequence": "Sequenz löschen", "w.noStepsSaved": "Speichere Momentaufnahmen, um den Spielzug Schritt für Schritt zu erklären.", "w.systems": "Systeme", "w.exportPng": "Als PNG exportieren", "w.recordVideo": "Video aufnehmen", "w.video": "Video", "w.exit": "Beenden", "w.fullscreen": "Vollbild", "w.zoomOut": "Verkleinern", "w.zoomIn": "Vergrößern", "w.fullscreenSuffix": "Vollbild", "w.exitEsc": "✕ Beenden (Esc)", "w.otherFormation": "Andere", "w.noVideoSupport": "Dieser Browser unterstützt keine Videoaufnahme. Versuche es mit einem aktuellen Chrome oder Firefox.", "w.playNamePrompt": "Name des Spielzugs", "w.dorsalPrompt": "Rückennummer dieses Spielsteins (leer lassen zum Entfernen)", "w.annotationPrompt": "Text der Anmerkung", "w.needClubAccount": "Melde dich mit deinem Vereinskonto an, um sie teilen zu können.", "w.sharing": "Wird geteilt…", "w.sharedOk": "✓ Mit deinem Team geteilt.", "w.sharedFail": "Teilen nicht möglich. Prüfe deine Verbindung.", "w.width": "Stärke", "w.noResults": "Keine Ergebnisse", "w.pica": "Stange", "w.ladder": "Leiter", "w.hurdle": "Hürde", "w.neutral": "Joker", "w.rotate": "Drehen", "w.outdoor": "Außenmodus", "w.outdoorHint": "Hellerer Rasen und dickere Linien für die Sonne", "w.teamColors": "Teamfarben", "w.tokenSize": "Größe der Figuren", "bl.title": "Trainingsbibliothek", "bl.hint": "Übungen nach Altersklasse mit Schritt-für-Schritt-Animation. Kopiere sie in deinen Verein und bearbeite sie frei: das Original bleibt gleich.", "bl.loading": "Bibliothek wird geladen…", "bl.search": "Übung suchen…", "bl.category": "Altersklasse", "bl.objective": "Ziel", "bl.allCats": "Alle Altersklassen", "bl.allObj": "Alle Ziele", "bl.anyDur": "Beliebige Dauer", "bl.anyMat": "Beliebiges Material", "bl.durS": "Bis 10 Min.", "bl.durM": "11 bis 15 Min.", "bl.durL": "Über 15 Min.", "bl.count": "{n} Übungen", "bl.none": "Keine Übungen mit diesen Filtern.", "bl.clear": "Filter zurücksetzen", "bl.duration": "Dauer", "bl.players": "Spieler", "bl.space": "Feldgröße", "bl.material": "Material", "bl.easier": "Leichter", "bl.harder": "Schwerer", "bl.keys": "Coaching-Punkte", "bl.mistakes": "Typische Fehler", "bl.nSteps": "{n} animierte Schritte", "bl.back": "‹ Zurück zur Liste", "bl.view3d": "In 3D ansehen", "bl.openBoard": "Auf der Tafel öffnen", "bl.play": "Abspielen", "bl.pause": "Pause", "bl.prev": "Vorheriger Schritt", "bl.next": "Nächster Schritt", "bl.restart": "Von vorne", "bl.stepOf": "Schritt {a} von {b}", "bl.run": "Laufweg", "bl.defRun": "Verteidiger", "bl.shot": "Schuss", "bl.addSession": "Zur Einheit hinzufügen", "bl.added": "✓ In der Einheit", "bl.copyTeam": "In mein Team kopieren", "bl.copyClub": "Für den ganzen Verein kopieren", "bl.copied": "✓ In die Trainings deines Teams kopiert", "bl.copiedClub": "✓ Kopiert und mit dem ganzen Verein geteilt", "bl.copyFail": "Kopieren nicht möglich. Prüfe Verbindung oder Rechte.", "bl.copyNeedCloud": "Melde dich mit deinem Vereinskonto an, um es zu kopieren.", "bl.readOnly": "Kopieren und Hinzufügen nur für Trainer mit Trainingsrecht.", "bl.goTraining": "Im Training ansehen ›", "pl.deleteAsk": "„{name}“ löschen? Das kann nicht rückgängig gemacht werden.", "tr.part": "Teil der Einheit", "tr.part.inicio": "Aufwärmen", "tr.part.principal": "Hauptteil", "tr.part.final": "Cool-down", "tr.drag": "Ziehen zum Verschieben", "tr.dropHere": "Hier ablegen", "tr.partEmpty": "Keine Übungen in diesem Teil", "tr.dup": "Duplizieren", "tr.dupSave": "Kopie speichern", "tr.dupTeam": "Team", "tr.dupOther": "✓ Einheit für {t} dupliziert", "ed.title": "Training bearbeiten", "ed.hint": "Das ist die Kopie deines Vereins: ändere sie frei, die Originalübung bleibt gleich.", "ed.needName": "Gib ihm einen Namen.", "ed.block": "Übung", "ed.onePerLine": "einer pro Zeile", "ed.stepsWarn": "Die Animation hat {n} Schritte: änderst du die Anzahl, passt der Text nicht mehr zur Animation.", "ed.board": "Tafel der Übung", "ed.boardKeep": "Die aus der Bibliothek behalten", "ed.save": "Änderungen speichern", "bl.stepsOne": "Schritte", "bl.recording": "Aufnahme…", "bl.videoHint": "Lade das Übungsvideo vom ersten bis zum letzten Schritt herunter", "w.exVideo": "Mit Video", "w.exQuick": "Schnell", "w.backBoard": "Tafel", "w.saveToPlays": "In Spielzüge speichern", "w.editOnBoard": "Auf der Tafel bearbeiten", "w.drillSheet": "Übungsblatt", "w.addedToSession": "✓ Zur Trainingseinheit hinzugefügt", "bl.downloadVideo": "Video herunterladen", "bl.videoReady": "Video fertig", "bl.downloadAgain": "Herunterladen", "bl.share": "Teilen", "bl.faseAtaque": "Angriff", "bl.faseDefensa": "Abwehr", "bl.faseAmbas": "Angriff und Abwehr", "bl.inAttack": "Im Angriff", "bl.inDefense": "In der Abwehr", "bl.phase": "Angriff oder Abwehr", "bl.allPhases": "Alle", "w.introMsg": "Nutze die Tafel für das Spiel oder wähle das Training, das du möchtest", "w.matchSituations": "Spielszenen", "w.pickTraining": "Training wählen", "w.matchHint": "Was zwischen 1-4-4-2, 1-4-3-3, 1-3-5-2 und 1-5-4-1 oft passiert. Wähle dein System: du bist immer Weiß, im Angriff und in der Abwehr gegen jedes der drei anderen.", "w.ourSystem": "Unser System", "w.us": "wir", "bl.proBadge": "PRO", "bl.onlyPro": "PRO-Paket", "bl.proLockTitle": "Übung aus dem PRO-Paket", "bl.proLockText": "Mit PRO: Schritt-für-Schritt-Animation ({n} Schritte), Varianten, Coaching-Punkte und Kopie in deinen Verein.", "bl.proUnlock": "Mit PRO freischalten", "pf.proLib.nombre": "PRO-Bibliothek und Spielsituationen", "pf.proLib.free": "Titel und Ziel", "pf.proLib.pro": "20 fortgeschrittene Übungen und 12 animierte Spielsituationen", "w.squadLabel": "Kader", "w.3dTitle": "3D-Taktiktafel", "w.3dLoading": "Stadion wird aufgebaut…", "w.3dFail": "Dieses Gerät kann die 3D-Ansicht nicht anzeigen (WebGL ist nicht verfügbar).", "w.3dOnlyPitch": "Die 3D-Ansicht funktioniert auf dem ganzen Feld. Wechsle zurück zum Feld.", "w.3dHint": "Ziehen zum Drehen · zusammenziehen oder scrollen zum Zoomen · zwei Finger zum Verschieben", "w.3dEmpty": "Die Tafel ist leer: Stelle ein System, Spieler oder eine Übung auf und öffne 3D erneut.", "w.3dCam": "Kamera", "w.3dTribuna": "Tribüne", "w.3dCenital": "Von oben", "w.3dPortIzq": "◂ Tor", "w.3dPortDer": "Tor ▸", "w.3dEsquina": "Ecke", "w.3dGiro": "Drehen", "w.3dPlay": "▶ Spielzug animieren", "vv.btn": "📡 Übertragen", "vv.live": "Live", "vv.kicker": "Zuschauermodus", "vv.title": "Live-Übertragung des Spiels", "vv.intro": "Ein Link für die Gruppe: Wer ihn öffnet, sieht den **Spielstand**, die **Tore mit Vorlagengeber** und in welcher **Minute** das Spiel ist, so wie du es live einträgst. **Ohne Konto, ohne Installation.**", "vv.r1": "Mehr ist nicht zu sehen: kein Kader, keine Notizen, keine Statistiken.", "vv.r2": "Was du live einträgst, kommt sofort an. Trägst du nichts ein, erfahren sie nichts.", "vv.r3": "Mit „Bei Toren benachrichtigen“ bekommen sie jedes Tor, die Halbzeit und das Ende, auch bei gesperrtem Handy.", "vv.r4": "Nach dem Spiel zeigt der Link das Ergebnis weiter bis zum nächsten Spiel.", "vv.create": "Link zum Teilen erstellen", "vv.linkLbl": "Link zum Spiel", "vv.whatsapp": "Über WhatsApp teilen", "vv.copy": "Link kopieren", "vv.copied": "✓ Link kopiert", "vv.watch": "Als Zuschauer ansehen", "vv.fotosLbl": "Torclip mit Foto des Torschützen", "vv.fotosHint": "Bei einem Tor sehen die Familien Foto, Nummer und Namen des Spielers animiert. Der Link ist öffentlich: schalte es aus, wenn ihr keine Fotos wollt.", "vv.namesLbl": "Torschützen im Link", "vv.nInicial": "Vorname + Initial", "vv.nCompleto": "Ganzer Name", "vv.nDorsal": "Nur Rückennummer", "vv.final": "🏁 Als Spielende markieren", "vv.finalOn": "✓ Spielende · rückgängig", "vv.off": "Link deaktivieren", "vv.offAsk": "Link deaktivieren? Wer ihn hat, sieht das Spiel nicht mehr. Wenn du wieder überträgst, wird ein neuer erstellt.", "vv.close": "Schließen", "vv.waMsg": "⚽ Verfolge das Spiel live\n{a} – {b}\n{url}", "vv.err": "Link konnte nicht erstellt werden. Prüfe die Verbindung und versuche es erneut.", "vv.syncErr": "Offline: Der Link wird aktualisiert, sobald du wieder online bist.", "vv.demo": "In der Demo zeigt der Link ein Beispielspiel; mit deinem Konto dein echtes.", "vv.matchday": "{n}. Spieltag", "vv.assistQ": "Vorlage von…?", "vv.noAssist": "Ohne Vorlage", "mt.assistShort": "Vorlage", "w.lineupCurrent": "Aktuelle Aufstellung", "w.lineupHint": "Tippe auf eine gespeicherte Aufstellung, um sie mit Rückennummern aufs Feld zu stellen. Gegner, Ball und Hütchen bleiben, wo sie sind.", "w.lineupNone": "Noch keine Aufstellung gespeichert. Erstelle sie unter Aufstellung, dann erscheint sie hier.", "w.lineupPlaced": "✓ {name}: {n} Spieler auf dem Feld", "j3.view": "Ansehen", "j3.create": "Spielzug erstellen", "j3.namePh": "Name des Spielzugs", "j3.defaultName": "3D-Spielzug", "j3.ball": "Ball bei", "j3.addStep": "Schritt hinzufügen", "j3.steps": "Schritte", "j3.t.pase": "Pass", "j3.t.desmarque": "Freilaufen", "j3.t.conduccion": "Dribbling", "j3.t.arrastre": "Verteidiger mitziehen", "j3.t.doblar": "Hinterlaufen", "j3.t.presion": "Pressing", "j3.t.tiro": "Schuss", "j3.f.a": "Wer bekommt den Pass?", "j3.f.j": "Welcher Spieler?", "j3.f.jRival": "Welcher Gegner presst?", "j3.f.def": "Welchen Verteidiger zieht er mit?", "j3.f.comp": "Welchen Mitspieler hinterläuft er?", "j3.f.hasta": "Tippe aufs Feld, wohin er läuft", "j3.orTap": "oder tippe ihn auf dem Feld an", "j3.together": "Gleichzeitig mit dem vorherigen Schritt", "j3.atTime": "gleichzeitig", "j3.cancel": "Abbrechen", "j3.del": "Entfernen", "j3.d.pase": "Pass von {a} zu {b}", "j3.d.desmarque": "{a} läuft sich frei", "j3.d.conduccion": "{a} dribbelt", "j3.d.arrastre": "{a} zieht {b} mit", "j3.d.doblar": "{a} hinterläuft {b}", "j3.d.presion": "{a} presst {b}", "j3.d.tiro": "{a} schießt aufs Tor", "j3.e.sinBalon": "in dem Moment hat niemand den Ball", "j3.e.sinJugador": "dieser Spieler ist nicht mehr auf der Tafel", "j3.e.mismo": "das geht nicht mit sich selbst", "j3.e.sinDestino": "das Ziel fehlt", "j3.noBall": "Wähle zuerst, wer den Ball hat.", "j3.noRivals": "Auf der Tafel sind keine Gegner.", "j3.empty": "Wähle, wer den Ball hat, und füge Schritte hinzu: Pass, Freilaufen, Dribbling, Verteidiger mitziehen… Jeder Schritt wird in 3D animiert und lässt sich als Video aufnehmen.", "j3.noPlayers": "Stelle deine Spieler auf die Tafel (und Gegner, falls nötig) und öffne 3D erneut.", "j3.play": "▶ Abspielen", "j3.stop": "■ Stopp", "j3.record": "⏺ Aufnehmen", "j3.save": "Speichern", "j3.saved": "✓ In Spielzüge gespeichert", "j3.clear": "Leeren", "j3.clearAsk": "Alle Schritte dieses Spielzugs löschen?", "j3.follow": "Kamera folgt dem Ball", "j3.slow": "Langsam", "j3.rival": "Gegner {n}", "j3.new": "Neuer 3D-Spielzug", "j3.models": "Beispielspielzüge", "j3.models3d": "3D-Beispielspielzüge", "j3.modelsHint": "Wähle einen aus und er läuft in 3D ab. Danach änderst du, was du willst (Pässe, Laufwege, wer den Ball hat), nimmst ihn mit ⏺ als Video auf und speicherst ihn: Er bleibt als deiner in den Spielzügen.", "j3.nSteps": "{n} Schritte", "j3.modelReplace": "Den aktuellen Spielzug durch dieses Beispiel ersetzen? Nicht Gespeichertes geht verloren.",
     "m.personal": "Personalisierbar", "m.title": "Trainer-Shop", "m.aff": "Affiliate-Link", "m.note": "Affiliate-Links sind klar gekennzeichnet und an dein Land angepasst. Eine kleine Provision hilft, die App zu finanzieren; dein Preis ändert sich nicht.", "m.all": "Alle", "m.training": "Training", "m.gk": "Torwart", "m.medical": "Erste Hilfe", "m.tech": "Technik", "m.apparel": "Bekleidung", "m.view": "Angebot ansehen", "m.from": "ab",
     "u.canGrant": "Aus der Vereinsleitung fügst du Mitglieder hinzu und weist Rollen zu.", "u.readonly": "Nur-Lese-Ansicht: nur der Sportdirektor oder der Master können hinzufügen.", "u.approve": "Freigeben", "u.suspend": "Sperren", "u.note": "Nur der Sportdirektor oder der Master können die Trainerrolle vergeben.", "u.activo": "aktiv", "u.pendiente": "ausstehend",
 
@@ -7974,6 +7975,23 @@ const ABP_SETUP = {
   }),
 };
 
+// La miniatura y el editor usan las mismas coordenadas. El penalti siempre
+// se lanza desde el centro. Banda y puerta usan el campo en vez de un tablero.
+function prepararABP({ tipo, fase, lado }) {
+  const clave = tipo === "corner" && lado === "izq" ? "cornerIzq" : ABP_TABLERO[tipo];
+  const tb = TABLEROS[clave];
+  const variantes = tb ? ABP_METROS[tipo][fase] : [(fase === "def" ? ABP_SETUP_DEF : ABP_SETUP)[tipo]()];
+  const reflejar = tipo !== "penalti" && lado !== (tipo === "puerta" ? "izq" : "der");
+  const punto = ({ x, y }) => tb
+    ? { x: Math.round(tb.X(reflejar ? REGLA.ancho - x : x)), y: Math.round(tb.Y(y)) }
+    : { x: reflejar ? 1000 - x : x, y };
+  return variantes.map(({ nombre, tokens, shapes }) => ({
+    clave, tb, lado, nombre,
+    tokens: tokens.map(tk => ({ ...tk, ...punto(tk) })),
+    shapes: shapes.map(s => ({ ...s, pts: s.pts.map(punto) })),
+  }));
+}
+
 /* Pizarra 3D: la jugada de la pizarra dentro de un estadio en 3D. El motor
    (pizarra3d.js, con Three.js) se descarga solo al abrirla, así que no pesa
    en el resto de la app. Va en un portal a <body>: la pizarra a pantalla
@@ -9117,7 +9135,7 @@ function Biblio3D({ ej, AC, lang, onClose }) {
   );
 }
 
-function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePending, pendingLib = null, onConsumeLib, catEquipo = "", onCopiarLib = null, onAnadirLib = null, puedeEntrenos = false, pendingPlayId, onConsumePlay, canSavePlays = true, onPro, squad = [], alineaciones = [], onIrAlineacion }) {
+function Whiteboard({ AC, lang, destinoChat, teamId, teamRec, isF7, pendingExId, onConsumePending, pendingLib = null, onConsumeLib, catEquipo = "", onCopiarLib = null, onAnadirLib = null, puedeEntrenos = false, pendingPlayId, onConsumePlay, canSavePlays = true, onPro, squad = [], alineaciones = [], onIrAlineacion }) {
   const t = (k) => T(lang, k);
   const [tokens, setTokens] = useState([]);
   const [shapes, setShapes] = useState([]);
@@ -9148,12 +9166,7 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
     porteria: { x: 200, y: 0, w: 600, h: 640, label: t("w.viewGoal") },
   };
   const [pitchView, setPitchViewRaw] = useState("completo");
-  /* Lado al que se ataca hoy. Manda sobre los ABP: el mismo córner se coloca
-     en un área o en la otra según a qué portería se juegue. */
-  const [abpLado, setAbpLado] = useState("der");
-  /* Fase del balón parado: el mismo córner se prepara distinto a favor que en
-     contra, y en base se ensayan los dos. */
-  const [abpFase, setAbpFase] = useState("ata");
+  const [abpActual, setAbpActual] = useState({ tipo: "corner", lado: "der", fase: "ata" });
   const [sistemasAbierto, setSistemasAbierto] = useState(false);
   /* Jugada guardada que está ahora mismo en la pizarra. Sirve para poder
      guardar los cambios ENCIMA de ella: retocar una y acabar con seis copias
@@ -9472,7 +9485,7 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
   };
   useEffect(() => {
     if (!full) return;
-    const onKey = (e) => { if (e.key === "Escape") setFull(false); };
+    const onKey = (e) => { if (e.key === "Escape" && !document.querySelector("dialog[open]")) setFull(false); };
     window.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -9482,18 +9495,38 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
   /* --- deshacer / rehacer --- */
   const [hist, setHist] = useState([]);
   const [fut, setFut] = useState([]);
-  const snap = () => { setHist((h) => [...h.slice(-29), { tokens, shapes }]); setFut([]); };
+  // Las ediciones normales conservan el zoom. Al cambiar de jugada también
+  // hay que restaurar su encuadre, secuencia y destino de guardado.
+  const captura = (cambio = false) => ({
+    tokens, shapes, cambio, tablero, pitchView, view,
+    ...(cambio && { abpActual, playAbierta, steps, stepIdx, jugada3d: jugada3dLibRef.current, colores, escalaFichas }),
+  });
+  const restaurar = (estado) => {
+    cancelAnimationFrame(tweenRef.current);
+    setTokens(estado.tokens); setShapes(estado.shapes); setDraft(null);
+    if (estado.cambio || estado.tablero !== tablero) {
+      setTableroRaw(estado.tablero); setPitchViewRaw(estado.pitchView); setView(estado.view);
+    }
+    if (estado.cambio) {
+      setAbpActual(estado.abpActual); setPlayAbierta(estado.playAbierta);
+      setSteps(estado.steps); setStepIdx(estado.stepIdx); setPlaying(false);
+      jugada3dLibRef.current = estado.jugada3d;
+      setColores(estado.colores); setEscalaFichas(estado.escalaFichas);
+    }
+  };
+  const apilar = (estado) => setHist(h => [...h.slice(-29), estado]);
+  const snap = (cambio = false) => { apilar(captura(cambio)); setFut([]); };
   const undo = () => {
     if (!hist.length) return;
     const prev = hist[hist.length - 1];
-    setFut((f) => [{ tokens, shapes }, ...f].slice(0, 30));
-    setTokens(prev.tokens); setShapes(prev.shapes); setHist((h) => h.slice(0, -1)); setDraft(null);
+    const actual = captura(prev.cambio);
+    setFut(f => [actual, ...f].slice(0, 30));
+    restaurar(prev); setHist(h => h.slice(0, -1));
   };
   const redo = () => {
     if (!fut.length) return;
-    const nxt = fut[0];
-    setHist((h) => [...h.slice(-29), { tokens, shapes }]);
-    setTokens(nxt.tokens); setShapes(nxt.shapes); setFut((f) => f.slice(1)); setDraft(null);
+    apilar(captura(fut[0].cambio));
+    restaurar(fut[0]); setFut(f => f.slice(1));
   };
 
   /* Sistema táctico (fútbol 11 / fútbol 7), local y rival, guardado por dispositivo */
@@ -9538,6 +9571,11 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
       const rd = localStorage.getItem(draftKey);
       if (rd) {
         const d = JSON.parse(rd);
+        if (Array.isArray(d.tokens) && d.abp && ABP_TIPOS.some(a => a.k === d.abp.tipo)) {
+          setAbpActual({ tipo: d.abp.tipo, fase: d.abp.fase === "def" ? "def" : "ata", lado: d.abp.lado === "izq" ? "izq" : "der" });
+          if (d.tablero !== "campo" && TABLEROS[d.tablero]) setTablero(d.tablero);
+          else if (PITCH_VIEWS[d.pitchView]) setPitchView(d.pitchView);
+        }
         if (Array.isArray(d.tokens)) { setTokens(d.tokens); setShapes(Array.isArray(d.shapes) ? d.shapes : []); setSteps(Array.isArray(d.steps) ? d.steps : []); uid.current = Math.max(1, ...d.tokens.map((x) => Number(x.id) || 0), ...(d.shapes || []).map((x) => Number(x.id) || 0)) + 1; }
       }
       const rp = localStorage.getItem(playsKey);
@@ -9552,8 +9590,8 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
   }, [plays, playsKey]);
 
   useEffect(() => {
-    try { localStorage.setItem(draftKey, JSON.stringify({ tokens, shapes, steps })); } catch { /* noop */ }
-  }, [tokens, shapes, steps, draftKey]);
+    try { localStorage.setItem(draftKey, JSON.stringify({ tokens, shapes, steps, tablero, pitchView, abp: abpActual })); } catch { /* noop */ }
+  }, [tokens, shapes, steps, tablero, pitchView, abpActual, draftKey]);
   const setFormat = (f) => {
     setFormatRaw(f);
     const cs = f === "f7" ? F7_CODES : F11_CODES;
@@ -9686,20 +9724,21 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
      buscar entre treinta jugadas sueltas. */
   /* La fase se guarda con la jugada: en el banquillo hay que distinguir de un
      vistazo el córner que sacas del córner que te sacan. */
-  const savePlay = (tipo = "libre", fase = abpFase) => {
+  const savePlay = (tipo = "libre", fase = abpActual.fase, lado = abpActual.lado) => {
     if (!canSavePlays) { onPro?.(); return; }
     const mismas = plays.filter((p) => p.tipo === tipo && (p.fase || "ata") === fase).length + 1;
     const porDefecto = tipo === "libre"
       ? `Jugada ${plays.length + 1}`
-      : `${ABP_NOMBRE(tipo, lang)} ${fase === "def" ? "en contra" : "a favor"} ${mismas}`;
+      : `${ABP_NOMBRE(tipo, lang)} ${fase === "def" ? t("w.abpAgainst") : t("w.abpFor")} ${mismas}`;
     const name = window.prompt(t("w.playNamePrompt"), porDefecto);
     if (!name) return;
     const id = Date.now();
     /* Se guarda también el tablero: una jugada dibujada en el tablero de
        córner no significa nada sobre el campo entero, las coordenadas son
        otras. Sin esto, al reabrirla salían once fichas amontonadas. */
-    setPlays((ps) => [{ id, name: name.trim(), tipo, fase, tablero, tokens, shapes, ...extraJugada() }, ...ps].slice(0, 30));
+    setPlays((ps) => [{ id, name: name.trim(), tipo, fase, lado, tablero, tokens, shapes, ...extraJugada() }, ...ps].slice(0, 30));
     setPlayAbierta(id);
+    if (tipo !== "libre") setAbpActual({ tipo, fase, lado });
   };
   /* Guardar encima de la jugada abierta, renombrar y mover en la lista. El
      orden importa: en el banquillo quieres arriba la que vas a usar. */
@@ -9724,8 +9763,12 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
      Las de balón parado traen el suyo; las del campo entero se encuadran solas
      en la zona donde ocurren, que es lo que hace falta ver desde el banquillo. */
   const loadPlay = (p) => {
-    snap(); setTokens(p.tokens || []); setShapes(p.shapes || []); setDraft(null); setTool("move");
+    snap(true); setTokens(p.tokens || []); setShapes(p.shapes || []); setDraft(null); setTool("move");
     setPlayAbierta(p.id);
+    if (ABP_TIPOS.some(a => a.k === p.tipo)) {
+      setAbpActual({ tipo: p.tipo, fase: p.fase === "def" ? "def" : "ata",
+        lado: p.lado || (p.tablero === "cornerIzq" ? "izq" : "der") });
+    }
     setColores(p.colores || null); setEscalaFichas(Number(p.escala) || 1);
     jugada3dLibRef.current = null;
     /* Una jugada hecha en 3D trae sus pasos: así se reproduce y se graba en
@@ -9741,51 +9784,24 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
       setPitchView(cerca ? (medio > 500 ? "areaDer" : "areaIzq") : "completo");
     } else setPitchView("completo");
   };
-  /* Carga las posiciones de partida de un ABP para empezar a dibujar encima.
-
-     Córner, falta y penalti tienen tablero propio: las posiciones están
-     escritas en metros y se traducen al tablero al vuelo. `lado` dice por qué
-     lado ocurre; como todo está en metros, cambiar de lado es reflejar la x
-     sobre el eje del campo (68 − x), no reencuadrar nada. El penalti no tiene
-     lado que valga: se lanza desde el punto.
-
-     Saque de banda y saque de puerta se siguen dibujando sobre el campo
-     entero, porque es donde pasan: ahí sí hace falta ver los cien metros. */
-  const espejoX = (x) => 1000 - x;
-  const cargarABP = (k, lado = abpLado, fase = abpFase, idx = 0) => {
-    const variantes = ABP_METROS[k]?.[fase === "def" ? "def" : "ata"];
-    const enMetros = variantes?.[idx] || variantes?.[0];
-    if (enMetros) {
-      const clave = k === "corner" ? (lado === "izq" ? "cornerIzq" : "cornerDer") : ABP_TABLERO[k];
-      const tb = TABLEROS[clave];
-      const espejo = k !== "penalti" && lado === "izq";
-      const P = (p) => ({
-        x: Math.round(tb.X(espejo ? REGLA.ancho - p.x : p.x)),
-        y: Math.round(tb.Y(p.y)),
-      });
-      snap();
-      setTokens(enMetros.tokens.map((tk, i) => ({ type: tk.type, label: tk.label, ...P(tk), id: uid.current + i })));
-      uid.current += enMetros.tokens.length + 1;
-      setShapes(enMetros.shapes.map((s, i) => ({ tool: s.tool, pts: s.pts.map(P), id: uid.current + i })));
-      uid.current += enMetros.shapes.length + 1;
-      setDraft(null); setTool("move");
-      setTablero(clave);
-      return;
-    }
-    const build = (fase === "def" ? ABP_SETUP_DEF : ABP_SETUP)[k];
-    if (!build) return;
-    const ladoBase = k === "puerta" ? "izq" : "der";
-    const girar = lado !== ladoBase;
-    const { tokens: tk, shapes: sh } = build();
-    snap();
-    setTokens(tk.map((t, i) => ({ ...t, x: girar ? espejoX(t.x) : t.x, id: uid.current + i })));
-    uid.current += tk.length + 1;
-    setShapes(sh.map((s, i) => ({
-      ...s, pts: (s.pts || []).map((q) => ({ ...q, x: girar ? espejoX(q.x) : q.x })), id: uid.current + i,
-    })));
-    uid.current += sh.length + 1;
-    setDraft(null); setTool("move");
-    setPitchView(lado === "izq" ? "areaIzq" : "areaDer");
+  const cargarABP = ({ clave, tokens, shapes }, seleccion) => {
+    snap(true);
+    cancelAnimationFrame(tweenRef.current);
+    const conId = elemento => ({ ...elemento, id: uid.current++ });
+    setTokens(tokens.map(conId)); setShapes(shapes.map(conId));
+    setDraft(null); setTool("move"); setPlayAbierta(null); clearSteps();
+    jugada3dLibRef.current = null;
+    setAbpActual(seleccion);
+    if (clave) setTablero(clave);
+    else setPitchView(seleccion.lado === "izq" ? "areaIzq" : "areaDer");
+    // Al cerrar el diálogo, deja el campo justo debajo de las herramientas fijas.
+    if (!full) requestAnimationFrame(() => {
+      const campo = svgRef.current;
+      const barra = campo?.closest(".wb-pizarra")?.querySelector(".wb-editar");
+      if (!barra) return;
+      const margen = (parseFloat(getComputedStyle(barra).top) || 0) + barra.offsetHeight + 6;
+      window.scrollBy({ top: campo.getBoundingClientRect().top - margen, behavior: "instant" });
+    });
   };
   /* El modo partido manda aquí el id de una jugada guardada: se abre la
      pizarra ya con esa jugada puesta, sin buscarla a mano en el banquillo. */
@@ -10036,6 +10052,11 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
   );
   const [masPizarra, abrirMasPizarra] = useState(false);
   const etiquetaMas = {es:"Más opciones",en:"More options",fr:"Autres options",pt:"Mais opções",de:"Weitere Optionen"}[lang] || "Más opciones";
+  const selectorABP = (
+    <BalonParado titulo={balonParado(lang)} lang={lang} t={t} C={C} tipos={ABP_TIPOS}
+      actual={abpActual} preparar={prepararABP} Marcas={MarcasTablero}
+      cargar={cargarABP} guardar={savePlay} disabled={playing || recording || !!ver3D}/>
+  );
   const Toolbar = (
     <>
       {!videoEj && !elegir && (
@@ -10054,6 +10075,7 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
           {etiquetaMas} <span aria-hidden="true">{masPizarra?"▴":"▾"}</span>
         </button>
       </div>
+      {full && <div className="mb-2">{selectorABP}</div>}
       <div id="wb-opciones" className={`${masPizarra || recording?"flex":"hidden"} lg:flex flex-wrap items-center gap-1 mb-2 wb-opciones`}>
         <WbMenu label={t("w.exercises")} icon="🎯" count={(bibWb?.EJERCICIOS.length || 0) + EXERCISES.length} AC={AC} wide>
           {(close) => (
@@ -10104,72 +10126,6 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
               </div>
             </div>
           )}
-        </WbMenu>
-
-        {/* ABP: coloca las posiciones de partida de la situación y deja que el
-            entrenador dibuje encima, en vez de montarlo todo ficha a ficha. */}
-        <WbMenu label={balonParado(lang)} icon="⚐" AC={AC}>
-          {(close) => {
-            /* Córner y falta tienen varias lecturas guardadas (córner corto,
-               al primer palo, zona pura, al hombre…); el resto solo tiene una.
-               Se listan todas las que haya para la fase elegida, en vez de
-               montar siempre la primera. */
-            const opcionesABP = ABP_TIPOS.flatMap((a) => {
-              const variantes = ABP_METROS[a.k]?.[abpFase === "def" ? "def" : "ata"];
-              if (variantes && variantes.length > 1) return variantes.map((v, i) => ({ tipo: a, idx: i, nombre: v.nombre }));
-              return [{ tipo: a, idx: 0, nombre: null }];
-            });
-            return (
-            <div className="max-h-[min(50vh,320px)] overflow-y-auto">
-              <div className="px-2.5 py-1 text-[10px] font-display uppercase tracking-widest" style={{ color: AC, background: C.panel2 }}>{t("w.abpForAgainst")}</div>
-              <div className="flex gap-1 p-2 pb-0">
-                {[["ata", t("w.abpAttack")], ["def", t("w.abpDefense")]].map(([k, l]) => (
-                  <button key={k} onClick={() => setAbpFase(k)} className="flex-1 text-xs px-2 py-1.5 rounded-lg border"
-                    style={{ borderColor: abpFase === k ? AC : C.line, background: abpFase === k ? AC : "transparent", color: abpFase === k ? C.sobre : C.chalk }}>{l}</button>
-                ))}
-              </div>
-              <div className="px-2.5 py-1 mt-1 text-[10px] font-display uppercase tracking-widest" style={{ color: AC, background: C.panel2 }}>{t("w.abpSide")}</div>
-              <div className="flex gap-1 p-2">
-                {[["izq", t("w.abpLeft")], ["der", t("w.abpRight")]].map(([k, l]) => (
-                  <button key={k} onClick={() => setAbpLado(k)} className="flex-1 text-xs px-2 py-1.5 rounded-lg border"
-                    style={{ borderColor: abpLado === k ? AC : C.line, background: abpLado === k ? AC : "transparent", color: abpLado === k ? C.sobre : C.chalk }}>{l}</button>
-                ))}
-              </div>
-              <div className="px-2.5 py-1 text-[10px] font-display uppercase tracking-widest" style={{ color: AC, background: C.panel2 }}>{t("w.abpPlace")}</div>
-              {/* En cuadrícula y con tarjetas grandes: en el móvil, con guantes
-                  o con prisa, una lista de renglones finos no se acierta. */}
-              <div className="grid grid-cols-2 gap-1.5 p-2">
-                {opcionesABP.map((op) => (
-                  <button key={`${op.tipo.k}-${op.idx}`} onClick={() => { cargarABP(op.tipo.k, abpLado, abpFase, op.idx); close(); }}
-                    className="flex flex-col items-start gap-1 rounded-lg border px-2.5 py-2.5 min-h-[68px] text-left"
-                    style={{ borderColor: C.line, background: C.panel2 }}>
-                    <span className="text-lg leading-none" style={{ color: AC }}>{op.tipo.icon}</span>
-                    <span className="text-xs leading-tight" style={{ color: C.chalk }}>
-                      {op.tipo.name[lang] || op.tipo.name.es}
-                      {op.nombre && <span style={{ color: C.dim }}> · {op.nombre[lang] || op.nombre.es}</span>}
-                    </span>
-                    <span className="text-[10px]" style={{ color: C.dim }}>
-                      {abpFase === "def" ? t("w.abpAgainst") : t("w.abpFor")}
-                      {op.tipo.k !== "penalti" && ` · ${abpLado === "izq" ? t("w.abpLeft").replace("◂ ", "") : t("w.abpRight").replace(" ▸", "")}`}
-                      {ABP_TABLERO[op.tipo.k] && ` · ${t("w.abpOwnBoard")}`}
-                    </span>
-                  </button>
-                ))}
-              </div>
-              <div className="px-2.5 py-1 mt-1 text-[10px] font-display uppercase tracking-widest" style={{ color: AC, background: C.panel2 }}>{t("w.abpSaveAs")}</div>
-              {ABP_TIPOS.map((a) => (
-                <button key={a.k} onClick={() => { savePlay(a.k); close(); }}
-                  className="w-full flex items-center gap-2 px-2.5 py-3 min-h-11 border-b text-left"
-                  style={{ borderColor: "rgba(54,69,79,0.10)" }}>
-                  <span className="text-base leading-none shrink-0" style={{ color: C.dim }}>{a.icon}</span>
-                  <span className="text-xs flex-1 leading-tight" style={{ color: C.chalk }}>
-                    {a.name[lang] || a.name.es} <span style={{ color: C.dim }}>· {abpFase === "def" ? t("w.abpAgainst") : t("w.abpFor")}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-            );
-          }}
         </WbMenu>
 
         <WbMenu label={t("w.plays")} icon="💾" count={plays.length} AC={AC} wide>
@@ -10479,7 +10435,8 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
   const AvisoPizarra = !videoEj && !elegir && (
     <div className="mb-2 sm:mb-3 sm:rounded-lg sm:border sm:p-3" style={{ borderColor: AC, background: C.panel2 }}>
       <div className="hidden sm:block text-sm font-semibold mb-2" style={{ color: C.chalk }}>⚽ {t("w.introMsg")}</div>
-      <div className="grid grid-cols-2 gap-1.5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+        <div className="col-span-2 sm:col-span-1 flex gap-2">{selectorABP}<div className="bp-chat empty:hidden" ref={destinoChat}/></div>
         <button onClick={() => setElegir("partido")} className="min-h-11 p-1.5 rounded-lg text-sm leading-tight font-semibold" style={{ background: AC, color: C.sobre }}>⚽ {t("w.matchSituations")}</button>
         <button onClick={() => setElegir("entreno")} className="min-h-11 p-1.5 rounded-lg border text-sm leading-tight font-semibold" style={{ borderColor: AC, color: AC }}>🎯 {t("w.pickTraining")}</button>
       </div>
@@ -10691,7 +10648,7 @@ function Whiteboard({ AC, lang, teamId, teamRec, isF7, pendingExId, onConsumePen
   }
 
   return (
-    <div className="rounded-lg border p-2 sm:p-4" style={{ background: C.panel, borderColor: C.line }}>
+    <div className="wb-pizarra rounded-lg border p-2 sm:p-4" style={{ background: C.panel, borderColor: C.line }}>
       {/* El título se cae en móvil: la sección ya se llama Pizarra en el menú
           y ese renglón es sitio que le quitas al campo. */}
       <div className="hidden sm:block font-display text-sm uppercase tracking-widest mb-3" style={{ color: C.dim }}>{t("w.title")}</div>
@@ -13769,6 +13726,7 @@ export default function App() {
   const [accOpen, setAccOpen] = useState(false);
 
   const [tab, setTab] = useState("inicio");
+  const [chatPizarra, setChatPizarra] = useState(null);
   /* Abrir la app desde un aviso: ?tab=convocatoria, partido, parte… Solo si
      es un apartado de esta persona; si no, se queda en Inicio. Y se quita de
      la dirección para que recargar no vuelva a saltar ahí. */
@@ -30562,7 +30520,7 @@ export default function App() {
               nadie pese a tener el permiso. Dentro, renderUsers ya reparte por
               permiso lo que ve cada rol (aprobar accesos, crear, editar). */}
           {tab === "usuarios" && (verApartado("viewUsers") || verApartado("createUsers")) && renderUsers()}
-          {tab === "pizarra" && <Whiteboard AC={AC} lang={lang} squad={players} alineaciones={alineacionesParaPizarra()} onIrAlineacion={() => setTab("alineacion")} teamId={session.team?.id} teamRec={session.team?.rec} isF7={!!session.team?.f7} canSavePlays={isPro} onPro={proAlert} pendingExId={pendingExId} onConsumePending={() => setPendingExId(null)} pendingLib={pendingLib} onConsumeLib={() => setPendingLib(null)}
+          {tab === "pizarra" && <Whiteboard destinoChat={setChatPizarra} AC={AC} lang={lang} squad={players} alineaciones={alineacionesParaPizarra()} onIrAlineacion={() => setTab("alineacion")} teamId={session.team?.id} teamRec={session.team?.rec} isF7={!!session.team?.f7} canSavePlays={isPro} onPro={proAlert} pendingExId={pendingExId} onConsumePending={() => setPendingExId(null)} pendingLib={pendingLib} onConsumeLib={() => setPendingLib(null)}
             catEquipo={catBiblioteca(session.team?.name) || catBiblioteca(session.team?.cat)} puedeEntrenos={can("editTraining")}
             onCopiarLib={copiarAlClub} onAnadirLib={(e) => { if (!can("editTraining")) return ""; addTrainBlock(bloqueDeBiblioteca(e)); return t("w.addedToSession"); }} pendingPlayId={pendingPlayId} onConsumePlay={() => setPendingPlayId(null)} />}
           {tab === "ejercicios" && verApartado("editTraining") && renderExercises()}
@@ -30632,7 +30590,7 @@ export default function App() {
           el servidor (netlify/functions/chat-ia.mts). */}
       {session && !["familia", "jugador"].includes(session.role) && (
         <Suspense fallback={null}>
-          <ChatIA key={JSON.stringify([session.userId || session.email,teamRec])} lang={lang} C={C} AC={MC} cbFetch={cbFetch} equipo={teamRec} equipoNombre={session.team?.name || ""}
+          <ChatIA destinoBoton={tab === "pizarra" ? chatPizarra : null} key={JSON.stringify([session.userId || session.email,teamRec])} lang={lang} C={C} AC={MC} cbFetch={cbFetch} equipo={teamRec} equipoNombre={session.team?.name || ""}
             ventas={VENTAS} esDemo={session.email === "demo"} oculto={tab === "partido"}
             onVerPro={() => { setTab("premium"); window.scrollTo?.(0, 0); }}
             agente={{
