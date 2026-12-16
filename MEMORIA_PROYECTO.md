@@ -135,6 +135,20 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## Selector de equipo en la cabecera (v3.25.7, rama `claude/selector-equipo`, 16 dic 2026)
+- Para quien lleva dos equipos del mismo club (petición para Juan Pablo). Tocar el nombre del equipo
+  arriba abre «Cambiar de equipo»: «Mis equipos» (los equipos en los que ha estado, recordados en
+  el dispositivo: localStorage `cb_mis_equipos:<usuario>`, máx. 8, con ✕ para quitar), «Otros
+  equipos del club» (airTeams filtrado por club) y «Añadir equipo» (airCrearEquipo).
+- Cambia con airCambiarEquipo, el mismo camino que Mi cuenta: el backend solo deja cambiarse dentro
+  del club propio. No sale en la demo, ni a cuentas de club, familias o jugadores.
+- La cuenta sigue apuntando a un equipo cada vez (campo Equipo de la ficha); no hay tablas nuevas.
+
+## Plan gratis: hasta 30 jugadores (v3.25.6, 16 dic 2026)
+- Decisión de Edu: el plan gratis pasa de 14 a 30 jugadores (`LIMITS.free.players`).
+- Arreglo: `lim` (topes de jugadores, vídeo y usuarios) salía solo del campo Plan de la cuenta, así
+  que un PRO por Stripe o en prueba con Plan «Gratis» tenía los topes del gratis. Ahora usa `isPro`.
+
 ## «Editar entreno» desde Inicio (v3.25.2, rama `claude/editar-entreno`, 16 dic 2026)
 - Lo dejó a medias ChatGPT (se quedó sin créditos). Problemas: Inicio usaba el objetivo entero como
   titular (un objetivo largo ocupaba casi toda la pantalla) y «Abrir sesión» cargaba una COPIA en el
