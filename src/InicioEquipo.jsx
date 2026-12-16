@@ -46,8 +46,11 @@ export default function InicioEquipo({
      la primera frase, recortada, y el texto entero va en el title. */
   const objetivo = (sesion?.objetivo || "").trim();
   const objetivoCorto = (() => {
-    const primera = objetivo.split(/(?<=[.!?])\s|\s[·—–]\s|\n/)[0].replace(/[.:;,]+$/, "").trim();
-    return primera.length > 70 ? `${primera.slice(0, 68).replace(/\s+\S*$/, "")}…` : primera;
+    /* Hasta los dos puntos, el primer punto o el primer guion: «Construir
+       la salida de balón desde portería: apoyos cortos, …» se queda en
+       «Construir la salida de balón desde portería». */
+    const primera = objetivo.split(/(?<=[.!?:;])\s|\s[·—–-]\s|\n/)[0].replace(/[.:;,]+$/, "").trim();
+    return primera.length > 56 ? `${primera.slice(0, 54).replace(/[\s,]+\S*$/, "")}…` : primera;
   })();
   const titulo = esPartido ? partido.rival || equipo
     : esEntreno ? (sesion ? objetivoCorto || t("h.noGoal") : t("h.trainNoPlanToday")) : t("h.restMsg");
