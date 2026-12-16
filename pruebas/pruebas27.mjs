@@ -50,6 +50,10 @@ window.fetch = globalThis.fetch;
 
 /* El <script type="module"> del index no lo ejecuta jsdom: se carga el
    bundle a mano, que es justo el código que llega al móvil. */
+const arranque = window.document.getElementById("cb-arranque");
+dice("el logo y el estado de carga están antes de React",
+  arranque?.querySelector("img")?.getAttribute("src") === "/marca/coachbase-ebl.png" &&
+  !!arranque.querySelector(".cb-estado")?.textContent);
 const entrada = (html.match(/<script[^>]*type="module"[^>]*src="([^"]+)"/) || [])[1];
 dice("el index construido apunta a un bundle", !!entrada, entrada || "ninguno");
 let js = fs.readFileSync(path.join(dist, entrada.replace(/^\//, "")), "utf8");
@@ -65,6 +69,7 @@ window.eval(js);
 await new Promise((r) => setTimeout(r, 1500));
 
 const raiz0 = window.document.getElementById("root");
+dice("se retira la pantalla de arranque", !window.document.getElementById("cb-arranque"));
 dice("React ha pintado la app", !!raiz0 && raiz0.children.length > 0, `hijos: ${raiz0 ? raiz0.children.length : "sin #root"}`);
 dice("y se ve la pantalla de acceso", /COACHBASE/i.test(window.document.body.textContent || ""));
 dice("sin errores al arrancar", errores.length === 0, errores.slice(0, 3).join(" | "));

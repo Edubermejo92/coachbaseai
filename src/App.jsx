@@ -12298,26 +12298,6 @@ function FichaRival({ token, lang, tema, cambiarTema }) {
   );
 }
 
-function Splash({ lang }) {
-  return (
-    <div className="font-body min-h-screen flex flex-col items-center justify-center p-6" style={{ background: C.bg, color: C.chalk }}>
-      <style>{FONTS}</style>
-      <style>{`@keyframes cbbar{0%{width:4%}100%{width:100%}}@keyframes cbpulse{0%,100%{opacity:.6}50%{opacity:1}}`}</style>
-      <div className="flex items-center gap-3 mb-7" style={{ animation: "cbpulse 1.2s ease-in-out infinite" }}>
-        <div className="w-16 h-16 rounded-lg flex items-center justify-center font-display font-bold text-3xl" style={{ background: C.mando, color: C.sobre }}>CB</div>
-        <div className="text-left">
-          <div className="font-display text-3xl font-semibold tracking-wide">COACHBASE AI</div>
-          <div className="text-xs" style={{ color: C.dim }}>by EBLDigital</div>
-        </div>
-      </div>
-      <div className="w-64 h-1.5 rounded-full overflow-hidden" style={{ background: C.line }}>
-        <div className="h-full rounded-full" style={{ background: C.mando, animation: "cbbar 1.5s ease-out forwards" }} />
-      </div>
-      <div className="text-xs mt-4" style={{ color: C.dim }}>{T(lang, "a.loading")}</div>
-    </div>
-  );
-}
-
 /* Ojo dibujado en SVG y no con un emoji: hereda el color con currentColor,
    se ve nítido a cualquier tamaño y no depende de qué fuente tenga el
    sistema — el mismo motivo por el que los iconos del menú son marcas y no
@@ -13436,7 +13416,12 @@ export default function App() {
       const raw = localStorage.getItem("cb_session_v1");
       if (raw) { guardada = JSON.parse(raw); setSession(guardada); }
     } catch { /* sesión local no disponible */ }
-    const id = setTimeout(() => setBooting(false), 650);
+    // La animación ya empezó en el HTML. El tiempo de descarga y de
+    // restauración de la sesión cuenta para la entrada de la marca.
+    const panel = document.getElementById("cb-arranque");
+    const sinAnimacion = !panel || panel.hidden || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const restante = sinAnimacion ? 0 : 850 - (performance.now() - Number(panel.dataset.inicio));
+    const id = setTimeout(() => setBooting(false), Math.max(0, restante));
     /* Y en cuanto se pinta algo, se le pregunta al servidor quién eres de
        verdad. Restaurar la foto guardada y quedarse ahí dejaba en pantalla lo
        que hubiera el día que iniciaste sesión: un rol que el club ya te ha
@@ -13458,6 +13443,19 @@ export default function App() {
     }
     return () => clearTimeout(id);
   }, []); // eslint-disable-line
+  useEffect(() => {
+    if (booting) return;
+    const panel = document.getElementById("cb-arranque");
+    if (panel) {
+      if (panel.hidden || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) panel.remove();
+      else {
+        panel.classList.add("listo");
+        // Algunos ajustes de accesibilidad anulan las animaciones sin emitir animationend.
+        const fin = setTimeout(() => panel.remove(), 480);
+        return () => clearTimeout(fin);
+      }
+    }
+  }, [booting]);
   useEffect(() => {
     if (booting) return;
     try {
@@ -29870,7 +29868,7 @@ export default function App() {
      y lo que hay detrás es lo mismo que se entrega en el acta. Va antes que
      todo lo demás —incluido el splash— porque no depende de sesión ninguna. */
   if (fichaTok) return <FichaRival token={fichaTok} lang={lang} tema={tema} cambiarTema={cambiarTema} />;
-  if (booting) return <Splash lang={lang} />;
+  if (booting) return null;
   /* Botón flotante de accesibilidad, solo en móvil: zoom de la web y brillo
      de la pantalla, para quien necesita letra más grande o menos luz sin
      tocar los ajustes del teléfono. Vive fuera del árbol de sesión (se

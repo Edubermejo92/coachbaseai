@@ -39,7 +39,83 @@
          un banner que pintar, que es a las cuentas del plan gratuito. Quien
          paga no descarga ni una línea de publicidad. -->
     <meta name="google-adsense-account" content="ca-pub-XXXXXXXXXXXXXXXX" />
-    <style>body{margin:0;background:#FFFFFF}</style>
+    <style>
+      body{margin:0;background:#FFFFFF}
+      #cb-arranque {
+        --fondo:#f4faf9; --borde:#dfefec; --acento:#006954; --texto:#415a60;
+        position:fixed; inset:0; z-index:9999; display:grid; place-items:center;
+        overflow:hidden; background:radial-gradient(ellipse at center,var(--fondo) 28%,var(--borde));
+        color:var(--acento); font:500 14px/1.5 system-ui,sans-serif; text-align:center;
+        padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+      }
+      [data-tema="oscuro"] #cb-arranque {
+        --fondo:#0e2b29; --borde:#041110; --acento:#c4f67b; --texto:#c4d6d3;
+      }
+      #cb-arranque[hidden], #cb-arranque [hidden] { display:none }
+      .cb-campo {
+        position:absolute; width:max(100vw,61vh); height:auto; max-width:none;
+        opacity:.13; mask-image:linear-gradient(black,transparent 37% 63%,black);
+        -webkit-mask-image:linear-gradient(black,transparent 37% 63%,black);
+      }
+      .cb-marca { width:min(73vw,390px,85vh); display:grid; justify-items:center }
+      .cb-jugada { width:27%; margin-bottom:8%; overflow:visible }
+      .cb-pase { stroke-dasharray:1; animation:cb-trazo .48s .3s ease-out backwards }
+      .cb-balon { animation:cb-jugar .75s cubic-bezier(.36,.1,.4,1) both }
+      .cb-firma {
+        width:100%; mix-blend-mode:multiply;
+        -webkit-mask:linear-gradient(100deg,#000 42%,#0004 58%) 0 0 / 250% 100%;
+        mask:linear-gradient(100deg,#000 42%,#0004 58%) 0 0 / 250% 100%;
+        animation:cb-entrada .68s cubic-bezier(.27,.5,.5,1) both;
+      }
+      .cb-firma img { display:block; width:100%; height:auto; color:#15213a; font-weight:700 }
+      [data-tema="oscuro"] .cb-firma { mix-blend-mode:screen; filter:invert(1) grayscale(1) brightness(1.2) }
+      .cb-firma strong { display:block; font-size:clamp(20px,6vw,32px); color:#17213a }
+      .cb-carril {
+        width:69%; height:4px; background:color-mix(in srgb,currentColor 16%,transparent);
+        border-radius:4px; overflow:hidden; margin:13% auto 0;
+      }
+      .cb-carril div {
+        height:100%; background:currentColor; border-radius:inherit;
+        transform-origin:left; transform:scaleX(.72); animation:cb-avance .85s ease-out both;
+      }
+      .cb-carril div::after {
+        content:""; display:block; height:100%; width:35%;
+        background:linear-gradient(90deg,transparent,#ffffffba,transparent);
+        animation:cb-reflejo 1.15s ease-in-out infinite;
+      }
+      .cb-estado { margin-top:12px; color:var(--texto); letter-spacing:.02em }
+      #cb-arranque button {
+        cursor:pointer; padding:10px 20px; margin-top:12px; color:inherit; font:inherit;
+        background:transparent; border:1px solid; border-radius:12px; min-height:44px;
+      }
+      #cb-arranque.listo { animation:cb-salida .2s .14s ease-in forwards; pointer-events:none }
+      #cb-arranque.listo .cb-carril div { animation:cb-final .16s ease-out forwards }
+      @keyframes cb-entrada { from { -webkit-mask-position:100% 0; mask-position:100% 0; transform:translateY(8px) } }
+      @keyframes cb-trazo { from { stroke-dashoffset:1 } }
+      @keyframes cb-jugar {
+        0% { transform:translate(0,0) } 33% { transform:translate(28px,-27px) }
+        62% { transform:translate(53px,-5px) } 80% { transform:translate(74px,-13px) }
+        100% { transform:translate(88px,-35px); opacity:0 }
+      }
+      @keyframes cb-avance { from { transform:scaleX(.04) } }
+      @keyframes cb-reflejo { from { transform:translateX(-100%) } to { transform:translateX(300%) } }
+      @keyframes cb-final { to { transform:scaleX(1) } }
+      @keyframes cb-salida { to { opacity:0 } }
+      @media (orientation:landscape) {
+        .cb-campo { width:max(100vh,61vw); transform:rotate(90deg) }
+      }
+      @media (max-height:490px) {
+        .cb-marca { width:min(62vw,62vh) }
+        .cb-jugada { width:23%; margin-bottom:5% }
+        .cb-firma strong { display:block; font-size:clamp(20px,6vw,32px); color:#17213a }
+      .cb-carril { margin-top:8% }
+        .cb-estado { margin-top:6px }
+      }
+      @media (prefers-reduced-motion:reduce) {
+        #cb-arranque *, #cb-arranque *::after { animation:none }
+        .cb-balon { display:none }
+      }
+    </style>
     <script>
       /* El tema guardado se aplica ANTES de pintar nada: si no, quien lo tiene
          en oscuro ve un fogonazo blanco en cada arranque. */
@@ -50,6 +126,69 @@
     </script>
   </head>
   <body>
+    <!-- Visible desde el HTML, incluso mientras se descarga el módulo de la app. -->
+    <div id="cb-arranque" role="status" aria-live="polite">
+      <svg class="cb-campo" aria-hidden="true" viewBox="0 0 480 800" fill="none" stroke="currentColor">
+        <path d="M25 25H455V775H25Z M90 25V112H390V25 M171 25V60H309V25 M90 775V688H390V775 M171 775V740H309V775"/>
+        <path d="M201 112Q240 150 279 112 M201 688Q240 650 279 688 M25 400H455"/>
+        <circle cx="240" cy="400" r="175"/>
+        <circle cx="240" cy="87" r="2"/><circle cx="240" cy="713" r="2"/>
+      </svg>
+      <div class="cb-marca">
+        <svg class="cb-jugada" aria-hidden="true" viewBox="0 0 112 56" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 43 40 16 65 38" stroke-dasharray="3 7"/>
+          <path class="cb-pase" d="M65 38Q84 36 100 8M84 11 100 8 103 24" pathLength="1"/>
+          <circle cx="12" cy="43" r="5" fill="currentColor"/>
+          <circle cx="40" cy="16" r="5" fill="var(--fondo)"/>
+          <circle cx="65" cy="38" r="5" fill="var(--fondo)"/>
+          <circle class="cb-balon" cx="12" cy="43" r="4" fill="currentColor"/>
+        </svg>
+        <div class="cb-firma">
+          <img src="/marca/coachbase-ebl.png" width="901" height="283" fetchpriority="high" alt="CoachBase AI by EBLDigital">
+        </div>
+        <div class="cb-carril" aria-hidden="true"><div></div></div>
+        <span class="cb-estado"></span>
+        <button type="button" hidden></button>
+      </div>
+    </div>
+    <script>
+      (() => {
+        const panel = document.getElementById("cb-arranque");
+        const textos = {
+          es: ["Cargando…", "Reintentar"], en: ["Loading…", "Retry"],
+          fr: ["Chargement…", "Réessayer"], de: ["Wird geladen…", "Erneut versuchen"],
+          pt: ["A carregar…", "Tentar novamente"]
+        };
+        let lang;
+        try { lang = localStorage.getItem("cb_lang"); } catch {}
+        panel.lang = Object.keys(textos).includes(lang) ? lang : "es";
+        const logo = panel.querySelector("img");
+        const respaldo = () => {
+          const marca = document.createElement("strong");
+          marca.textContent = logo.alt;
+          logo.replaceWith(marca);
+        };
+        if (logo.complete && !logo.naturalWidth) respaldo();
+        else logo.addEventListener("error", respaldo, { once:true });
+        const [carga, reintentar] = textos[panel.lang];
+        panel.querySelector(".cb-estado").textContent = carga;
+        panel.dataset.inicio = performance.now();
+        // La ficha pública se abre directamente, sin la introducción de la app.
+        if (new URLSearchParams(location.search).get("ficha")) panel.hidden = true;
+        const boton = panel.querySelector("button");
+        boton.textContent = reintentar;
+        boton.onclick = () => location.reload();
+        const espera = setTimeout(() => {
+          if (panel.isConnected && !panel.classList.contains("listo")) boton.hidden = false;
+        }, 12000);
+        panel.addEventListener("animationend", e => {
+          if (e.target === panel) {
+            clearTimeout(espera);
+            panel.remove();
+          }
+        });
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
