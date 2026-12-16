@@ -135,6 +135,11 @@ con funciones serverless en `netlify/functions/`. Versión 2.66.0. Master = ebld
   sigue valiendo para los siguientes partidos hasta que se desactiva (y entonces caen las
   suscripciones). En iPhone el aviso solo llega con la página añadida a la pantalla de inicio.
 
+## Plan gratis: hasta 30 jugadores (v3.25.4, 16 dic 2026)
+- Decisión de Edu: el plan gratis pasa de 14 a 30 jugadores (`LIMITS.free.players`).
+- Arreglo: `lim` (topes de jugadores, vídeo y usuarios) salía solo del campo Plan de la cuenta, así
+  que un PRO por Stripe o en prueba con Plan «Gratis» tenía los topes del gratis. Ahora usa `isPro`.
+
 ## «Editar entreno» desde Inicio (v3.25.2, rama `claude/editar-entreno`, 16 dic 2026)
 - Lo dejó a medias ChatGPT (se quedó sin créditos). Problemas: Inicio usaba el objetivo entero como
   titular (un objetivo largo ocupaba casi toda la pantalla) y «Abrir sesión» cargaba una COPIA en el
