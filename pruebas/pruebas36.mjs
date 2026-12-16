@@ -5,7 +5,7 @@
    convocados de un partido han jugado y cada uno cuenta 35 minutos; sin
    convocatoria guardada, cuentan los del once de la alineación; si ese
    partido tiene acta, manda el acta. */
-import { minutosEstimadosDe, minutosConEstimacion, partidosEstimados, participaEn, MIN_ESTIMADOS_PARTIDO } from "../src/estadisticas.js";
+import { minutosRegistrados, participacionRegistrada, minutosEstimadosDe, minutosConEstimacion, partidosEstimados, participaEn, MIN_ESTIMADOS_PARTIDO } from "../src/estadisticas.js";
 let ok = 0, mal = 0;
 const dice = (n, c, e = "") => { (c ? ok++ : mal++); console.log(`${c ? "✓" : "✗"} ${n}${e ? "  → " + e : ""}`); };
 
@@ -62,5 +62,13 @@ dice("un acta sin enlazar a la jornada se reconoce por la fecha", minutosEstimad
 dice("con datos vacíos o rotos, 0", minutosEstimadosDe({}, santi) === 0 && minutosEstimadosDe(undefined, santi) === 0
   && minutosEstimadosDe({ alineaciones: { x: null, y: { lineup: null } }, convocatorias: [null, { Fecha: "mal" }] }, santi) === 0);
 
+const a={rec:"a",d:2}, b={rec:"b",d:3}, c={rec:"c",d:4};
+const actas=[{jugadores:[{...a,minutos:0},{...b,minutos:43},{...c,minutos:null}]}];
+dice("un cero explícito es distinto de no tener datos", minutosRegistrados(actas,a)===0 && minutosRegistrados(actas,c)===null);
+dice("nunca atribuir los minutos de otro jugador con el mismo dorsal", minutosRegistrados(actas,{rec:"otro",d:3})===null);
+dice("sin actas ni ajustes no se compara", participacionRegistrada([], [a,b]).orden.length===0);
+dice("un registro incompleto no genera un ranking", participacionRegistrada(actas,[a,b,c]).orden.length===0);
+dice("se conservan los ajustes reales", minutosRegistrados(actas,{...b,ajustes:{minutos:7}})===50);
+dice("los apoyos no alteran la comparación", participacionRegistrada(actas,[b,a,{...c,apoyo:true}]).orden.map(f=>f.min).join()==="0,43");
 console.log(`\n${ok} correctas · ${mal} fallos`);
 process.exit(mal ? 1 : 0);

@@ -1,5 +1,5 @@
 import Rffm from "./Rffm.jsx";
-import EstadisticasRffm from "./GoleadoresRffm.jsx";
+import EstadisticasRffm, { ParticipacionInicio, MinutosEquipo } from "./GoleadoresRffm.jsx";
 import { useState, useEffect, useRef, useMemo, useCallback, lazy, Suspense } from "react";
 import { createPortal } from "react-dom";
 import { amazonES as amz } from "./materialAfiliado.js";
@@ -18,7 +18,7 @@ import { JUGADAS_ABP, CLAVES_ABP, claveAbp, ladoDeAbp, jugadaDeAbp, ETIQUETA_JUG
   abpPorDefecto, abpConSlots, abpSoloPos, zonaAbp, tokensAbp3d, balonAbp,
   ABP_ANCHO, ABP_ALTO, yAbp, yAbpU, yAbpInv, ABP_R_ARCO, ABP_R_ARCO_X, ABP_R_ESQ, ABP_R_ESQ_X,
   misionesDe, ETIQUETA_MISION, misionesLimpias, textoMision, MAX_NOTA_ABP } from "./abp.js";
-import { partidosConFicha, totalesDe, minutosDe, minutosConEstimacion, MIN_ESTIMADOS_PARTIDO, tablaTemporada, resumenTemporada,
+import { partidosConFicha, totalesDe, minutosRegistrados, participacionRegistrada, tablaTemporada, resumenTemporada,
   ajusteDe, hayAjuste, marcadoresDelCalendario } from "./estadisticas.js";
 import { MOTIVOS_DESCARTE, ESTADOS_JUGADOR, noConvocable, trasCambiarEstado,
   expulsadoEnElAnterior, razonesDeDescarte,
@@ -16798,35 +16798,10 @@ export default function App() {
 
   const avail = players.filter((p) => p.st === "disponible").length;
   const out = players.filter((p) => p.st !== "disponible");
-  /* Igual que en Estadísticas: los minutos son los del acta de cada partido,
-     no los del campo "Minutos" de la ficha, que no lo escribe nadie.
-     Las dos son FUNCIONES y no constantes a propósito: aquí arriba
-     `historial` todavía no existe -se declara bastante más abajo- y leerlo
-     en este punto deja la app en blanco con un ReferenceError. Dentro de
-     una función se lee cuando se llama, que es al pintar. */
-  /* Los partidos sin acta cuentan como minutos ESTIMADOS: si no se ha
-     editado a mano, todos los convocados han jugado (MIN_ESTIMADOS_PARTIDO
-     cada uno); sin convocatoria guardada, los del once de la alineación.
-     Ver src/estadisticas.js. Se enseñan con «≈» para no confundirlos con
-     los del acta. Convocatorias: las mandadas (nube) y el historial de
-     este móvil. Solo hasta hoy: los convocados del partido del sábado no
-     han jugado nada el viernes. */
-  const fuentesMinutos = () => ({ alineaciones: alinPartidos, convocatorias: [...convsEnviadas, ...calls], historial, hasta: hoyISO() });
-  const minCon = (p) => (p ? minutosConEstimacion(fuentesMinutos(), p) : { minutos: 0, estimados: 0 });
-  const minEstimados = (p) => minCon(p).estimados;
-  const minTemporada = (p) => minCon(p).minutos;
-  const minTexto = (p) => `${minEstimados(p) > 0 ? "≈" : ""}${minTemporada(p)}`;
-  const lowMin = () => {
-    /* El mapa, antes del `sort`: dentro del comparador se recorrería el
-       histórico entero en cada comparación. Sin los jugadores de apoyo
-       (de otro equipo): no son de la plantilla. */
-    const lista = players.filter((p) => !p.apoyo);
-    const m = new Map(lista.map((p) => [p.id, minTemporada(p)]));
-    /* Si nadie tiene minutos apuntados, no hay ranking que enseñar: antes
-       salían los tres dorsales más bajos con «0 min», como si fueran los
-       que menos juegan, y en un equipo real eran justo de los que más. */
-    if (!lista.some((p) => m.get(p.id) > 0)) return [];
-    return [...lista].sort((a, b) => m.get(a.id) - m.get(b.id) || a.d - b.d).slice(0, 3);
+  // El historial se declara más abajo. Solo leerlo cuando se pinte la ficha.
+  const minTexto = p => {
+    const m = minutosRegistrados(historial,p);
+    return m===null ? "—" : m+"′";
   };
   const starters = new Set(Object.values(lineup));
   const profile = players.find((p) => p.id === profileId);
@@ -18125,12 +18100,12 @@ export default function App() {
             </div>
             <div className="rounded-lg border p-2.5" style={{ borderColor: C.line, background: C.panel2 }}>
               <div className="text-[10px] font-display uppercase tracking-widest" style={{ color: C.dim }}>{t("pf.min")}</div>
-              <div style={{ color: C.chalk }}>{minTexto(profile)}′</div>
+              <div style={{ color: C.chalk }}>{minTexto(profile)}</div>
             </div>
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-2 text-sm">
-            {[[t("pf.pos"), posDe(profile.id) || t("pf.noPos")], [t("pf.status"), profile.st], [t("pf.att"), `${attPct(profile)}%`], [t("pf.min"), `${minTexto(profile)}'`]].map(([k, v]) => (
+            {[[t("pf.pos"), posDe(profile.id) || t("pf.noPos")], [t("pf.status"), profile.st], [t("pf.att"), `${attPct(profile)}%`], [t("pf.min"), minTexto(profile)]].map(([k, v]) => (
               <div key={k} className="rounded-lg border p-2.5" style={{ borderColor: C.line, background: C.panel2 }}>
                 <div className="text-[10px] font-display uppercase tracking-widest" style={{ color: C.dim }}>{k}</div>
                 <div style={{ color: k === t("pf.status") ? stColor(profile.st) : C.chalk }}>{v}</div>
@@ -23751,11 +23726,10 @@ export default function App() {
       {/* Aquí había una tarjeta "Disponibles" con el mismo número grande que
           ya enseña la cabecera, y la lista de dudas y lesionados que repite
           Alertas justo debajo: tres veces el mismo dato en una pantalla. */}
-      <Card title={t("h.lessMin")}>
-        {lowMin().length === 0 && <div className="text-sm" style={{ color: C.dim }}>{t("h.lessMinEmpty")}</div>}
-        {lowMin().map((p) => (<div key={p.id} className="flex justify-between text-sm py-1.5 border-b last:border-0" style={{ borderColor: C.line, color: C.chalk }}><span>#{p.d} {p.n}</span><span style={{ color: AC }}>{minTexto(p)} min</span></div>))}
-        {lowMin().length > 0 && players.some((p) => !p.apoyo && minEstimados(p) > 0) && <div className="text-[11px] mt-2" style={{ color: C.dim }}>{t("h.lessMinEst").replace("{n}", MIN_ESTIMADOS_PARTIDO)}</div>}
-      </Card>
+      <ParticipacionInicio key={teamRec} recarga={recargaRffm} equipo={mostrarRffm() ? teamRec : ""} obtener={obtenerEstadisticasRffm}
+        jugadores={players} Card={Card} C={C}>
+        <MinutosEquipo datos={participacionRegistrada(historial,players)} limite={3} Card={Card} C={C} lang={lang} titulo={t("h.lessMin")}/>
+      </ParticipacionInicio>
       {atajos.length > 0 && (
       <Card title={t("h.quick")} className="md:col-span-2 lg:col-span-1">
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2">
@@ -29341,13 +29315,6 @@ export default function App() {
     const topAtt = [...players]
       .sort((a, b) => (attOrden === "menor" ? attPct(a) - attPct(b) : attPct(b) - attPct(a)) || a.d - b.d)
       .slice(0, 6);
-    /* Los minutos salen del acta de cada partido, que es donde están. El
-       campo "Minutos" de la ficha no lo escribe nadie: en un equipo de
-       verdad esta tarjeta eran seis ceros ordenados por dorsal. */
-    const minDe = new Map(players.map((p) => [p.id, minTemporada(p)]));
-    const hayMinutos = players.some((p) => minDe.get(p.id) > 0);
-    const lowMinAll = hayMinutos ? [...players].sort((a, b) => (minDe.get(a.id) - minDe.get(b.id)) || a.d - b.d).slice(0, 6) : [];
-    const maxMin = Math.max(1, ...players.map((p) => minDe.get(p.id)));
     /* El reparto se lee del once puesto en el campo, que es donde viven ahora
        las demarcaciones. Antes se contaba una etiqueta escrita en cada ficha,
        que nadie volvía a tocar en toda la temporada: un equipo con quince
@@ -29630,21 +29597,7 @@ export default function App() {
             ))}
           </div>
         </Card>
-        <Card title={t("st.lowMin")}>
-          {!hayMinutos && (
-            <div className="text-[11px] mb-2" style={{ color: C.dim }}>{t("st.noMinutes")} · {t("st.fromLog")}</div>
-          )}
-          <div className="space-y-2">
-            {lowMinAll.map((p) => (
-              <div key={p.id} className="flex items-center gap-2 text-sm" style={{ color: C.chalk }}>
-                <span className="w-24 shrink-0 truncate">#{p.d} {p.n.split(" ")[0]}</span>
-                <div className="flex-1"><Bar pct={(minDe.get(p.id) / maxMin) * 100} color="#36454F" /></div>
-                <span className="w-12 text-right shrink-0" style={{ color: C.dim }}>{minTexto(p)}'</span>
-              </div>
-            ))}
-          </div>
-          {lowMinAll.length > 0 && players.some((p) => minEstimados(p) > 0) && <div className="text-[11px] mt-2" style={{ color: C.dim }}>{t("h.lessMinEst").replace("{n}", MIN_ESTIMADOS_PARTIDO)}</div>}
-        </Card>
+        <MinutosEquipo datos={participacionRegistrada(historial,players)} limite={6} Card={Card} C={C} lang={lang} titulo={t("st.lowMin")}/>
 
         <Card title={t("st.byPosition")}>
           <div className="space-y-2 text-sm" style={{ color: C.chalk }}>
@@ -30642,7 +30595,10 @@ export default function App() {
               ejecutar: ejecutarAccionesIA,
               ir: (k) => { if (visibleTabs.includes(k)) irDesdeMenu(k); },
             }}
-            minutosApp={() => Object.fromEntries(players.filter((p) => p.rec).map((p) => { const mc = minCon(p); return [p.rec, { m: mc.minutos, e: mc.estimados }]; }))} />
+            minutosApp={() => Object.fromEntries(players.filter(p=>p.rec).flatMap(p=>{
+              const m = minutosRegistrados(historial,p);
+              return m===null ? [] : [[p.rec,{m,e:0,registrado:true}]];
+            }))} />
         </Suspense>
       )}
       {guia && (

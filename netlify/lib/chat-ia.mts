@@ -18,8 +18,8 @@
    y entrenamientos. */
 import { EJERCICIOS, CATEGORIAS, OBJETIVOS, textoMaterial } from "../../src/biblioteca/index.js";
 import {
-  partidosConFicha, fichaEnPartido, totalesDe, minutosConEstimacion,
-  resumenTemporada, marcadoresDelCalendario, MIN_ESTIMADOS_PARTIDO,
+  partidosConFicha, fichaEnPartido, totalesDe, minutosRegistrados,
+  resumenTemporada, marcadoresDelCalendario,
 } from "../../src/estadisticas.js";
 
 export const MODELO = "claude-haiku-5-5";
@@ -163,10 +163,10 @@ Reglas:
 - Los jugadores son menores: habla de minutos, roles, evolución y esfuerzo; nunca de valía personal ni con etiquetas negativas. No des consejos médicos: si alguien está «no disponible», no preguntes por qué ni supongas el motivo.
 - Fútbol base: prioriza la formación, el reparto de minutos y el disfrute sobre el resultado, salvo que el entrenador pida otra cosa.
 - Adapta sistemas y ejercicios a la categoría y al formato (fútbol 7 / fútbol 11) del equipo.
-- Minutos marcados con «≈» son estimados (la app cuenta ${MIN_ESTIMADOS_PARTIDO}' a cada convocado de un partido sin acta). Dilo si influye en la respuesta.
+- Los minutos solo proceden de actas de CoachBase y ajustes registrados. «Sin datos» no significa cero. Nunca estimes minutos por convocatorias, alineaciones o partidos jugados ni los atribuyas a la RFFM.
 - Entrenamientos: recomienda primero ejercicios de la BIBLIOTECA de CoachBase, citándolos por su título exacto. Si creas una sesión nueva, dala en bloques (calentamiento, parte principal, vuelta a la calma) con minutos, objetivo, organización (espacio y jugadores), reglas, material y variantes; que los minutos sumen el total pedido y encaje con el número de jugadores.
 - Alineaciones: usa el sistema del equipo si lo hay, SOLO jugadores de la lista de DISPONIBILIDAD (y, si hay convocatoria guardada, solo convocados), ten en cuenta los minutos acumulados y explica el porqué en 2-3 frases. No hagas recuentos de jugadores de cabeza: usa los números del bloque.
-- Minutos y participación: usa la lista «MENOR PARTICIPACIÓN» y el ranking tal cual; son los mismos números que enseña la pantalla Estadísticas. Si alguien con pocos minutos está no disponible o es de apoyo, dilo.
+- Para comparar minutos usa solo MENOR PARTICIPACIÓN si existe. Con registros incompletos no clasifiques a los jugadores.
 - Si un dato no existe en la app (goles por jugador sin actas, minutos de partidos sin alineación…), dilo y recomienda cómo registrarlo (acta con «Iniciar partido», alineación guardada, Estadísticas → Ajustes a mano). Nunca lo inventes.
 - Sé directo: respuestas de 80-250 palabras salvo sesiones completas o alineaciones. Usa listas cortas con «- » y **negritas** con moderación. No uses cursivas, tablas ni separadores.
 - Eres el agente del entrenador: si te pide CAMBIAR algo de la alineación, el sistema, la convocatoria o el entrenamiento, HAZLO con tus herramientas en vez de explicarlo (y no pidas permiso salvo que la petición sea ambigua). Si te pide una alineación o una sesión, créala directamente en su pantalla con la herramienta. Después escribe UNA frase corta de lo que has hecho; la app enseña el detalle y deja deshacerlo. Publicar el entrenamiento al equipo solo si lo pide expresamente. Tú no cambias minutos, goles ni la plantilla. El envío por WhatsApp lo hace el entrenador desde cada pantalla.
@@ -258,10 +258,8 @@ export const titularesDe = (formato: unknown, categoria: unknown) => {
   return /prebenjamin|benjamin|alevin|chupet|querubin/.test(sinAcentos(categoria)) ? 7 : 11;
 };
 
-/* Los minutos que enseña la pantalla de Estadísticas, calculados por la
-   propia app (src/estadisticas.js con las convocatorias de la nube Y las de
-   ese móvil). Si llegan, mandan: así el chat y Estadísticas dicen lo mismo.
-   { rec: { m: minutos, e: de ellos estimados } } */
+/* Los clientes antiguos también envían estimaciones y ceros por defecto.
+   Si el dato no está confirmado, usar las actas del servidor. */
 export type MinutosApp = Record<string, { m: number; e: number }>;
 export const limpiarMinutosApp = (x: unknown, recs: Set<string>): MinutosApp | null => {
   if (!x || typeof x !== "object" || Array.isArray(x)) return null;
@@ -270,14 +268,14 @@ export const limpiarMinutosApp = (x: unknown, recs: Set<string>): MinutosApp | n
   for (const [k, v] of Object.entries(x as Record<string, any>)) {
     if (!recs.has(k) || !v || typeof v !== "object") continue;
     const m = Math.round(Number(v.m)), e = Math.round(Number(v.e));
-    if (!Number.isFinite(m) || m < 0 || m > 100000) continue;
-    out[k] = { m, e: Number.isFinite(e) && e > 0 ? Math.min(e, m) : 0 };
+    if (typeof v.m!=="number" || !Number.isFinite(m) || m < 0 || m > 100000 || e!==0 || (!m && v.registrado!==true)) continue;
+    out[k] = { m, e: 0 };
     if (++n >= 80) break;
   }
   return n ? out : null;
 };
 
-export type JugadorCtx = { rec: string; codigo: string; dorsal: number | null; pos: string; disp: "disponible" | "duda" | "no disponible"; apoyo: boolean; min: number; est: number };
+export type JugadorCtx = { rec: string; codigo: string; dorsal: number | null; pos: string; disp: "disponible" | "duda" | "no disponible"; apoyo: boolean; min: number | null; est: number };
 export type PreparadoEquipo = {
   texto: string;
   plantilla: JugadorCtx[];
@@ -299,9 +297,6 @@ export function prepararEquipo(d: DatosEquipo, s: Seudonimos): PreparadoEquipo {
     return { ...m, fecha: m.fecha || a.fecha || "", rival: m.rival || a.rival || "", rec: a.id };
   }).filter(Boolean).sort((a: any, b: any) => String(b.fecha).localeCompare(String(a.fecha)));
   const conFicha = partidosConFicha(historial);
-  const alineaciones = json(eq.alineaciones_partidos, {});
-  const convocatorias = (d.convocatorias || []).map((c) => ({ Fecha: fechaCorta(c.fecha), Convocados: c.convocados || [] }));
-  const fuentes = { alineaciones, convocatorias, historial, hasta: d.hoy };
   const asistencia = json(eq.asistencia, {});
   const minApp = d.minutosApp || null;
   const titulares = titularesDe(eq.formato, eq.categoria);
@@ -337,19 +332,20 @@ export function prepararEquipo(d: DatosEquipo, s: Seudonimos): PreparadoEquipo {
   const filas = jugadores.map((j) => {
     const p = { rec: j.id, d: j.dorsal, n: j.nombre, ajustes: j.ajustes };
     const t = totalesDe(historial, p);
-    const mc = minApp?.[j.id] ? { minutos: minApp[j.id].m, estimados: minApp[j.id].e } : minutosConEstimacion(fuentes, p);
+    const min = minApp?.[j.id]?.m ?? minutosRegistrados(historial,p);
     const ult = conFicha.slice(0, 5).map((m: any) => {
       const f = fichaEnPartido(m, p);
       if (!f) return "—";
       const g = Number(f.goles) || 0;
-      return `${Number(f.minutos) || 0}'${g ? `+${g}g` : ""}`;
+      if (f.minutos==null || String(f.minutos).trim()==="" || !Number.isFinite(+f.minutos)) return "—";
+      return `${Number(f.minutos)}'${g ? `+${g}g` : ""}`;
     }).join(" ");
     const as = asistenciaDe(asistencia, j.id);
     const disp = disponibilidad(j.estado);
     const dorsal = Number.isFinite(Number(j.dorsal)) && j.dorsal !== null && j.dorsal !== "" ? Number(j.dorsal) : null;
     const fila = {
       rec: j.id, codigo: s.codigoDe(j.id)!, dorsal, pos: limpia(j.posicion, 30) || "",
-      disp, apoyo: !!j.apoyo, min: Number(mc.minutos) || 0, est: Number(mc.estimados) || 0,
+      disp, apoyo: !!j.apoyo, min, est: 0,
       conv: `${t.convocado}/${t.partidos}`, tit: t.titular, goles: t.goles, asist: t.asistencias, tarj: t.tarjetas,
       asis: as ? `${as.pct}% de ${as.dias} días (últimos: ${as.ultimas})` : "sin datos",
       ult: conFicha.length ? ult : "sin actas",
@@ -357,8 +353,8 @@ export function prepararEquipo(d: DatosEquipo, s: Seudonimos): PreparadoEquipo {
     plantilla.push({ rec: fila.rec, codigo: fila.codigo, dorsal, pos: fila.pos, disp, apoyo: fila.apoyo, min: fila.min, est: fila.est });
     return fila;
   });
-  const minTxt = (f: { min: number; est: number }) => `${f.est > 0 ? "≈" : ""}${f.min}'`;
-  L.push(`\nPLANTILLA (código | dorsal | posición | disponibilidad | apoyo | minutos${minApp ? " (los mismos que la pantalla Estadísticas)" : ""} | goles | asistencias | tarjetas | convocado/partidos con acta | titular en actas | asistencia a entrenar | últimos 5 partidos con acta: minutos y goles)`);
+  const minTxt = (f: { min: number | null }) => f.min===null ? "sin datos" : f.min+"'";
+  L.push(`\nPLANTILLA (código | dorsal | posición | disponibilidad | apoyo | minutos registrados en CoachBase | goles | asistencias | tarjetas | convocado/partidos con acta | titular en actas | asistencia a entrenar | últimos 5 partidos con acta: minutos y goles)`);
   for (const f of filas) L.push(`${f.codigo} | ${f.dorsal ?? "—"} | ${f.pos || "—"} | ${f.disp} | ${f.apoyo ? "apoyo (de otro equipo)" : "plantilla"} | ${minTxt(f)} | ${f.goles} | ${f.asist} | ${f.tarj} | ${f.conv} | ${f.tit} | ${f.asis} | ${f.ult}`);
   if (!filas.length) L.push("(sin jugadores en la plantilla)");
 
@@ -374,17 +370,15 @@ export function prepararEquipo(d: DatosEquipo, s: Seudonimos): PreparadoEquipo {
     L.push(`No disponibles (${fuera.length}): ${fuera.map((f) => f.codigo).join(", ") || "ninguno"}. Nunca los pongas en una alineación ni en una convocatoria.`);
   }
 
-  /* ---- Rankings ya calculados (la IA solo los cuenta) ----
-     «Menos minutos» con el MISMO criterio que la tarjeta «Menor participación»
-     de Estadísticas: toda la plantilla (también lesionados y apoyo), de menos
-     a más minutos y, a igualdad, por dorsal. */
+  // Misma cobertura que en Inicio. Ningún hueco se convierte en cero.
   if (filas.length) {
-    const hayMinutos = filas.some((f) => f.min > 0);
+    const base = filas.filter(f=>!f.apoyo);
+    const hayMinutos = base.every(f=>f.min!==null) && base.some(f=>Number(f.min)>0);
     const porDorsal = (a: any, b: any) => (a.dorsal ?? 999) - (b.dorsal ?? 999);
-    const asc = [...filas].sort((a, b) => a.min - b.min || porDorsal(a, b));
+    const asc = base.sort((a, b) => Number(a.min) - Number(b.min) || porDorsal(a, b));
     const marca = (f: any) => `${f.codigo} ${minTxt(f)}${f.disp === "no disponible" ? " (no disponible)" : ""}${f.apoyo ? " (apoyo)" : ""}`;
     if (!hayMinutos) {
-      L.push("\nMinutos: todavía nadie tiene minutos apuntados (ni actas ni alineaciones guardadas). No hay ranking.");
+      L.push("\nMinutos: faltan registros para comparar la plantilla. No hay ranking.");
     } else {
       L.push(`\nMENOR PARTICIPACIÓN (igual que la tarjeta de Estadísticas, de menos a más): ${asc.slice(0, 6).map(marca).join(", ")}`);
       L.push(`Ranking completo de minutos, de menos a más: ${asc.map(marca).join(", ")}`);
@@ -623,7 +617,7 @@ export function cuadrarAlineacion(a: any, prep: Pick<PreparadoEquipo, "plantilla
   /* Sobran titulares: al banquillo. Faltan: primero del banquillo, luego los
      disponibles con menos minutos. */
   while (tit.length > prep.titulares) { const t = tit.pop()!; banq.unshift(t.codigo); }
-  const candidatos = prep.plantilla.filter((j) => vale(j.codigo) && !usados.has(j.codigo)).sort((x, y) => x.min - y.min || (x.dorsal ?? 999) - (y.dorsal ?? 999));
+  const candidatos = prep.plantilla.filter((j) => vale(j.codigo) && !usados.has(j.codigo)).sort((x, y) => (x.min ?? Infinity) - (y.min ?? Infinity) || (x.dorsal ?? 999) - (y.dorsal ?? 999));
   while (tit.length < prep.titulares && (banq.length || candidatos.length)) {
     const c = banq.length ? banq.shift()! : candidatos.shift()!.codigo;
     usados.add(c); tit.push({ puesto: "—", codigo: c });

@@ -70,9 +70,9 @@ const nombres = ["Santiago", "Bonilla", "Enrique", "López", "Lopez", "Francisco
 dice("el contexto no lleva ningún nombre de jugador", nombres.every((n) => !ctx.includes(n)), nombres.filter((n) => ctx.includes(n)).join(","));
 dice("ni datos de salud ni el motivo de una falta", ["asma", "rodilla", "esguince", "Lesionado", "lesion", "enfermedad"].every((x) => !ctx.toLowerCase().includes(x.toLowerCase())));
 dice("lesionado → «no disponible»", /JG04 \| 11 \| Extremo \| no disponible/.test(ctx));
-dice("minutos del acta + el once de un partido sin acta (≈); la convocatoria futura no suma", /JG03 \| 7 \| Delantero \| disponible \| plantilla \| ≈105' \| 2 \| 0 \| 0 \| 1\/1 \| 1/.test(ctx), ctx.split("\n").find((x) => x.startsWith("JG03")));
+dice("solo minutos del acta, sin sumar el once ni convocatorias", /JG03 \| 7 \| Delantero \| disponible \| plantilla \| 70' \| 2 \| 0 \| 0 \| 1\/1 \| 1/.test(ctx), ctx.split("\n").find((x) => x.startsWith("JG03")));
 dice("la asistencia de gol va a quien dio el pase (el 4)", /JG02 \| 4 \| Medio \| disponible \| plantilla \| 70' \| 1 \| 1 \| 0 \| 1\/1 \| 1/.test(ctx));
-dice("minutos estimados de un partido sin acta, con «≈»", /JG04 \| 11 \| Extremo \| no disponible \| plantilla \| ≈35' \| 0 \| 0 \| 0 \| 0\/1 \| 0/.test(ctx), ctx.split("\n").find((x) => x.startsWith("JG04")));
+dice("convocado sin acta queda sin datos", /JG04 \| 11 \| Extremo \| no disponible \| plantilla \| sin datos \| 0 \| 0 \| 0 \| 0\/1 \| 0/.test(ctx), ctx.split("\n").find((x) => x.startsWith("JG04")));
 dice("asistencia a entrenar en %, sin motivo", ctx.includes("JG03 | 7") && /100% de 2 días/.test(ctx) && /0% de 2 días/.test(ctx));
 dice("rival bien detectado (no «vs» nuestro club)", ctx.includes("vs Rayo Norte (fuera)") && ctx.includes("vs A.D. Esperanza (casa)") && !/vs C\.D\. PRUEBAS/i.test(ctx));
 dice("los avisos de pretemporada no son partidos", !ctx.includes("pretemporada"));
@@ -83,9 +83,9 @@ dice("entrenamientos guardados", ctx.includes("Salida de balón · 75'"));
 dice("la biblioteca va en las instrucciones fijas", L.BIBLIOTECA.includes("Rondo 4 contra 1 a dos toques") && L.BIBLIOTECA.split("\n").length > 60);
 dice("instrucciones: códigos, menores y no inventar", /JG01/.test(L.INSTRUCCIONES) && /menores/.test(L.INSTRUCCIONES) && /inventes/.test(L.INSTRUCCIONES));
 /* Lo que salió mal en la prueba real (12 dic) */
-dice("«Menor participación» con el criterio de Estadísticas: toda la plantilla, también no disponibles", ctx.includes("MENOR PARTICIPACIÓN (igual que la tarjeta de Estadísticas, de menos a más): JG01 10', JG04 ≈35' (no disponible), JG02 70', JG03 ≈105'"), (ctx.split("\n").find((x) => x.startsWith("MENOR")) || ""));
+dice("sin comparación para una plantilla incompleta",ctx.includes("No hay ranking") && !ctx.includes("MENOR PARTICIPACIÓN"));
 const ctxApp = L.construirContexto({ ...datos, minutosApp: L.limpiarMinutosApp({ recA: { m: 200, e: 35 }, recB: { m: 0, e: 0 }, recFALSO: { m: 9, e: 0 }, recD: { m: -4, e: 0 } }, new Set(["recA", "recB", "recC", "recD"])) }, s);
-dice("los minutos que manda la app (los de Estadísticas) mandan sobre los del servidor", /JG03 \| 7 \| Delantero \| disponible \| plantilla \| ≈200'/.test(ctxApp) && /JG02 \| 4 \| Medio \| disponible \| plantilla \| 0'/.test(ctxApp) && ctxApp.includes("los mismos que la pantalla Estadísticas"));
+dice("los estimados y ceros automáticos de clientes antiguos no sustituyen al acta", /JG03 \| 7 \| Delantero \| disponible \| plantilla \| 70'/.test(ctxApp) && /JG02 \| 4 \| Medio \| disponible \| plantilla \| 70'/.test(ctxApp));
 dice("minutos de la app: se ignoran recs ajenos y valores raros", /JG01 \| 1 \| Portero \| disponible \| plantilla \| 10'/.test(ctxApp));
 dice("disponibles: el mismo número que Inicio, con la lista", ctx.includes("DISPONIBILIDAD (mismo número que «Disponibles» en Inicio): 3 disponibles: JG01, JG02, JG03.") && ctx.includes("No disponibles (1): JG04."), ctx.split("\n").find((x) => x.startsWith("DISPONIBILIDAD")));
 const prepA = L.prepararEquipo({ ...datos, jugadores: [...datos.jugadores, { id: "recE", nombre: "Apoyo Uno", dorsal: 30, estado: "Disponible", apoyo: true }, { id: "recF", nombre: "Duda Dos", dorsal: 31, estado: "Duda" }, { id: "recG", nombre: "Sancion Tres", dorsal: 32, estado: "Sancionado" }] }, L.crearSeudonimos([...plantilla, { rec: "recE", nombre: "Apoyo Uno", dorsal: 30 }, { rec: "recF", nombre: "Duda Dos", dorsal: 31 }, { rec: "recG", nombre: "Sancion Tres", dorsal: 32 }]));
@@ -377,7 +377,7 @@ dice("convocatoria ignora el sistema y el entrenamiento",r.d?.acciones?.length==
 await fake.pg.query("delete from public.chat_ia_mensajes where usuario = 'recDIR'"); /* el freno de 5 por minuto */
 r = await call("action=preguntar", { token: tk.dir, method: "POST", body: { equipo: "recIB", pregunta: "¿Quién ha jugado menos minutos?", minutos: { recA: { m: 300, e: 70 }, recB: { m: 20, e: 0 }, recOTRO: { m: 1, e: 0 } } } });
 const ctxSrv = enviados.at(-1).body.system[2].text;
-dice("los minutos que manda la app llegan al contexto (los de Estadísticas)", /JG03 \| 7 \| Delantero \| disponible \| plantilla \| ≈300'/.test(ctxSrv) && /JG02 \| 4 \| Medio \| disponible \| plantilla \| 20'/.test(ctxSrv), ctxSrv.split("\n").find((x) => x.startsWith("JG03")));
+dice("el contexto conserva minutos registrados y rechaza los estimados", !ctxSrv.includes("300'") && /JG02 \| 4 \| Medio \| disponible \| plantilla \| 20'/.test(ctxSrv), ctxSrv.split("\n").find((x) => x.startsWith("JG03")));
 dice("estado de la app: recs ajenos fuera y tamaños limitados", (() => { const e = L.limpiarEstadoApp({ sistema: "4-4-2; drop", once: [{ puesto: "POR", rec: "recX" }, { puesto: "DC", rec: "recA" }], convocados: ["recA", "recA", "recZ"], partido: { fecha: "mañana" }, entreno: { bloques: [{ titulo: "x".repeat(200), min: "7" }] } }, new Set(["recA"])); return e.sistema === "" && e.once.length === 1 && e.convocados.join() === "recA" && e.partido.fecha === "" && e.entreno.bloques[0].titulo.length === 80 && e.entreno.bloques[0].min === 7; })());
 
 /* Si la API rechazara las herramientas, se repite sin ellas */

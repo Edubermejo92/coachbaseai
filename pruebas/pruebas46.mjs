@@ -14,7 +14,7 @@ const seleccion={...query,equipo:"11"};
 let disponible=true;
 const goleadores={season:{cod_temporada:"22"},idGameType:"1",competition:{codigo:"123"},
   group:{codigo:"456",clasificacion_goleadores:"1"},scorers:{estado:"1",goles:[
-    {codigo_equipo:"11",codigo_jugador:"101",jugador:"1, Jugador",goles:"2"},
+    {codigo_equipo:"11",codigo_jugador:"101",jugador:"1, Jugador",goles:"2",partidos_jugados:"1"},
     {codigo_equipo:"12",codigo_jugador:"104",jugador:"3, Jugador",goles:"7"},
     {codigo_equipo:"11",codigo_jugador:"102",jugador:"2 López, Jugador",goles:"1"},
     {codigo_equipo:"11",codigo_jugador:"103",jugador:"2 García, Jugador",goles:"2"},
@@ -51,7 +51,7 @@ try {
   assert.deepEqual([liga.fuente,liga.jugados,liga.posicion,liga.puntos,liga.gc],["clasificacion",1,9,0,2]);
   assert.equal((await call("?res=rffm&team=recOTRO&goleadores=1",{token})).status,403);
   const inicial=await tabla();
-  assert.deepEqual(inicial.jugadores,[{id:"recJ0",goles:2}]);
+  assert.deepEqual(inicial.jugadores,[{id:"recJ0",goles:2,pj:1}]);
   assert.equal(inicial.sinAsignar,3);
   disponible=false;
   const reloj=Date.now;

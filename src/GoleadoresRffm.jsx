@@ -1,5 +1,55 @@
 import { useEffect, useState } from "react";
 
+function nombreBreve(p) {
+  const [nombre, apellido] = String(p.n || "").trim().split(/\s+/);
+  return apellido ? nombre+" "+apellido[0]+"." : nombre;
+}
+
+// La tabla pública de goleadores solo acredita PJ de los jugadores que aparecen
+// en ella. Ni su ausencia ni sus goles indican cuánto tiempo jugaron.
+export function ParticipacionInicio({equipo,obtener,jugadores,Card,C,children,recarga}) {
+  const [datos, guardar] = useState();
+  useEffect(()=>{
+    if (!equipo) return;
+    let activo = true;
+    obtener(equipo).then(d=>{if (activo) guardar(d);}).catch(()=>{if (activo) guardar({error:true});});
+    return ()=>{activo=false;};
+  },[equipo,obtener,recarga]);
+  if (!equipo || datos===null) return children;
+  const tabla = datos?.goleadores;
+  const filas = jugadores.filter(p=>!p.apoyo).map(p=>({p,pj:tabla?.jugadores?.find(j=>j.id===p.rec)?.pj}))
+    .filter(f=>Number.isInteger(f.pj) && f.pj>=0).sort((a,b)=>a.p.d-b.p.d);
+  return <Card title="Participación · Liga RFFM">
+    {!datos ? <p role="status">Consultando datos…</p> : datos.error ?
+      <p className="text-sm">No se pudo consultar la participación de Liga.</p> : <>
+      <p className="text-sm font-semibold">Partidos jugados por los goleadores</p>
+      <p className="text-xs my-2" style={{color:C.dim}}>La tabla pública solo incluye goleadores. Sin minutos individuales, no se puede comparar a toda la plantilla.</p>
+      {filas.length ? <ul>{filas.map(({p,pj})=><li key={p.rec} className="flex items-center justify-between gap-2 text-sm py-1.5 border-b" style={{borderColor:C.line}}>
+        <span>#{p.d} {nombreBreve(p)}</span><strong className="tabular-nums">{pj} PJ</strong>
+      </li>)}</ul> : <p className="text-sm">Sin partidos individuales vinculados a la plantilla.</p>}
+      {tabla?.actualizado && <p className="text-xs mt-2" style={{color:C.dim}}>Datos del {new Date(tabla.actualizado).toLocaleDateString("es-ES")}</p>}
+      {tabla?.enlace && <a className="inline-flex items-center min-h-11 text-sm underline" href={tabla.enlace} target="_blank" rel="noopener noreferrer">Ver goleadores en la RFFM ↗</a>}
+    </>}
+  </Card>;
+}
+
+export function MinutosEquipo({datos, limite, Card, C, lang, titulo}) {
+  const [nombre,origen,vacio] = ({
+    es:["Minutos registrados","Actas y ajustes de CoachBase","Faltan datos para comparar a toda la plantilla."],
+    en:["Recorded minutes","CoachBase match reports and adjustments","Not enough data to compare the whole squad."],
+    fr:["Minutes enregistrées","Rapports et ajustements CoachBase","Données insuffisantes pour comparer tout l’effectif."],
+    pt:["Minutos registados","Relatórios e ajustes CoachBase","Faltam dados para comparar todo o plantel."],
+    de:["Erfasste Minuten","Spielberichte und Korrekturen in CoachBase","Zu wenige Daten für den Vergleich des gesamten Kaders."],
+  })[lang] || [];
+  return <Card title={datos.orden.length ? titulo : nombre}>
+    <p className="text-xs mb-2" style={{color:C.dim}}>{origen} · {datos.conDatos}/{datos.total}</p>
+    {!datos.orden.length && <p className="text-sm">{vacio}</p>}
+    {datos.orden.slice(0,limite).map(({p,min})=><div key={p.id} className="flex justify-between gap-2 text-sm py-1.5 border-b last:border-0" style={{borderColor:C.line}}>
+      <span>#{p.d} {nombreBreve(p)}</span><strong className="tabular-nums">{min} min</strong>
+    </div>)}
+  </Card>;
+}
+
 export default function EstadisticasRffm({ equipo, jugadores, obtener, Card, C, children, tienePartidos }) {
   const [datos, guardar] = useState();
   const [liga, elegir] = useState(true);
@@ -73,16 +123,17 @@ function GoleadoresRffm({ datos, jugadores, Card, C }) {
           <strong className="shrink-0 tabular-nums text-lg">{total} {total===1?"gol":"goles"}</strong>
         </div>
         <ul className="grid gap-2 sm:grid-cols-2">
-          {filas.filter(f=>f.jugador).map(({jugador:p,goles,id})=>(
+          {filas.filter(f=>f.jugador).map(({jugador:p,goles,id,pj})=>(
             <li key={id} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm" style={{background:C.panel2}}>
               <span className="tabular-nums text-xs" style={{color:C.dim}}>#{p.d}</span>
-              <span className="flex-1 min-w-0 break-words">{p.n}</span>
+              <span className="flex-1 min-w-0 break-words">{nombreBreve(p)}</span>
+              {Number.isInteger(pj) && <span className="text-xs tabular-nums">{pj} PJ</span>}
               <strong className="text-xl tabular-nums" style={{color:C.chalk}}>{goles}</strong>
             </li>
           ))}
         </ul>
         {pendientes>0 && <p className="mt-2 text-sm">Goles sin identificar en la plantilla ({pendientes})</p>}
-        <p className="mt-3 text-xs" style={{color:C.dim}}>Solo goles atribuidos por la RFFM. No se suman a las actas de la app.</p>
+        <p className="mt-3 text-xs" style={{color:C.dim}}>PJ indica partidos jugados por cada goleador. La RFFM no detalla los minutos en esta tabla. Los goles de Liga se muestran aparte de las actas de la app.</p>
         <div className="flex flex-wrap justify-between items-center gap-x-3 text-xs">
           <span style={{color:C.dim}}>{fecha.getTime()!==Date.parse(datos.actualizado)?"Última copia":"Actualizado"} · {fecha.toLocaleString("es-ES",{dateStyle:"short",timeStyle:"short"})}</span>
           <a className="inline-flex items-center min-h-11 underline" href={tabla.enlace} target="_blank" rel="noopener noreferrer">Ver goleadores en la RFFM ↗</a>

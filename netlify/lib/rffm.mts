@@ -35,8 +35,8 @@ async function leer(ruta: string) {
       exigir(p.season?.cod_temporada === q.get("temporada") && String(p.idGameType) === q.get("tipojuego")
         && p.competition?.codigo === q.get("competicion") && p.group?.codigo === q.get("grupo")
         && p.group.clasificacion_goleadores === "1" && p.scorers?.estado === "1" && Array.isArray(p.scorers.goles));
-      datos = p.scorers.goles.map(({ codigo_equipo, codigo_jugador, jugador, goles }:any) =>
-        ({ codigo_equipo, codigo_jugador, jugador, goles }));
+      datos = p.scorers.goles.map(({ codigo_equipo, codigo_jugador, jugador, goles, partidos_jugados }:any) =>
+        ({ codigo_equipo, codigo_jugador, jugador, goles, partidos_jugados }));
     } else datos = { temporadas: p.seasons.slice(0,3).map((s:any) => ({ codigo:s.cod_temporada, nombre:s.nombre })),
       modalidades:p.gameTypes.map((g:any) => ({ codigo:g.codigo_tipo_juego, nombre:g.nombre })) };
   }
@@ -123,14 +123,15 @@ export function repartirGoles(filas:any[], equipo:string, plantilla:any[]) {
       const primero = apellidos.match(/^(?:(?:de|del|la|las|los|y) )*\S+/)?.[0] || apellidos;
       for (const a of [apellidos,primero]) for (const p of [pila,pila.split(" ")[0]]) opciones.add(p+" "+a);
     }
-    return { goles:n!, candidatos:plantilla.filter(p=>opciones.has(normalizar(p.nombre))).map(p=>p.id) };
+    const pj = goles(f.partidos_jugados);
+    return { goles:n!, pj, candidatos:plantilla.filter(p=>opciones.has(normalizar(p.nombre))).map(p=>p.id) };
   });
   let sinAsignar = 0;
   const jugadores = [];
   for (const f of lista) {
     const [id] = f.candidatos;
     if (f.candidatos.length===1 && !lista.some(o=>o!==f && o.candidatos.includes(id))) {
-      jugadores.push({id,goles:f.goles});
+      jugadores.push({id,goles:f.goles,...(f.pj!==null ? {pj:f.pj} : {})});
     } else sinAsignar += f.goles;
   }
   return { jugadores:jugadores.sort((a,b)=>b.goles-a.goles), sinAsignar };

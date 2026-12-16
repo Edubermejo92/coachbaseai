@@ -135,6 +135,28 @@ export const totalesDe = (historial, p) => {
    participación" y en la ficha del jugador. */
 export const minutosDe = (historial, p) => totalesDe(historial, p).minutos;
 
+// Un cero registrado en el acta sí cuenta. Una convocatoria o una ficha
+// sin tiempo anotado no demuestran que un jugador haya disputado minutos.
+export function minutosRegistrados(historial, p) {
+  let total = ajusteDe(p).minutos || null;
+  for (const partido of partidosConFicha(historial)) {
+    const ficha = fichaEnPartido(partido,p);
+    if (!ficha || (p.rec && ficha.rec && ficha.rec !== p.rec)) continue;
+    const m = ficha.minutos;
+    if ((typeof m !== "number" && typeof m !== "string") || !String(m).trim() || !Number.isFinite(+m) || +m < 0) continue;
+    total = (total ?? 0) + Number(m);
+  }
+  return total;
+}
+
+export function participacionRegistrada(historial, jugadores) {
+  const plantilla = jugadores.filter(p=>!p.apoyo);
+  const filas = plantilla.map(p=>({p, min:minutosRegistrados(historial,p)})).filter(f=>f.min!==null);
+  const completa = filas.length===plantilla.length && filas.some(f=>f.min>0);
+  return { total:plantilla.length, conDatos:filas.length,
+    orden:completa ? filas.sort((a,b)=>a.min-b.min || a.p.d-b.p.d) : [] };
+}
+
 /* ---- Minutos estimados: convocados y alineaciones de cada partido ----
    Muchos partidos no se llevan con «Iniciar partido», pero sí se prepara la
    convocatoria y el once de cada jornada. Sin acta no se saben los minutos
