@@ -1,6 +1,12 @@
 // Una entrada por mejora visible. La fecha es la del cambio en la rama de
 // producción. Los textos se conservan al publicar versiones posteriores.
 export const historial = [
+  { fecha: "2026-12-17", version: "3.25.16",
+    es: "En Modo partido, registra goles, tarjetas y cambios bajo el reloj. Puedes deshacer el último gol o tarjeta y corregir el marcador desde Ajustar.",
+    en: "In Match mode, record goals, cards and substitutions below the clock. Undo the latest goal or card and correct the score under Adjust.",
+    fr: "En mode Match, enregistrez les buts, cartons et changements sous le chrono. Annulez le dernier but ou carton et corrigez le score avec Ajuster.",
+    de: "Erfasse Tore, Karten und Wechsel direkt unter der Uhr. Du kannst das letzte Tor oder die letzte Karte zurücknehmen und den Spielstand unter Anpassen korrigieren.",
+    pt: "No modo de jogo, regista golos, cartões e substituições por baixo do relógio. Podes anular o último golo ou cartão e corrigir o resultado em Ajustar." },
   { fecha: "2026-12-17", version: "3.25.15",
     es: "Desde Entrenamiento puedes eliminar una sesión para que desaparezca de Inicio. Se conservan las plantillas, la asistencia y el horario semanal.",
     en: "Delete a session from Training to remove it from Home. Templates, attendance and the weekly schedule are kept.",

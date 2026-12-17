@@ -1,3 +1,5 @@
+import { ET_HALF_MIN, inicioParte, tiempoPartido } from "./relojPartido.js";
+import MarcadorPartido, { PanelJugada, textosPartido } from "./MarcadorPartido.jsx";
 import { mismaSesion, textosEliminar } from "./eliminarEntreno.js";
 import PreviaGol, { tituloFotos } from "./PreviaGol.jsx";
 import InicioClub from "./InicioClub.jsx";
@@ -3940,12 +3942,11 @@ function PickerEquipo({ etiqueta, valor, opciones, ocupado, alElegir, invertido,
       <button onClick={() => setOpen((v) => !v)} aria-haspopup="listbox" aria-expanded={open}
         aria-label={`${etiqueta}: ${valor}`}
         className={`font-display font-semibold flex items-center gap-2 min-w-0 max-w-full min-h-9 ${claseTexto} ${invertido ? "flex-row-reverse" : ""}`}
-        style={{ color: C.chalk }}>
-        {escudo}
+        style={{ color: "#fff" }}>
         <span className={`min-w-0 break-words leading-tight ${invertido ? "text-right" : "text-left"}`}>{valor}</span>
-        <span className="text-[10px] shrink-0" style={{ color: C.dim }}>{open ? "▲" : "▼"}</span>
+        <span className="text-[10px] shrink-0" style={{ color: "#b9d1c9" }}>{open ? "▲" : "▼"}</span>
       </button>
-      <div className="text-[10px] font-display uppercase tracking-widest" style={{ color: C.dim }}>{etiqueta}</div>
+      <div className="flex items-center gap-1 text-[10px] font-display uppercase tracking-widest" style={{ color: "#b9d1c9" }}>{escudo}{etiqueta}</div>
       {open && (
         <div role="listbox" className={`absolute top-full ${invertido ? "right-0" : "left-0"} mt-1 z-30 w-64 max-w-[80vw] rounded-lg border overflow-hidden text-left`}
           style={{ background: C.panel, borderColor: C.line, boxShadow: "0 10px 28px rgba(0,0,0,.35)" }}>
@@ -7246,6 +7247,7 @@ const cardNombre = (k, lang = "es") => { const c = CARD_TIPOS.find((x) => x.k ==
    jugador), cambio de parte (nombre de la parte) y penalti (marcado/fallado,
    propio o rival) a la línea genérica "tipo — jugador" del resto. */
 const descEvento = (e, lang = "es") => {
+  if (e.type === "nota" && e.texto) return nombreEvento("nota", lang) + " · " + e.texto;
   if (e.type === "periodo") return e.periodoNombre || nombreEvento("periodo", lang);
   if (e.type === "tarjeta" && e.card) {
     const icon = CARD_TIPOS.find((c) => c.k === e.card)?.icon || "";
@@ -7274,11 +7276,6 @@ const PERIODOS = [
   { k: "pr2", n: 4, name: { es: "Prórroga 2", en: "Extra time 2", fr: "Prolongation 2", de: "Verlängerung 2", pt: "Prolongamento 2" } },
   { k: "pen", n: null, name: { es: "Penaltis", en: "Penalties", fr: "Tirs au but", de: "Elfmeterschießen", pt: "Grandes penalidades" } },
 ];
-/* Duración de la prórroga: 15 minutos por parte es el estándar en todas las
-   competiciones de base que juegan prórroga, así que no hace falta que sea
-   configurable como sí lo es la duración de la parte normal. */
-const ET_HALF_MIN = 15;
-
 const MESES_TEMP = [
   { k: 9, es: "Septiembre" }, { k: 10, es: "Octubre" }, { k: 11, es: "Noviembre" }, { k: 12, es: "Diciembre" },
   { k: 1, es: "Enero" }, { k: 2, es: "Febrero" }, { k: 3, es: "Marzo" }, { k: 4, es: "Abril" },
@@ -16296,6 +16293,7 @@ export default function App() {
   const claveDeLado = (lado) => (lado === "us" ? CLAVE_NUESTRO : matchInfo.rival);
   const [events, setEvents] = useState([]);
   const [evPick, setEvPick] = useState(null);
+  const txPartido = textosPartido(lang);
   /* Color de la tarjeta que se está a punto de poner, y resultado del
      penalti que se está a punto de registrar: se eligen antes de tocar al
      jugador (o de confirmar, en el caso del penalti rival). */
@@ -16305,7 +16303,7 @@ export default function App() {
   /* Los ajustes del partido (duración, descuento, tandas) se ponen antes del
      saque. Mientras el partido no ha empezado están a la vista; en cuanto el
      reloj corre se pliegan y solo vuelven si los pides. */
-  const [ajustesAbiertos, setAjustesAbiertos] = useState(false);
+  const [ajustesAbiertos, setAjustesAbiertos] = useState(null);
   /* Para no dejar dudas de si el acta se guardó: el botón se marca. */
   const [actaGuardada, setActaGuardada] = useState(false);
   /* Id del jugador cuyo menú de acción rápida está desplegado en la
@@ -16382,6 +16380,9 @@ export default function App() {
   const relojListo = useRef(false);
   useEffect(() => {
     relojListo.current = false;
+    ponerReloj(0, false);
+    setHalf(1);
+    setPeriodo("p1");
     try {
       const d = JSON.parse(localStorage.getItem(relojKey) || "null");
       if (d && Date.now() - Number(d.guardado || 0) < 4 * 3600000) {
@@ -16401,24 +16402,17 @@ export default function App() {
     if (!relojListo.current) return;
     const r = relojRef.current;
     try { localStorage.setItem(relojKey, JSON.stringify({ base: r.base, desde: r.desde, half, periodo, guardado: Date.now() })); } catch { /* noop */ }
-  }, [secs, running, half, periodo, relojKey]); // eslint-disable-line
+  }, [secs, running, half, periodo]); // eslint-disable-line
   /* Duración y minuto absoluto de cada parte: las dos primeras duran lo que
-     diga matchCfg.halfMin, la prórroga siempre ET_HALF_MIN (15'), estándar en
+     diga matchCfg.halfMin, la prórroga siempre dura 15 minutos, estándar en
      todas las competiciones de base que la juegan. periodBase es el minuto
      en el que empieza la parte actual, para que el reloj siga sumando en vez
      de reiniciarse a 0 cada vez (p.ej. la 2ª parte empieza en el minuto 35,
      no en el 0). */
-  const periodLen = half <= 2 ? matchCfg.halfMin : ET_HALF_MIN;
-  const periodBase = half <= 2 ? (half - 1) * matchCfg.halfMin : 2 * matchCfg.halfMin + (half - 3) * ET_HALF_MIN;
-  const elapsedMin = Math.floor(secs / 60);
-  const minute = elapsedMin + periodBase;
-  const overMin = Math.max(0, elapsedMin - periodLen);
-  const dispMin = overMin > 0 ? `${periodLen}+${overMin}` : String(elapsedMin);
-  const dispAbs = overMin > 0 ? `${periodBase + periodLen}+${overMin}` : String(minute || 0);
-  const endSecs = (periodLen + (Number(matchCfg.added) || 0)) * 60;
-  const leftSecs = Math.max(0, endSecs - secs);
+  const {periodLen, periodBase, minute, overMin, dispAbs, endSecs, leftSecs} = tiempoPartido(half, matchCfg, secs);
   const enJuego = running || secs > 0 || events.length > 0;
-  const ajustesVisibles = !enJuego || ajustesAbiertos;
+  const ajustesVisibles = ajustesAbiertos ?? !enJuego;
+  useEffect(() => { setAjustesAbiertos(null); }, [enJuego, relojKey]);
   const periodoActual = PERIODOS.find((p) => p.k === periodo) || PERIODOS[0];
   /* ---- Avisos del reloj en segundo plano ----
      Los dos momentos que no te puedes perder son el final del tiempo y el
@@ -16481,7 +16475,7 @@ export default function App() {
     setPeriodo(k);
     if (k === "pen") { setEnDescanso(false); ponerReloj(calcSecs(), false); setEvPick(null); }
     else { setHalf(p.n); ponerReloj(0, false); setMatchCfg((c) => ({ ...c, added: 0 })); setEvPick(null); setEnDescanso(false); }
-    setEvents((e) => [{ min: p.n || minute || 1, disp: p.n ? String((p.n - 1) * (p.n <= 2 ? matchCfg.halfMin : ET_HALF_MIN)) : dispAbs, type: "periodo", player: null, pid: null, dorsal: null, half: p.n || half, periodoNombre: p.name[lang] || p.name.es }, ...e]);
+    setEvents((e) => [{ min: p.n ? inicioParte(p.n, matchCfg.halfMin) : minute, disp: p.n ? String(inicioParte(p.n, matchCfg.halfMin)) : dispAbs, type: "periodo", player: null, pid: null, dorsal: null, half: p.n || half, periodoNombre: p.name[lang] || p.name.es }, ...e]);
   };
   /* Descanso. Es lo que se hace de verdad al pitar el final de la primera
      parte: parar el reloj y anotarlo. No cambia de parte solo -esa la marca el
@@ -16596,7 +16590,15 @@ export default function App() {
     if (!ev) return;
     if (!window.confirm(t("mt.evDelConfirm").replace("{x}", descEvento(ev, lang)))) return;
     setEvents((es) => es.filter((_, i) => i !== idx));
-    if (ev.type === "gol") setScore((sc) => ({ ...sc, us: Math.max(0, sc.us - 1) }));
+    if (ev.type === "gol") {
+      setScore(sc => ({ ...sc, us: Math.max(0, sc.us - 1) }));
+      if (asistPend?.id === ev.id) setAsistPend(null);
+      if (!vivo?.final && vivo?.clips?.[ev.id]) {
+        const clips = {...vivo.clips};
+        delete clips[ev.id];
+        setVivo({...vivo, clips});
+      }
+    }
     if (ev.type === "golRival") setScore((sc) => ({ ...sc, them: Math.max(0, sc.them - 1) }));
   };
   /* Cada evento lleva un id propio: es lo que identifica un gol en la
@@ -16675,6 +16677,7 @@ export default function App() {
     try { if (v) localStorage.setItem(vivoKey, JSON.stringify(v)); else localStorage.removeItem(vivoKey); } catch { /* noop */ }
   };
   useEffect(() => {
+    setEvPick(null); setCambioSlot(null); setEntraPendiente(null); setJugadorAccion(null);
     setAsistPend(null); setVivoSync(""); setErrorBaja(false); setVivoAbierto(false); setVivoBusy(false);
     try { setVivoRaw({equipo:vivoKey, valor:JSON.parse(localStorage.getItem(vivoKey) || "null")}); } catch { setVivoRaw(null); }
   }, [vivoKey]);
@@ -16881,13 +16884,6 @@ export default function App() {
     setCambioSlot(null);
     setEntraPendiente(null);
   };
-  /* El panel de "quién entra / por quién" va junto a los botones del acta;
-     si se abre desde el campo o la plantilla, se lleva la pantalla hasta él. */
-  const irAlCambio = () => setTimeout(() => {
-    const el = document.getElementById("cb-cambio");
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, 60);
-
   /* `loading` lo comparten las funciones de IA que quedan: el análisis
      post-partido y la sesión generada desde Temporada. */
   const [loading, setLoading] = useState(false);
@@ -26979,7 +26975,10 @@ export default function App() {
       document.body,
     );
   };
-  const renderMatch = () => (
+  const renderMatch = () => {
+    const enCampo = players.filter(p => starters.has(p.id));
+    const opcionesJugada = enCampo.length ? enCampo : players.filter(p=>estadoConvocatoria(p)==="conv");
+    return (
     <div className="space-y-4">
       {/* El aviso de un cambio, arriba: baja, se queda unos segundos y se
           va. Va a <body> para no depender de dónde esté el scroll. */}
@@ -27006,164 +27005,61 @@ export default function App() {
         </div>,
         document.body,
       )}
-      {/* ---- Marcador, reloj y parte ----
-           Lo primero de la pantalla: es lo que se mira cada dos minutos desde
-           el banquillo. Antes encima iba la lista de jugadores y había que
-           bajar para ver el resultado y el tiempo. */}
-      <Card>
-        {/* Retransmisión: un toque y el grupo lo sigue en directo (ver
-            datosVivo). Con el enlace activo, el botón dice que se está
-            emitiendo y vuelve a abrir la ficha para compartirlo. */}
-        {/* Ancho y arriba del todo: como píldora pequeña en la esquina pasaba
-            desapercibido. Sin emitir, invita a hacerlo; emitiendo, barra
-            verde que dice que las familias lo están viendo. */}
-        {(can("events") || esDemo) && (
-          <button onClick={() => { setVivoMsg(""); setVivoAbierto(true); }}
-            className="w-full -mt-1 mb-3 flex items-center gap-3 rounded-lg px-3 py-2.5 text-left border"
-            style={vivo?.codigo
-              ? { borderColor: vivo.final ? C.line : C.green, background: vivo.final ? "#334155" : C.green, color: "#fff" }
-              : { borderColor: AC, background: `${AC}12`, color: C.chalk }}>
-            {vivo?.codigo && !vivo.final && <span className="w-2.5 h-2.5 rounded-full animate-pulse shrink-0" style={{ background: "#fff" }} />}
-            <span className="flex-1 min-w-0">
-              <span className="block font-display uppercase tracking-wide text-sm font-semibold" style={{ color: vivo?.codigo ? "#fff" : AC }}>
-                {!vivo?.codigo ? t("vv.btnBig") : !esDemoVivo && vivoSync !== "ok"
-                  ? directo[vivoSync] || directo.enviando : vivo.final ? t("vf.final") : t("vv.liveBig")}
-                {vivo?.codigo && (vivoSync === "error" || vivoSync === "cola") ? " · ⚠" : ""}
-              </span>
-              <span className="block text-[11px] truncate" style={{ color: vivo?.codigo ? "rgba(255,255,255,.85)" : C.dim }}>
-                {vivo?.codigo ? t("vv.liveSub") : t("vv.btnSub")}
-              </span>
-            </span>
-            <span aria-hidden="true" className="text-lg shrink-0" style={{ color: vivo?.codigo ? "#fff" : AC }}>›</span>
-          </button>
-        )}
-        {/* Local a la izquierda y visitante a la derecha, como en cualquier
-            marcador y como en el acta. Nuestro equipo no está siempre en el
-            mismo sitio: está donde le toque ese día, y se reconoce por el
-            escudo. Así el entrenador no tiene que traducir el resultado
-            mentalmente cuando juega fuera. */}
-        <div className="flex items-start justify-between gap-3">
-          {[ladoIzq, ladoDer].map((lado, i) => {
-            /* Los nombres de la federación son largos de verdad ("S.A.D.
-               FUNDACIÓN C.D. RECUERDO B"). Con un cuerpo más pequeño cabe el
-               club entero en media pantalla de móvil en vez de quedarse en
-               "S.A.D. FUN…", que no dice qué equipo es. */
-            const nom = nombreDeLado(lado);
-            /* Y en dos renglones, no cortado con "…": "CDE CHAMARTI…" no
-               dice contra quién se juega (Edu, 30 nov 2026). */
-            /* Entero siempre, en los renglones que haga falta: con dos
-               renglones de tope seguía cortándose "S.A.D. FUNDACIÓN…" (Edu,
-               30 nov 2026). Cuanto más largo, más pequeña la letra. */
-            const clase = `${nom.length > 34 ? "text-xs sm:text-lg" : nom.length > 22 ? "text-[13px] sm:text-xl" : nom.length > 14 ? "text-sm sm:text-2xl" : "text-lg sm:text-3xl"}`;
-            const etiqueta = i ? t("mt.awayTag") : t("mt.localTag");
-            const escudo = lado === "us" ? <Crest src={teamCrest} name={session.team.name} size={32} /> : null;
-            /* Sin permiso para tocar el acta -familias, jugadores, la demo- el
-               nombre se lee, no se cambia. */
-            if (!can("events")) return (
-              <div key={lado} className={`flex-1 min-w-0 flex flex-col gap-0.5 ${i ? "items-end" : "items-start"}`}>
-                <div className={`font-display font-semibold flex items-center gap-2 min-w-0 max-w-full min-h-9 ${clase} ${i ? "flex-row-reverse" : ""}`} style={{ color: C.chalk }}>
-                  {escudo}<span className={`min-w-0 break-words leading-tight ${i ? "text-right" : "text-left"}`}>{nom}</span>
-                </div>
-                <div className="text-[10px] font-display uppercase tracking-widest" style={{ color: C.dim }}>{etiqueta}</div>
-              </div>
-            );
-            return (
-              <PickerEquipo key={lado} etiqueta={etiqueta} valor={nom} opciones={equiposPosibles}
-                ocupado={claveDeLado(lado === "us" ? "them" : "us")}
-                alElegir={(o) => ponerEquipoEnLado(i ? "der" : "izq", o)}
-                invertido={!!i} escudo={escudo} claseTexto={clase} C={C} AC={AC} t={t} />
-            );
-          })}
-        </div>
-        {/* El marcador se puede corregir a mano: un gol que nadie apuntó a
-            tiempo, o uno que el árbitro anula. Los goles del acta lo siguen
-            moviendo solos; esto es la red para cuando no cuadra. */}
-        <div className="flex items-center justify-center gap-3">
-          {can("events") && (
-            <div className="flex flex-col gap-1">
-              <button onClick={() => ajustarMarcador(ladoIzq, 1)} aria-label={`+1 ${nombreDeLado(ladoIzq)}`}
-                className="w-8 h-8 rounded-lg border font-display leading-none" style={{ borderColor: C.line, color: C.chalk }}>+</button>
-              <button onClick={() => ajustarMarcador(ladoIzq, -1)} aria-label={`-1 ${nombreDeLado(ladoIzq)}`}
-                className="w-8 h-8 rounded-lg border font-display leading-none" style={{ borderColor: C.line, color: C.dim }}>−</button>
+      <MarcadorPartido key={envivoKey} t={t} lang={lang} tx={txPartido} C={C}
+        editable={can("events")} lados={[ladoIzq,ladoDer]} nombre={nombreDeLado} score={score}
+        ajustarMarcador={ajustarMarcador} periodos={PERIODOS} cambiarPeriodo={irAPeriodo}
+        directo={(can("events") || esDemo) && {
+          abrir:()=>{setVivoMsg(""); setVivoAbierto(true);},
+          ayuda:t(vivo?.codigo ? "vv.liveSub" : "vv.btnSub"),
+          texto:!vivo?.codigo ? t("vv.btnBig").replace("📡 ", "") : !esDemoVivo && vivoSync !== "ok"
+            ? directo[vivoSync] || directo.enviando : vivo.final ? t("vf.final") : t("vv.liveBig"),
+        }}
+        equipos={[ladoIzq,ladoDer].map((lado,i)=>{
+          const nom = nombreDeLado(lado);
+          const etiqueta = t(i ? "mt.awayTag" : "mt.localTag");
+          const escudo = lado === "us" ? <Crest src={teamCrest} name={session.team.name} size={19}/> : null;
+          if (!can("events")) return (
+            <div key={lado} className={i ? "text-right" : ""}>
+              <strong className="mp-equipo">{nom}</strong>
+              <div className={`flex items-center gap-1 text-xs ${i ? "justify-end" : ""}`}>{escudo}{etiqueta}</div>
             </div>
-          )}
-          <div className="font-display text-5xl sm:text-7xl font-bold tabular-nums" style={{ color: AC }}>{score[ladoIzq]}<span style={{ color: C.dim }}> – </span>{score[ladoDer]}</div>
-          {can("events") && (
-            <div className="flex flex-col gap-1">
-              <button onClick={() => ajustarMarcador(ladoDer, 1)} aria-label={`+1 ${nombreDeLado(ladoDer)}`}
-                className="w-8 h-8 rounded-lg border font-display leading-none" style={{ borderColor: C.line, color: C.chalk }}>+</button>
-              <button onClick={() => ajustarMarcador(ladoDer, -1)} aria-label={`-1 ${nombreDeLado(ladoDer)}`}
-                className="w-8 h-8 rounded-lg border font-display leading-none" style={{ borderColor: C.line, color: C.dim }}>−</button>
-            </div>
-          )}
-        </div>
-        {(periodo === "pen" || penUs > 0 || penThem > 0) && (
-          <div className="text-center font-display text-lg tabular-nums" style={{ color: C.dim }}>
-            {PERIODOS.find((p) => p.k === "pen").name[lang]} {somosLocal ? penUs : penThem}–{somosLocal ? penThem : penUs}
-          </div>
-        )}
-
-        {/* Selector de parte: 1ª/2ª, prórroga si toca, y penaltis. Sustituye al
-            único botón "2ª parte" de antes -no había forma de marcar prórroga
-            ni penaltis, solo dos partes. */}
-        <div className="mt-4 flex items-center justify-center gap-1 flex-wrap">
-          {PERIODOS.map((p) => (
-            <button key={p.k} onClick={() => irAPeriodo(p.k)}
-              className="text-xs font-display uppercase tracking-wide px-2.5 py-1.5 rounded-lg border"
-              style={{ borderColor: periodo === p.k ? AC : C.line, background: periodo === p.k ? AC : "transparent", color: periodo === p.k ? C.sobre : C.chalk }}>
-              {p.name[lang] || p.name.es}
-            </button>
-          ))}
-        </div>
-
-        {periodo !== "pen" ? (
-          <div className="mt-4 flex items-center justify-center gap-3 flex-wrap">
-            {/* Tocar el reloj pone el minuto exacto; los ±1′ lo afinan. Es para
-                cuando se le da al play con el partido ya empezado: el reloj
-                sigue corriendo mientras se corrige, no hay que parar nada. */}
-            {can("events") ? (
-              <button onClick={ponerMinutoExacto} title={t("mt.clockSet")} aria-label={t("mt.clockSet")}
-                className="font-display text-5xl tabular-nums" style={{ color: leftSecs === 0 ? C.red : overMin > 0 ? C.warn : C.chalk }}>{fmtClock(secs)}</button>
-            ) : (
-              <div className="font-display text-5xl tabular-nums" style={{ color: leftSecs === 0 ? C.red : overMin > 0 ? C.warn : C.chalk }}>{fmtClock(secs)}</div>
-            )}
-            {can("events") && (
-              <div className="flex flex-col gap-1">
-                <button onClick={() => ajustarReloj(1)} aria-label="+1 min"
-                  className="px-2 py-1 rounded-lg border text-xs font-display tabular-nums" style={{ borderColor: C.line, color: C.chalk }}>+1′</button>
-                <button onClick={() => ajustarReloj(-1)} aria-label="-1 min"
-                  className="px-2 py-1 rounded-lg border text-xs font-display tabular-nums" style={{ borderColor: C.line, color: C.dim }}>−1′</button>
-              </div>
-            )}
-            {enDescanso && periodo === "p1" && can("events") ? (
-              <button onClick={alternarDescanso} className="px-3 py-2.5 rounded-lg border font-semibold text-sm"
-                style={{borderColor:C.warn,color:C.warn}}>{t("vf.half")} ✕</button>
-            ) : (
-              <button onClick={alternarReloj} className="font-display uppercase tracking-wider px-6 py-2.5 rounded-lg font-semibold" style={{ background: running ? C.red : AC, color: C.sobre }}>{running ? "❚❚" : "▶"}</button>
-            )}
-            {/* En el banquillo se corrige sobre la pizarra en mitad del partido.
-                El reloj y los eventos siguen vivos al cambiar de pestaña, así
-                que se puede ir y volver sin perder el acta. */}
-            {visibleTabs.includes("pizarra") && (
-              <button onClick={() => setTab("pizarra")} className="font-display uppercase tracking-wider px-4 py-2.5 rounded-lg border flex items-center gap-2" style={{ borderColor: AC, color: AC }}>
-                <Icono n="pizarra" s={16} />{t("mt.toBoard")}
-              </button>
-            )}
-            <div className="text-sm leading-tight" style={{ color: C.dim }}>
-              <div>{periodoActual.name[lang] || periodoActual.name.es} · {periodLen}′{matchCfg.added > 0 ? ` +${matchCfg.added}′` : ""} · min {dispMin}</div>
-              <div style={{ color: leftSecs === 0 ? C.red : overMin > 0 ? C.warn : C.dim }}>
-                {leftSecs === 0 ? t("mt.timeUp") : overMin > 0 ? t("mt.addedTimeLeft").replace("{t}", fmtClock(leftSecs)) : t("mt.timeLeft").replace("{t}", fmtClock(leftSecs))}
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="mt-4 text-center font-display text-sm uppercase tracking-wide" style={{ color: C.dim }}>
-            {periodoActual.name[lang] || periodoActual.name.es}
-          </div>
-        )}
-
-        {(can("events") || esDemo) && (
-          <div className="flex flex-wrap justify-center gap-2 mt-3">
+          );
+          return <PickerEquipo key={lado} etiqueta={etiqueta} valor={nom} opciones={equiposPosibles}
+            ocupado={claveDeLado(lado === "us" ? "them" : "us")}
+            alElegir={o => ponerEquipoEnLado(i ? "der" : "izq", o)}
+            invertido={!!i} escudo={escudo} claseTexto="mp-equipo" C={C} AC={AC} t={t}/>;
+        })}
+        penaltis={(periodo === "pen" || penUs > 0 || penThem > 0) &&
+          `${PERIODOS.find(p=>p.k === "pen").name[lang]} ${somosLocal ? penUs : penThem}–${somosLocal ? penThem : penUs}`}
+        reloj={{
+          periodo, secs, running, descanso:enDescanso, tiempo:fmtClock(secs), fin:endSecs,
+          minuto:dispAbs, duracion:`${periodLen}′${matchCfg.added > 0 ? " +" + matchCfg.added + "′" : ""}`,
+          restante:leftSecs === 0 ? t("mt.timeUp") : t(overMin > 0 ? "mt.addedTimeLeft" : "mt.timeLeft").replace("{t}",fmtClock(leftSecs)),
+          iniciar:enDescanso ? alternarDescanso : alternarReloj, corregir:ponerMinutoExacto, ajustar:ajustarReloj,
+        }}
+        acciones={!can("events") ? [] : periodo === "pen"
+          ? [{tipo:"penPropio",label:t("mt.penOwn")},{tipo:"penRival",label:t("mt.penRival")}]
+          : ["gol","golRival","cambio","tarjeta"].filter(k=>k !== "cambio" || can("editLineup"))
+            .map(tipo=>({tipo,label:nombreEvento(tipo, lang)}))}
+        nota={nombreEvento("nota",lang)}
+        elegir={tipo=>{
+          if (tipo === "golRival") { addEvent(tipo); return; }
+          if (tipo === "nota") {
+            const texto = window.prompt(nombreEvento(tipo,lang))?.trim();
+            if (texto) addEvent(tipo,null,{texto:texto.slice(0,240)});
+            return;
+          }
+          if (tipo === "tarjeta") setCardColor("amarilla");
+          if (tipo.startsWith("pen")) setPenResultado("gol");
+          setEvPick(tipo);
+        }}
+        ultimo={events[0] && {min:events[0].disp || events[0].min, texto:descEvento(events[0], lang)}}
+        deshacer={can("events") && ["gol","golRival","tarjeta","penalti","falta","nota"].includes(events[0]?.type)
+          ? ()=>borrarEvento(0) : null}
+        pizarra={visibleTabs.includes("pizarra") &&
+          <button onClick={()=>setTab("pizarra")}><Icono n="pizarra" s={16}/>{t("mt.toBoard")}</button>}
+        finales={((can("events") && periodo !== "pen") || (vivo?.codigo && (can("events") || esDemo))) && (
+          <div className="mp-finales">
             {can("events") && periodo !== "pen" && !vivo?.final && (
               <button onClick={() => {
                 if (periodo === "p1" && enDescanso) { irAPeriodo("p2"); ponerReloj(0,true); }
@@ -27185,17 +27081,7 @@ export default function App() {
             )}
           </div>
         )}
-        {can("events") && periodo !== "pen" && (
-          <div className="mt-3 text-center text-[11px] leading-relaxed" style={{ color: C.dim }}>{t("mt.bgHint")}</div>
-        )}
-        {/* El cruce se monta desde los propios nombres del marcador: cada uno
-             abre su lista. Antes el rival solo se podía elegir en Convocatoria
-             y un amistoso de un martes se quedaba sin nombre en el marcador. */}
-        {can("events") && (
-          <div className="mt-4 pt-3 border-t text-center text-[11px] leading-relaxed" style={{ borderColor: C.line, color: C.dim }}>{t("mt.sideHint")}</div>
-        )}
-
-      </Card>
+      />
 
     <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-4 items-start">
       {/* ---- Plantilla ----
@@ -27259,7 +27145,7 @@ export default function App() {
                     {grupo === "campo" ? slotPos[slotP]?.label : grupo === "banco" ? (lin ? t(`lin1.${lin}`) : "") : (estC === "no" ? t("ln.notCalledTag") : t(`conv.${estC}`).split("·").pop().trim())}
                   </span>
                 </button>
-                {abierto && (
+                {abierto && can("events") && (
                   <div className="flex flex-wrap gap-1.5 px-2.5 pb-2.5">
                     <button onClick={() => { addEvent("gol", p); setJugadorAccion(null); }}
                       className="text-xs px-2 py-1.5 rounded-lg border" style={{ borderColor: C.line, color: C.chalk }}>⚽ {nombreEvento("gol", lang)}</button>
@@ -27275,7 +27161,7 @@ export default function App() {
                     {grupo !== "fuera" && can("editLineup") && (
                       <button onClick={() => {
                         if (slotP) { setEntraPendiente(null); setCambioSlot(slotP); } else { setCambioSlot(null); setEntraPendiente(p.id); }
-                        setJugadorAccion(null); setEvPick(null); irAlCambio();
+                        setJugadorAccion(null); setEvPick(null);
                       }}
                         className="text-xs px-2 py-1.5 rounded-lg border" style={{ borderColor: C.line, color: C.chalk }}>⇄ {nombreEvento("cambio", lang)}</button>
                     )}
@@ -27336,49 +27222,26 @@ export default function App() {
       </Card>
 
       <Card>
-        {/* ---- Lo que se toca durante el partido ----
-             Va justo debajo del reloj y nada más. Antes en medio había tres
-             bloques de ajustes que solo se tocan una vez, y para apuntar un
-             gol había que bajar media pantalla con el partido en marcha.
-             En la tanda de penaltis el marcador no sirve: se sustituye por
-             el registro de penalti propio/rival. */}
-        {periodo !== "pen" ? (
-          <div className="mt-5 grid grid-cols-3 sm:grid-cols-5 gap-2">
-            {[["gol", true], ["golRival", false], ["cambio", true], ["tarjeta", true], ["nota", false]].map(([type, needs]) => (
-              <button key={type} onClick={() => (needs ? setEvPick(evPick === type ? null : type) : addEvent(type))}
-                className="font-display uppercase tracking-wide min-h-14 py-3 rounded-lg border font-semibold"
-                style={{ borderColor: evPick === type ? AC : C.line, borderWidth: evPick === type ? 2 : 1, background: type === "gol" ? AC : C.panel2, color: type === "gol" ? C.sobre : C.chalk }}>{nombreEvento(type, lang)}</button>
-            ))}
-          </div>
-        ) : (
-          <div className="mt-5 grid grid-cols-2 gap-2">
-            {[["penPropio", t("mt.penOwn")], ["penRival", t("mt.penRival")]].map(([type, lbl]) => (
-              <button key={type} onClick={() => setEvPick(evPick === type ? null : type)}
-                className="font-display uppercase tracking-wide min-h-14 py-3 rounded-lg border font-semibold"
-                style={{ borderColor: evPick === type ? AC : C.line, borderWidth: evPick === type ? 2 : 1, background: C.panel2, color: C.chalk }}>{lbl}</button>
-            ))}
-          </div>
-        )}
-
-        {/* Elegir color antes de tocar al jugador: por defecto amarilla, y se
-            queda puesto el color elegido hasta que se cambie. */}
+        {evPick && <PanelJugada key={evPick} C={C} cerrar={()=>setEvPick(null)}
+          titulo={evPick === "penPropio" ? t("mt.penOwn") : evPick === "penRival" ? t("mt.penRival") : nombreEvento(evPick,lang)}>
+        {/* Al abrir otra tarjeta se vuelve a la amarilla para evitar repetir una expulsión. */}
         {evPick === "tarjeta" && (
-          <div className="mt-3 flex items-center gap-1.5">
+          <div className="mt-3 flex flex-wrap items-center gap-1.5">
             {CARD_TIPOS.map((c) => (
-              <button key={c.k} onClick={() => setCardColor(c.k)}
-                className="flex-1 text-xs font-display px-2 py-1.5 rounded-lg border flex items-center justify-center gap-1"
-                style={{ borderColor: cardColor === c.k ? AC : C.line, background: cardColor === c.k ? C.panel2 : "transparent", color: C.chalk }}>
+              <button key={c.k} onClick={() => setCardColor(c.k)} aria-pressed={cardColor === c.k}
+                className="flex-1 text-xs px-2 py-1.5 rounded-lg border flex flex-wrap items-center justify-center gap-1"
+                style={{ borderColor: cardColor === c.k ? AC : C.line, background: cardColor === c.k ? AC : C.panel2, color: cardColor === c.k ? C.sobre : C.chalk }}>
                 <span>{c.icon}</span>{c.name[lang] || c.name.es}
               </button>
             ))}
           </div>
         )}
         {(evPick === "penPropio" || evPick === "penRival") && (
-          <div className="mt-3 flex items-center gap-1.5">
+          <div className="mt-3 flex flex-wrap items-center gap-1.5">
             {[["gol", t("mt.penScored")], ["fallo", t("mt.penMissed")]].map(([k, lbl]) => (
-              <button key={k} onClick={() => setPenResultado(k)}
+              <button key={k} onClick={() => setPenResultado(k)} aria-pressed={penResultado === k}
                 className="flex-1 text-xs font-display px-2 py-1.5 rounded-lg border"
-                style={{ borderColor: penResultado === k ? AC : C.line, background: penResultado === k ? C.panel2 : "transparent", color: penResultado === k ? AC : C.chalk }}>
+                style={{ borderColor: penResultado === k ? AC : C.line, background: penResultado === k ? AC : C.panel2, color: penResultado === k ? C.sobre : C.chalk }}>
                 {k === "gol" ? "✓" : "✕"} {lbl}
               </button>
             ))}
@@ -27390,16 +27253,23 @@ export default function App() {
             {t("mt.penRival")}
           </button>
         )}
-        {(evPick === "gol" || evPick === "golRival" || evPick === "cambio" || evPick === "tarjeta" || evPick === "penPropio") && (
+        {(evPick === "gol" || evPick === "cambio" || evPick === "tarjeta" || evPick === "penPropio") && (
           /* Dorsales grandes: en el banquillo, de pie y con prisa, una fila de
              botones finos no se acierta. El dorsal manda sobre el nombre
              porque es lo que se ve desde la banda. */
-          <div className="mt-3 p-3 rounded-lg border" style={{ borderColor: AC, background: C.panel2 }}>
+          <div className="mt-2">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs" style={{ color: AC }}>{t("mt.who")}</span>
+              <span className="text-sm font-semibold" style={{ color: AC }}>{t("mt.who")}</span>
               <button onClick={() => setEvPick(null)} className="text-xs px-2 py-1" style={{ color: C.dim }}>✕ {t("c.cancel")}</button>
             </div>
-            {evPick === "cambio" ? (
+            {!opcionesJugada.length && evPick !== "cambio" ? (
+              <p className="text-sm">{players.length ? t("mt.lineupEmpty") : t("as.noPlayers")}</p>
+            ) : !enCampo.length && evPick === "cambio" ? (
+              <div className="text-sm">
+                <p>{txPartido.faltaOnce}</p>
+                {visibleTabs.includes("alineacion") && <button className="font-bold underline" onClick={()=>{setEvPick(null); setTab("alineacion");}}>{t("nav.alineacion")}</button>}
+              </div>
+            ) : evPick === "cambio" ? (
               <>
                 <div className="text-[11px] mb-2" style={{ color: C.dim }}>{t("mt.whoOut")}</div>
                 <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5">
@@ -27407,11 +27277,11 @@ export default function App() {
                     const p = players.find((x) => x.id === lineup[k]);
                     if (!p) return null;
                     return (
-                      <button key={k} onClick={() => { setEntraPendiente(null); setCambioSlot(k); setEvPick(null); irAlCambio(); }}
+                      <button key={k} onClick={() => { setEntraPendiente(null); setCambioSlot(k); setEvPick(null); }}
                         className="min-h-14 rounded-lg border flex flex-col items-center justify-center leading-tight"
                         style={{ borderColor: AC, color: C.chalk, background: C.panel }}>
                         <span className="font-display text-lg tabular-nums" style={{ color: AC }}>{p.d}</span>
-                        <span className="text-[10px] truncate max-w-full px-1" style={{ color: C.dim }}>{p.n.split(" ")[0]} · {slotPos[k]?.label}</span>
+                        <span className="text-xs truncate max-w-full px-1" style={{ color: C.dim }}>{p.n.split(" ")[0]} · {slotPos[k]?.label}</span>
                       </button>
                     );
                   })}
@@ -27419,36 +27289,43 @@ export default function App() {
               </>
             ) : (
             <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5">
-              {players.filter((p) => starters.has(p.id)).map((p) => (
+              {opcionesJugada.map((p) => (
                 <button key={p.id} onClick={() => (
                   evPick === "tarjeta" ? addEvent("tarjeta", p, { card: cardColor }) :
                   evPick === "penPropio" ? addEvent("penalti", p, { resultado: penResultado, lado: "us" }) :
                   addEvent(evPick, p)
                 )}
                   className="min-h-14 rounded-lg border flex flex-col items-center justify-center leading-tight"
-                  style={{ borderColor: starters.has(p.id) ? AC : C.line, color: C.chalk, background: C.panel }}>
+                  style={{ borderColor: C.line, color: C.chalk, background: C.panel2 }}>
                   <span className="font-display text-lg tabular-nums" style={{ color: AC }}>{p.d}</span>
-                  <span className="text-[10px] truncate max-w-full px-1" style={{ color: C.dim }}>{p.n.split(" ")[0]}</span>
+                  <span className="text-xs truncate max-w-full px-1" style={{ color: C.dim }}>{p.n.split(" ")[0]}</span>
                 </button>
               ))}
             </div>
             )}
+            {evPick === "gol" && (
+              <button onClick={()=>addEvent("gol")} className="w-full mt-2 text-sm font-semibold underline">{txPartido.sinAutor}</button>
+            )}
           </div>
         )}
+          {evPick === "penRival" && <button onClick={()=>setEvPick(null)} className="w-full text-sm">{t("c.cancel")}</button>}
+        </PanelJugada>}
         {/* Asistencia del gol que se acaba de apuntar: opcional, el gol ya
             cuenta. Sale en la retransmisión ("Asistencia: …") y en el acta. */}
         {asistPend && (() => {
           const evento = events.find(e=>e.id===asistPend.id);
           if (!evento) return null;
           const goleador = players.find((x) => x.id === asistPend.pid);
-          const candidatos = players.filter((p) => starters.has(p.id) && p.id !== asistPend.pid);
+          const candidatos = opcionesJugada.filter(p=>p.id !== asistPend.pid);
           if (asistPend.previa && vivo?.codigo === asistPend.codigo && vivo?.fotos && vivo.nombres !== "dorsal") {
             return <PreviaGol key={evento.id} lang={lang} t={t} C={C} datos={datosVivo()} evento={evento}
               goleador={asistPend.goleador} candidatos={candidatos} nombre={nombreVivo}
               finalizar={ponerAsistencia} demo={esDemoVivo}/>;
           }
+          if (!candidatos.length) return null;
           return (
-            <div className="mt-3 p-3 rounded-lg border" style={{ borderColor: AC, background: C.panel2 }}>
+            <PanelJugada C={C} cerrar={()=>setAsistPend(null)} titulo={directo.asistencia}>
+            <div className="mt-2">
               <div className="flex items-center justify-between mb-2 gap-2">
                 <span className="text-xs" style={{ color: AC }}>⚽ {goleador ? `${goleador.d} ${goleador.n.split(" ")[0]} · ` : ""}{t("vv.assistQ")}</span>
                 <button onClick={() => setAsistPend(null)} className="text-xs px-2.5 py-1 rounded-lg border shrink-0" style={{ borderColor: C.line, color: C.chalk }}>{t("vv.noAssist")}</button>
@@ -27459,27 +27336,32 @@ export default function App() {
                     className="min-h-14 rounded-lg border flex flex-col items-center justify-center leading-tight"
                     style={{ borderColor: C.line, color: C.chalk, background: C.panel }}>
                     <span className="font-display text-lg tabular-nums" style={{ color: AC }}>{p.d}</span>
-                    <span className="text-[10px] truncate max-w-full px-1" style={{ color: C.dim }}>{p.n.split(" ")[0]}</span>
+                    <span className="text-xs truncate max-w-full px-1" style={{ color: C.dim }}>{p.n.split(" ")[0]}</span>
                   </button>
                 ))}
               </div>
             </div>
+            </PanelJugada>
           );
         })()}
-        {(cambioSlot || entraPendiente != null) && can("editLineup") && panelCambio()}
-
+        {(cambioSlot || entraPendiente != null) && can("editLineup") && (
+          <PanelJugada C={C} titulo={nombreEvento("cambio",lang)}
+            cerrar={()=>{setCambioSlot(null); setEntraPendiente(null);}}>
+            {panelCambio()}
+          </PanelJugada>
+        )}
         {/* ---- Ajustes del partido ----
              Duración, descuento y tandas se ponen una vez antes del saque. En
              cuanto el reloj corre se pliegan solos y dejan la pantalla para lo
              que sí se usa. */}
-        <div className="mt-4 pt-4 border-t" style={{ borderColor: C.line }}>
-          <button onClick={() => setAjustesAbiertos((v) => !v)}
+        <div>
+          <button onClick={() => setAjustesAbiertos(!ajustesVisibles)} aria-expanded={ajustesVisibles}
             className="w-full flex items-center justify-between gap-2 text-left">
             <span className="font-display text-xs uppercase tracking-widest" style={{ color: C.dim }}>
               {t("mt.matchSettings")}
             </span>
             <span className="text-[11px] flex items-center gap-2" style={{ color: C.dim }}>
-              {matchCfg.halfMin}′{matchCfg.added > 0 ? ` +${matchCfg.added}′` : ""} · {tandasTotal} tandas
+              {matchCfg.halfMin}′{matchCfg.added > 0 ? ` +${matchCfg.added}′` : ""} · {tandasTotal} {t("mt.subsTotal")}
               <span style={{ color: AC }}>{ajustesVisibles ? "▲" : "▼"}</span>
             </span>
           </button>
@@ -27670,7 +27552,7 @@ export default function App() {
                           const llega = cambioAnim && cambioAnim.slot === slot && p && p.id === cambioAnim.entra.id;
                           return (
                             <button key={llega ? `${slot}-${cambioAnim.k}` : slot} disabled={!can("editLineup")}
-                              onClick={() => { setEntraPendiente(null); setCambioSlot(sel ? null : slot); if (!sel) irAlCambio(); }}
+                              onClick={() => { setEntraPendiente(null); setCambioSlot(sel ? null : slot); }}
                               className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full flex items-center justify-center font-display text-sm font-bold border-2 ${llega ? "cb-anim" : ""}`}
                               style={{
                                 left: `${s.x}%`, top: `${s.y}%`, width: lado, height: lado,
@@ -27865,7 +27747,8 @@ export default function App() {
     </div>
     {vivoAbierto && renderVivoFicha()}
     </div>
-  );
+    );
+  };
 
   /* ================= PLANIFICACIÓN DE TEMPORADA ================= */
   const planKey = `cb_plan_${session?.team?.id || "demo"}`;

@@ -1,0 +1,98 @@
+.cb-partido {
+  container-type:inline-size;
+  scroll-margin-top:calc(var(--cb-header,57px) + 3.5rem);
+  border:1px solid var(--mp-linea); border-radius:18px;
+  color:var(--mp-tinta); background:var(--mp-panel);
+}
+.cb-partido button, .cb-jugada button { touch-action:manipulation; }
+.cb-partido svg { flex:none }
+.mp-marcador {
+  border-radius:17px 17px 0 0; color:white; padding:0 14px 12px;
+  background:radial-gradient(ellipse at 15% 0%, #185549, transparent 75%),#092927;
+}
+.mp-directo,.mp-utiles button,.mp-ultimo button,.mp-play,.mp-acciones button {
+  display:flex; align-items:center; justify-content:center; gap:6px; min-height:44px;
+  font-size:13px; font-weight:700; line-height:1.2;
+}
+.mp-directo {width:100%;text-align:left;color:#d4fda4;border-bottom:1px solid #ffffff27;gap:10px}
+.mp-directo span:last-child {margin-left:auto;font-size:22px}
+.mp-equipos {display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;
+  min-height:96px;padding:13px 0;position:relative;isolation:isolate;}
+.mp-equipos::before {content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:radial-gradient(circle at center,transparent 37px,#ffffff12 38px,transparent 39px),
+  linear-gradient(90deg, transparent calc(50% - .5px), #ffffff12 50%,transparent calc(50% + .5px))}
+.mp-equipos>div:not(.mp-score){min-width:0}
+.mp-equipo {font-size:clamp(14px,4.4cqw,22px);line-height:1.15;overflow-wrap:anywhere;gap:4px;}
+.mp-score {display:flex;align-items:center;justify-content:center;gap:6px;color:white;font-size:clamp(36px,12cqw,60px);font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.05em;line-height:1.1}
+.mp-score span {color:#b4cdc7;font-size:.55em}
+.mp-pen {text-align:center;font-size:14px;font-weight:bold;padding-bottom:8px}
+.mp-crono {display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding-top:10px;border-top:1px solid #ffffff24}
+.mp-parte {display:grid;align-items:center;position:relative;font-size:13px;line-height:1.2;font-weight:650;min-height:44px;overflow-wrap:anywhere}
+.mp-parte select {position:absolute;opacity:0;inset:0;width:100%;cursor:pointer;color:black;background:white;font-size:16px}
+.mp-parte:focus-within {outline:2px solid #bdf58c;border-radius:6px}
+.mp-tiempo {font-size:clamp(28px,9cqw,40px);font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.04em;min-height:44px;line-height:1.1}
+.mp-play {width:100%;max-width:145px;justify-self:end;padding:4px 6px;border-radius:11px;background:#c1fa8c;color:#10271d;overflow-wrap:anywhere}
+.mp-play[data-running=true] {background:#fff0d7;color:#55330b}
+.mp-barra {height:4px;border-radius:8px;overflow:hidden;background:#ffffff30;margin:11px 0 6px}
+.mp-barra div {height:100%;border-radius:8px}
+.mp-restante {display:flex;justify-content:space-between;gap:6px;color:#c5ded9;font-size:12px;font-variant-numeric:tabular-nums}
+.mp-restante span:last-child{text-align:right}
+.mp-controles {padding:12px}
+.mp-acciones,.mp-utiles {display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:6px}
+.mp-acciones button,.mp-ajustes button {background:var(--mp-sec);border:1px solid var(--mp-linea);border-radius:11px}
+.mp-acciones button {padding:8px 3px;flex-direction:column;gap:5px;line-height:1.12;min-height:72px;overflow-wrap:anywhere}
+.mp-acciones button:is([data-jugada=gol],[data-jugada=penPropio]) {background:#c1fa8c;border-color:#95d864;color:#10271d}
+.mp-acciones button:is([data-jugada=golRival],[data-jugada=penRival]) svg {color:#ee7f74}
+.mp-acciones [data-jugada=cambio] svg {color:#5da6e3}
+.mp-utiles {margin-top:5px}
+.mp-utiles button {font-size:12px;gap:4px;overflow-wrap:anywhere}
+.mp-utiles svg,.mp-ultimo svg {width:16px;height:16px}
+.mp-ultimo,.mp-ajustes {border:1px solid var(--mp-linea);border-radius:10px;padding:0 9px;margin-top:8px;font-size:13px}
+.mp-ultimo {display:flex;align-items:center;gap:7px;line-height:1.25;min-height:44px}
+.mp-ultimo>span {flex:1;overflow-wrap:anywhere}
+.mp-ultimo button {font-size:12px}
+.mp-ajustes {padding:9px;margin-bottom:12px}
+.mp-ajustes>div {display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.mp-ajustes>div>:first-child {flex:1;min-width:0;overflow-wrap:anywhere}
+.mp-ajustes button {min-width:44px;min-height:44px;font-weight:bold}
+.mp-ajustes button:disabled {opacity:.45}
+.mp-ajustes p {font-size:12px;line-height:1.35;color:var(--mp-dim);margin:8px 0}
+.mp-finales {display:flex;justify-content:center;gap:8px;padding-top:10px;border-top:1px solid var(--mp-linea)}
+.mp-finales button {overflow-wrap:anywhere;min-width:0;max-width:none;padding-inline:5px;font-size:13px}
+.cb-jugada {margin:auto auto 0;width:min(100%,520px);max-width:100%;max-height:85dvh;border:1px solid;border-radius:20px 20px 0 0;padding:0 0 env(safe-area-inset-bottom);overscroll-behavior:contain}
+.cb-jugada::backdrop {background:#020c12b8}
+.cb-jugada button {min-height:44px;overflow-wrap:anywhere}
+@media(min-width:640px){.cb-jugada{margin:auto;border-radius:20px}}
+@container (max-width:430px) {
+  .mp-largo {grid-template-columns:1fr 1fr;align-items:start}
+  .mp-largo .mp-score {grid-row:2;grid-column:1/-1}
+  .mp-largo .mp-equipo {font-size:14px}
+}
+@container (max-width:340px) {
+  .mp-marcador,.mp-controles {padding-inline:9px}
+  .mp-acciones button {font-size:12px}
+  .mp-crono {gap:4px}
+  .mp-play {font-size:12px;gap:3px;padding-inline:3px}
+  .mp-parte {font-size:12px}
+}
+@container (min-width:640px) {
+  .mp-marcador,.mp-controles {padding-inline:24px}
+  .mp-acciones button,.mp-utiles button {flex-direction:row;gap:9px;font-size:15px}
+  .mp-acciones button {min-height:58px}
+  .mp-controles {padding-block:16px}
+  .mp-finales button {font-size:14px}
+}
+.cb-jugada button.min-h-14 {min-height:60px}
+.cb-jugada button[aria-pressed=true] {font-weight:750}
+.mp-utiles:empty,.mp-finales:empty,.mp-acciones:empty {display:none}
+.mp-acciones button>span {max-width:100%}
+@container (max-width:425px) {
+  .cb-partido:not([lang=es]) .mp-acciones {
+    grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;
+  }
+  .cb-partido:not([lang=es]) .mp-acciones button {flex-direction:row;min-height:48px}
+}
+@container (max-width:350px) {
+  .mp-utiles button {flex-direction:column;gap:3px;min-height:49px}
+  .cb-partido[lang=de] .mp-utiles button {font-size:11px}
+}
