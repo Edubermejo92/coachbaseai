@@ -9,9 +9,18 @@ const etiquetas = {
   pt: ["Resultado", "Iniciar", "Pausa", "Retomar", "Ajustar", "Período", "Sem marcador atribuído", "Escolhe o onze para fazer substituições.", "Mudar de período? O relógio recomeçará do zero.", "Corrigir o resultado não adiciona golos à ficha de jogo."],
 };
 
+const cierre = {
+  es: ["Finalizar partido", "¿Finalizar el partido y guardar el acta? Se detendrá el reloj.", "También se cerrará la retransmisión para las familias.", "No se pudo guardar el acta. Comprueba el espacio disponible y vuelve a intentarlo."],
+  en: ["End match", "End the match and save the report? The clock will stop.", "The broadcast for families will also end.", "Could not save the report. Check your storage and try again."],
+  fr: ["Terminer le match", "Terminer le match et enregistrer la feuille de match ? Le chrono s’arrêtera.", "Le direct pour les familles se terminera également.", "Enregistrement impossible. Vérifiez l’espace disponible et réessayez."],
+  de: ["Spiel beenden", "Spiel beenden und Spielbericht speichern? Die Uhr stoppt.", "Die Übertragung für die Familien endet ebenfalls.", "Der Spielbericht konnte nicht gespeichert werden. Prüfe den Speicherplatz und versuche es erneut."],
+  pt: ["Terminar jogo", "Terminar o jogo e guardar a ficha? O relógio vai parar.", "A transmissão para as famílias também terminará.", "Não foi possível guardar a ficha. Verifica o espaço disponível e tenta novamente."],
+};
+
 export function textosPartido(lang) {
+  const [finalizar, confirmarFin, finDirecto, errorGuardar] = cierre[lang] || cierre.es;
   const [titulo, iniciar, pausar, seguir, ajustar, parte, sinAutor, faltaOnce, confirmar, aviso] = etiquetas[lang] || etiquetas.es;
-  return { titulo, iniciar, pausar, seguir, ajustar, parte, sinAutor, faltaOnce, confirmar, aviso };
+  return { finalizar, confirmarFin, finDirecto, errorGuardar, titulo, iniciar, pausar, seguir, ajustar, parte, sinAutor, faltaOnce, confirmar, aviso };
 }
 
 function IconoAccion({ tipo }) {
@@ -48,7 +57,7 @@ export function PanelJugada({ titulo, cerrar, C, children }) {
 }
 
 export default function MarcadorPartido({ t, tx, lang, C, equipos, lados, nombre, score, ajustarMarcador, penaltis,
-  reloj, periodos, cambiarPeriodo, directo, acciones, nota, elegir, ultimo, deshacer, pizarra, finales, editable }) {
+  reloj, periodos, cambiarPeriodo, directo, acciones, nota, elegir, ultimo, deshacer, pizarra, finales, editable, cerrado, nuevo }) {
   const [ajustando, setAjustando] = useState(false);
   const { periodo, secs, running, descanso, tiempo, restante, minuto, duracion, fin, iniciar, corregir, ajustar } = reloj;
   const tanda = periodo === "pen";
@@ -68,6 +77,11 @@ export default function MarcadorPartido({ t, tx, lang, C, equipos, lados, nombre
         {equipos[1]}
       </div>
       {penaltis && <div className="mp-pen">{penaltis}</div>}
+      {cerrado ? (
+        <div className="mp-cerrado" role="status">
+          <strong>{t("vf.final")}</strong><span>{t("mt.closeActaSaved")}</span>
+        </div>
+      ) : <>
       <div className="mp-crono">
         <label className="mp-parte">
           <span>{periodos.find(p=>p.k===periodo)?.name[lang]} ▾</span>
@@ -92,7 +106,9 @@ export default function MarcadorPartido({ t, tx, lang, C, equipos, lados, nombre
         <div className="mp-barra" aria-hidden="true"><div style={{width:progreso+"%",background:secs>=fin ? "#ffc168" : "#c2f78b"}}/></div>
         <div className="mp-restante"><span>Min {minuto}′ · {duracion}</span><span>{restante}</span></div>
       </>}
+      </>}
     </div>
+    {cerrado ? (editable && <button className="mp-nuevo" onClick={nuevo}>↺ {t("mt.newMatch")}</button>) :
     <div className="mp-controles">
       <div className="mp-acciones">
         {acciones.map(({tipo,label})=><button key={tipo} data-jugada={tipo} onClick={()=>elegir(tipo)}>
@@ -122,6 +138,6 @@ export default function MarcadorPartido({ t, tx, lang, C, equipos, lados, nombre
         <p>{t("mt.sideHint")}</p><p>{t("mt.bgHint")}</p>
       </div>}
       {finales}
-    </div>
+    </div>}
   </section>;
 }

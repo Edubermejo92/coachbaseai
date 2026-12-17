@@ -16749,7 +16749,7 @@ export default function App() {
      quita. El reloj sigue contando aunque la app esté cerrada (va anclado a
      la hora), y el final de la parte ya suena por avisos-reloj. */
   const enJuegoRef = useRef(null);
-  enJuegoRef.current = (running || secs > 0) && !vivo?.final ? {
+  enJuegoRef.current = (running || secs > 0) && !vivo?.final && !actaGuardada ? {
     titulo: t("mt.bgTitle"),
     cuerpo: t("mt.bgBody")
       .replace("{m}", `${nombreDeLado(ladoIzq)} ${ladoIzq === "us" ? score.us : score.them}-${ladoDer === "us" ? score.us : score.them} ${nombreDeLado(ladoDer)}`)
@@ -16777,8 +16777,7 @@ export default function App() {
   }, [notisOk]);
   // El resultado final se conserva aunque se siga editando el acta local.
   // Los clips quedan fuera de la copia para poder retirar las fotos después.
-  const finalizarDirecto = () => {
-    const base = calcSecs();
+  const finalizarDirecto = (base = calcSecs()) => {
     ponerReloj(base, false);
     const guardar = modo => {
       const d = datosVivo(modo, true);
@@ -16789,7 +16788,28 @@ export default function App() {
       inicial:vivo.nombres !== "dorsal" ? guardar("inicial") : undefined,
     }});
   };
+  // Cerrar la emisión por separado permite seguir tomando notas. El pitido
+  // final, en cambio, cierra también el acta y deja el resultado en consulta.
+  const cerrarPartido = () => {
+    if (!can("events") || actaGuardada) return;
+    const emitiendo = vivo?.codigo && !vivo.final;
+    const resultado = [nombreDeLado(ladoIzq), score[ladoIzq], "–", score[ladoDer], nombreDeLado(ladoDer)].join(" ");
+    const tanda = events.some(e => e.type === "penalti")
+      ? `${PERIODOS.find(p=>p.k==="pen").name[lang]} ${somosLocal ? penUs : penThem}–${somosLocal ? penThem : penUs}` : "";
+    const base = calcSecs();
+    if (!window.confirm([resultado, tanda, txPartido.confirmarFin, emitiendo && txPartido.finDirecto].filter(Boolean).join("\n"))) return;
+    if (!guardarEnHistorico()) { window.alert(txPartido.errorGuardar); return; }
+    if (emitiendo) finalizarDirecto(base);
+    else ponerReloj(base, false);
+    setActaGuardada(true);
+    setEnDescanso(false);
+    setJugadorAccion(null);
+    setStaffAccion(null);
+    setAsistPend(null);
+    pedirResena("partido", session);
+  };
   const alternarDirecto = () => {
+    if (actaGuardada) return;
     if (vivo.final) setVivo({...vivo, final:false, cierre:undefined});
     else if (window.confirm(directo.confirmarFin)) finalizarDirecto();
   };
@@ -16814,9 +16834,9 @@ export default function App() {
         if (out?.reason === "desactivada" || out?.reason === "no_existe") { setVivo(null); setVivoSync(""); return; }
         setVivoSync(out?.queued ? "cola" : out?.ok ? "ok" : "error");
       });
-    }, 900);
+    }, vivo.final ? 0 : 900);
     return () => { activo = false; clearTimeout(tm); };
-  }, [vivoFirma, vivo?.codigo, reenvio]);
+  }, [vivoFirma, vivo?.codigo, vivo?.final, reenvio]);
   useEffect(() => {
     if (vivoSync !== "cola") return;
     const comprobar = e => {
@@ -19431,8 +19451,9 @@ export default function App() {
     return lado ? lado === "home" : normClub(f.place).trim() === "casa";
   };
   const useAsNext = (f) => {
+    if (actaGuardada) nuevoPartido();
     const parteRffm = Number(f.rffm?.split(":")[3]);
-    if (!enJuego && parteRffm > 0 && parteRffm <= 60) {
+    if ((!enJuego || actaGuardada) && parteRffm > 0 && parteRffm <= 60) {
       setMatchCfg(c => ({ ...c, halfMin: parteRffm }));
     }
     setMatchInfo({ rival: rivalDeFixture(f), fecha: f.date, hora: f.time || "—", lugar: f.place || "—", j: f.j || "", casa: jugamosEnCasa(f), partido: String(f.rec || f.id || "") });
@@ -26958,10 +26979,10 @@ export default function App() {
                 </div>
                 <Interruptor AC={AC} on={vivo.fotos === true} onChange={(v) => setVivo({ ...vivo, fotos:v, clips:{} })} label={tituloFotos(lang)} />
               </div>}
-              <button onClick={alternarDirecto} className={`${btn} border w-full mt-3`}
+              {!actaGuardada && <button onClick={alternarDirecto} className={`${btn} border w-full mt-3`}
                 style={{ borderColor: vivo.final ? C.green : C.line, color: vivo.final ? C.green : C.chalk }}>
                 {vivo.final ? t("vv.finalOn") : t("vv.final")}
-              </button>
+              </button>}
               {errorBaja && <p className="text-sm mt-2" role="alert" style={{color:C.red}}>{directo.baja}</p>}
               <button onClick={desactivarVivo} disabled={vivoBusy} className="text-sm py-3 mt-2 underline" style={{color:C.red}}>{t("vv.off")}</button>
             </>
@@ -27006,9 +27027,9 @@ export default function App() {
         document.body,
       )}
       <MarcadorPartido key={envivoKey} t={t} lang={lang} tx={txPartido} C={C}
-        editable={can("events")} lados={[ladoIzq,ladoDer]} nombre={nombreDeLado} score={score}
+        cerrado={actaGuardada} nuevo={nuevoPartido} editable={can("events")} lados={[ladoIzq,ladoDer]} nombre={nombreDeLado} score={score}
         ajustarMarcador={ajustarMarcador} periodos={PERIODOS} cambiarPeriodo={irAPeriodo}
-        directo={(can("events") || esDemo) && {
+        directo={(can("events") || esDemo) && (!actaGuardada || vivo?.codigo) && {
           abrir:()=>{setVivoMsg(""); setVivoAbierto(true);},
           ayuda:t(vivo?.codigo ? "vv.liveSub" : "vv.btnSub"),
           texto:!vivo?.codigo ? t("vv.btnBig").replace("📡 ", "") : !esDemoVivo && vivoSync !== "ok"
@@ -27018,7 +27039,7 @@ export default function App() {
           const nom = nombreDeLado(lado);
           const etiqueta = t(i ? "mt.awayTag" : "mt.localTag");
           const escudo = lado === "us" ? <Crest src={teamCrest} name={session.team.name} size={19}/> : null;
-          if (!can("events")) return (
+          if (!can("events") || actaGuardada) return (
             <div key={lado} className={i ? "text-right" : ""}>
               <strong className="mp-equipo">{nom}</strong>
               <div className={`flex items-center gap-1 text-xs ${i ? "justify-end" : ""}`}>{escudo}{etiqueta}</div>
@@ -27058,7 +27079,7 @@ export default function App() {
           ? ()=>borrarEvento(0) : null}
         pizarra={visibleTabs.includes("pizarra") &&
           <button onClick={()=>setTab("pizarra")}><Icono n="pizarra" s={16}/>{t("mt.toBoard")}</button>}
-        finales={((can("events") && periodo !== "pen") || (vivo?.codigo && (can("events") || esDemo))) && (
+        finales={(can("events") || (esDemo && vivo?.codigo)) && (
           <div className="mp-finales">
             {can("events") && periodo !== "pen" && !vivo?.final && (
               <button onClick={() => {
@@ -27072,8 +27093,16 @@ export default function App() {
                 </> : enDescanso ? t("mt.breakOn") : t("mt.break")}
               </button>
             )}
+            {can("events") && (
+              <button type="button" className="mp-fin-partido" onClick={cerrarPartido}>
+                <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">
+                  <path d="M5 22V3m0 1c6-5 9 4 16-1v11c-7 5-10-4-16 1"/>
+                </svg>
+                <span>{txPartido.finalizar}</span>
+              </button>
+            )}
             {vivo?.codigo && (
-              <button onClick={alternarDirecto} className="flex-1 min-w-32 max-w-xs min-h-12 px-2 py-2 rounded-xl border text-sm leading-tight font-semibold"
+              <button onClick={alternarDirecto} className="mp-fin-directo min-h-11 px-2 py-2 rounded-xl border text-sm leading-tight font-semibold"
                 style={{borderColor:vivo.final ? AC : C.red, background:vivo.final ? C.panel2 : C.panel, color:C.chalk}}>
                 <span aria-hidden="true" style={{color:vivo.final ? AC : C.red}}>{vivo.final ? "▶ " : "■ "}</span>
                 {vivo.final ? directo.reanudar : directo.finalizar}
@@ -27083,7 +27112,7 @@ export default function App() {
         )}
       />
 
-    <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-4 items-start">
+    {!actaGuardada && <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-4 items-start">
       {/* ---- Plantilla ----
           Todo el equipo, no solo los convocados: quien no ha podido venir
           hoy también puede necesitar una nota. Tocar un jugador despliega
@@ -27684,7 +27713,7 @@ export default function App() {
         )}
 
       </Card>
-    </div>
+    </div>}
 
     {/* ---- Historial del partido, y al lado guardar o compartir ----
         El acta y las acciones viven en su propia fila, a todo lo ancho: con
@@ -27701,7 +27730,7 @@ export default function App() {
                 {e.asist && <span className="block text-xs mt-1">👟 {directo.asistencia} · {e.asist}</span>}</> : descEvento(e, lang)}</span>
               {/* Lo mal apuntado se quita de aquí: en un partido se toca el
                   botón que no era, y hasta ahora no había forma de deshacerlo. */}
-              {can("events") && (
+              {can("events") && !actaGuardada && (
                 <button onClick={() => borrarEvento(i)} title={t("mt.evDelete")} aria-label={`${t("mt.evDelete")} — ${descEvento(e, lang)}`}
                   className="shrink-0 w-7 h-7 rounded-lg border text-xs" style={{ borderColor: C.line, color: C.red }}>✕</button>
               )}
@@ -27711,19 +27740,11 @@ export default function App() {
       </Card>
       <Card title={t("mt.actionsTitle")}>
         <div className="text-[11px] mb-3 leading-relaxed" style={{ color: C.dim }}>{t("mt.shareHint")}</div>
-        {/* Cerrar el acta se hacía solo desde Análisis, y el partido se acaba
-            aquí. Sin esto había que acordarse de cambiar de pantalla, y lo que
-            no se guarda no aparece luego en Estadísticas. */}
-        <button onClick={() => { guardarEnHistorico(); setActaGuardada(true); if (vivo?.codigo && !vivo.final) finalizarDirecto(); pedirResena("partido", session); }} disabled={events.length === 0}
-          className="w-full min-h-12 rounded-lg font-display uppercase tracking-wide font-semibold disabled:opacity-40"
-          style={{ background: actaGuardada ? C.panel2 : AC, color: actaGuardada ? C.dim : C.sobre, border: `1px solid ${actaGuardada ? C.line : AC}` }}>
-          {actaGuardada ? t("mt.closeActaSaved") : t("mt.closeActaBtn")}
-        </button>
-        <div className="text-[11px] mt-2 mb-3 leading-relaxed" style={{ color: C.dim }}>
-          {t("mt.closeActaHint")}
-        </div>
-        {can("events") && (
+        {can("events") && !actaGuardada && (
           <div className="mb-3">
+            <button onClick={cerrarPartido} className="w-full min-h-12 rounded-lg font-semibold"
+              style={{background:AC, color:C.sobre}}>{t("mt.closeActaBtn")}</button>
+            <div className="text-[11px] mt-2 mb-3 leading-relaxed" style={{color:C.dim}}>{t("mt.closeActaHint")}</div>
             <button onClick={nuevoPartido} disabled={!enJuego}
               className="w-full min-h-11 rounded-lg border font-display uppercase tracking-wide disabled:opacity-40"
               style={{ borderColor: C.line, color: C.chalk }}>↺ {t("mt.newMatch")}</button>
@@ -27731,15 +27752,15 @@ export default function App() {
           </div>
         )}
         <div className="flex gap-2 pt-3 border-t" style={{ borderColor: C.line }}>
-          <button onClick={copiarActa} disabled={events.length === 0}
+          <button onClick={copiarActa} disabled={!actaGuardada && events.length === 0}
             className="flex-1 font-display uppercase tracking-wider py-2.5 rounded-lg font-semibold disabled:opacity-40"
             style={{ background: actaCopiado ? C.green : C.panel2, color: actaCopiado ? "#141414" : C.chalk, border: `1px solid ${C.line}` }}>
             {actaCopiado ? t("tr.copied") : t("tr.copy")}
           </button>
-          <a href={events.length === 0 ? undefined : `https://wa.me/?text=${encodeURIComponent(resumenPartidoTexto())}`}
-            target="_blank" rel="noreferrer" aria-disabled={events.length === 0}
+          <a href={!actaGuardada && events.length === 0 ? undefined : `https://wa.me/?text=${encodeURIComponent(resumenPartidoTexto())}`}
+            target="_blank" rel="noreferrer" aria-disabled={!actaGuardada && events.length === 0}
             className="flex-1 text-center font-display uppercase tracking-wider py-2.5 rounded-lg font-semibold border"
-            style={{ borderColor: C.line, color: events.length === 0 ? C.dim : C.chalk, pointerEvents: events.length === 0 ? "none" : "auto", opacity: events.length === 0 ? 0.4 : 1 }}>
+            style={{ borderColor: C.line, color: !actaGuardada && events.length === 0 ? C.dim : C.chalk, pointerEvents: !actaGuardada && events.length === 0 ? "none" : "auto", opacity: !actaGuardada && events.length === 0 ? 0.4 : 1 }}>
             {t("tr.whatsapp")}
           </a>
         </div>
@@ -27807,7 +27828,19 @@ export default function App() {
     try { const raw = localStorage.getItem(histKey); setHistorial(raw ? JSON.parse(raw) || [] : []); }
     catch { setHistorial([]); }
   }, [histKey]);
-  const guardarHistLocal = (out) => { try { localStorage.setItem(histKey, JSON.stringify(out)); } catch { /* noop */ } };
+  const guardarHistLocal = (out) => {
+    try { localStorage.setItem(histKey, JSON.stringify(out)); return true; }
+    catch { return false; }
+  };
+  const subidasActa = useRef(new Map());
+  const subirActa = fila => {
+    const clave = histKey + ":" + fila.id;
+    const envios = subidasActa.current;
+    if (!envios.has(clave)) {
+      envios.set(clave, airNew("actas", actaANube(fila)).finally(() => envios.delete(clave)));
+    }
+    return envios.get(clave);
+  };
   const actaANube = (fila) => ({
     Referencia: `${fila.fecha} · ${fila.rival}`.slice(0, 120), Fecha: fila.fecha, Equipo: [teamRec],
     Rival: fila.rival, "Goles favor": Number(fila.us) || 0, "Goles contra": Number(fila.them) || 0,
@@ -27821,21 +27854,32 @@ export default function App() {
     if (!teamRec || esDemo) return;
     let vivo = true;
     (async () => {
+      // Una respuesta lenta no debe borrar un acta cerrada durante la consulta.
+      const leerLocal = () => {
+        try { const h = JSON.parse(localStorage.getItem(histKey)); return Array.isArray(h) ? h : []; }
+        catch { return []; }
+      };
+      const previas = new Set(leerLocal().filter(m => m.rec).map(m => m.rec));
       const rows = await airList("actas", teamRec);
       if (!vivo || !rows) return;
       const nube = rows.map((r) => {
         try { return { ...JSON.parse(r.Datos || "{}"), rec: r.rec }; } catch { return null; }
       }).filter((m) => m && m.fecha);
-      let local = [];
-      try { local = JSON.parse(localStorage.getItem(histKey) || "[]") || []; } catch { local = []; }
-      const pendientes = local.filter((m) => !m.rec);
+      const local = leerLocal();
+      const idsNube = new Set(nube.map(m => m.id).filter(Boolean));
+      const pendientes = local.filter(m => !m.rec && !idsNube.has(m.id));
       for (const m of pendientes) {
-        const rec = await airNew("actas", actaANube(m));
+        if (!vivo) return;
+        const rec = await subirActa(m);
         if (rec) m.rec = rec;
       }
       if (!vivo) return;
       const yaEnNube = new Set(nube.map((m) => m.rec));
-      const out = [...nube, ...pendientes.filter((m) => !yaEnNube.has(m.rec))]
+      const subidas = new Map(pendientes.filter(m => m.rec).map(m => [m.id, m.rec]));
+      const recientes = leerLocal()
+        .filter(m => !previas.has(m.rec) && !idsNube.has(m.id))
+        .map(m => !m.rec && subidas.has(m.id) ? {...m, rec:subidas.get(m.id)} : m);
+      const out = [...nube, ...recientes.filter((m) => !yaEnNube.has(m.rec))]
         .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)) || (b.id || 0) - (a.id || 0))
         .slice(0, 200);
       setHistorial(out);
@@ -27857,10 +27901,9 @@ export default function App() {
     const titulares = new Set(Object.values(onceInicial || revertirCambios(lineup, events)).filter((x) => x != null));
     /* Minutos por tramos: cada jugador suma desde que entra hasta que sale,
        las veces que haga falta -con reingresos se puede entrar dos veces-.
-       El final es el del reloj (con un margen para el descuento) o, si no se
-       usó el reloj, la duración reglamentaria. */
+       Sin reloj no se atribuye la duración reglamentaria a cada titular. */
     const finTeorico = half > 2 ? 2 * matchCfg.halfMin + 2 * ET_HALF_MIN : 2 * matchCfg.halfMin;
-    const finReloj = minute > 0 ? Math.min(minute, finTeorico + (Number(matchCfg.added) || 0) + 5) : finTeorico;
+    const finReloj = Math.min(minute, finTeorico + (Number(matchCfg.added) || 0) + 5);
     const fin = Math.max(finReloj, ...events.map((e) => Number(e.min) || 0));
     const minutos = {};
     const dentro = new Map([...titulares].map((id) => [id, 0]));
@@ -27881,7 +27924,7 @@ export default function App() {
          a su hijo en el acta aunque la plantilla se haya reordenado. */
       id: p.id, rec: p.rec || null, d: p.d, n: p.n, pos: posDe(p.id),
       titular: titulares.has(p.id),
-      minutos: minutosDe(p.id),
+      minutos: minute > 0 ? minutosDe(p.id) : null,
       goles: cuenta(p.id, "gol"),
       tarjetas: cuenta(p.id, "tarjeta"),
       amarillas: cuentaTarjeta(p.id, "amarilla"),
@@ -27895,8 +27938,8 @@ export default function App() {
     const fila = {
       id: Date.now(),
       fecha: hoyISO(),
-      rival: matchInfo.rival || rivalProx || "Rival",
-      j: matchInfo.j || nextMatchFix?.j || "",
+      rival: matchInfo.rival || t("mt.rival"),
+      j: matchInfo.j || "",
       /* El partido del calendario del que viene (su rec, o su id si aún no
          está en la nube): así Liga lo enlaza sin adivinar. Vacío si se
          jugó contra alguien que no está en el calendario. */
@@ -27914,6 +27957,7 @@ export default function App() {
       jugadores: fichasDelPartido(),
       acta: events.map((e) => ({
         disp: e.disp || String(e.min), type: e.type, player: e.player, dorsal: e.dorsal,
+        ...(e.type === "nota" && e.texto ? {texto:e.texto} : {}),
         card: e.card || null, periodoNombre: e.periodoNombre || null, resultado: e.resultado || null, lado: e.lado || null,
         /* Quién sale en un cambio: sin esto el acta guardada decía solo
            "Cambio — Fulano" y había que adivinar por quién. */
@@ -27931,16 +27975,14 @@ export default function App() {
       arbitro: matchInfo.arbitro || "",
       arbComentario: matchInfo.arbComentario || "",
     };
-    setHistorial((h) => {
-      const out = [fila, ...h].slice(0, 200);
-      guardarHistLocal(out);
-      return out;
-    });
+    const actualizado = [fila, ...historial].slice(0, 200);
+    if (!guardarHistLocal(actualizado)) return false;
+    setHistorial(actualizado);
     /* A la nube. Si no hay conexión se queda en el dispositivo sin `rec` y se
        sube la próxima vez que se entre en el equipo. */
     if (teamRec && !esDemo) {
-      airNew("actas", actaANube(fila)).then((rec) => {
-        if (!rec) return;
+      subirActa(fila).then((rec) => {
+        if (!rec || equipoActivo.current !== vivoKey) return;
         setHistorial((h) => {
           const out = h.map((m) => (m.id === fila.id && !m.rec ? { ...m, rec } : m));
           guardarHistLocal(out);
@@ -27948,6 +27990,7 @@ export default function App() {
         });
       });
     }
+    return true;
   };
   /* Texto del acta para copiar o mandar por WhatsApp: mismo estilo que la
      convocatoria y el resumen de entreno -cabecera en negrita con emoji,

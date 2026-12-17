@@ -2,6 +2,12 @@
 // producción. Los textos se conservan al publicar versiones posteriores.
 export const historial = [
   { fecha: "2026-12-17", version: "3.25.16",
+    es: "Finalizar partido detiene el reloj, guarda el acta y cierra el directo si está activo. También puedes guardar un 0–0 sin jugadas.",
+    en: "End match stops the clock, saves the report and ends any active broadcast. You can also save a 0–0 with no events.",
+    fr: "Terminer le match arrête le chrono, enregistre la feuille de match et termine le direct en cours, même à 0–0 sans événement.",
+    de: "Spiel beenden stoppt die Uhr, speichert den Spielbericht und beendet die laufende Übertragung. Auch ein 0:0 ohne Ereignisse lässt sich speichern.",
+    pt: "Terminar jogo para o relógio, guarda a ficha e encerra a transmissão ativa. Também podes guardar um 0–0 sem ocorrências." },
+  { fecha: "2026-12-17", version: "3.25.16",
     es: "En Modo partido, registra goles, tarjetas y cambios bajo el reloj. Puedes deshacer el último gol o tarjeta y corregir el marcador desde Ajustar.",
     en: "In Match mode, record goals, cards and substitutions below the clock. Undo the latest goal or card and correct the score under Adjust.",
     fr: "En mode Match, enregistrez les buts, cartons et changements sous le chrono. Annulez le dernier but ou carton et corrigez le score avec Ajuster.",

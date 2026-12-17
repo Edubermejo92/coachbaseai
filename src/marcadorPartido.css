@@ -96,3 +96,16 @@
   .mp-utiles button {flex-direction:column;gap:3px;min-height:49px}
   .cb-partido[lang=de] .mp-utiles button {font-size:11px}
 }
+.mp-finales {flex-wrap:wrap}
+.mp-fin-partido,.mp-cerrado,.mp-nuevo {
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  min-height:48px;font-weight:700;line-height:1.2
+}
+.mp-fin-partido {flex:1;background:#c1fa8c;color:#10271d;border-radius:12px;padding:8px}
+.mp-fin-directo {flex:1 0 100%}
+.mp-cerrado {border-top:1px solid #ffffff30;color:#ccfca1;justify-content:space-between;font-size:14px}
+.mp-cerrado span {font-size:13px;font-weight:500;color:white}
+.mp-nuevo {width:100%;font-size:14px}
+@container (min-width:560px) {
+  .mp-fin-directo {flex:1}
+}
