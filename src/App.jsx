@@ -1,3 +1,4 @@
+import { mismaSesion, textosEliminar } from "./eliminarEntreno.js";
 import PreviaGol, { tituloFotos } from "./PreviaGol.jsx";
 import InicioClub from "./InicioClub.jsx";
 import { categoriasInicio } from "./inicioClubDatos.js";
@@ -4840,7 +4841,7 @@ const cbFetch = async (url, init = {}) => {
   /* ¿Puede esperar si no hay red? (ver src/sincro.js). Si ya hay cosas en
      la cola, lo nuevo va detrás aunque haya red: así un guardado viejo que
      sale después nunca pisa a uno más reciente. */
-  const clas = DEMO_MODE ? null : SINCRO.clasificar(url, metodo, opts.body, cola);
+  const clas = DEMO_MODE || cola === false ? null : SINCRO.clasificar(url, metodo, opts.body, cola);
   const aLaCola = () => {
     SINCRO.encolar({ url, metodo, cuerpo: typeof opts.body === "string" ? opts.body : null, cabeceras: opts.headers || {} }, clas);
     setTimeout(() => { SINCRO.vaciar(); }, 0);
@@ -15495,7 +15496,22 @@ export default function App() {
   const [plMsg, setPlMsg] = useState("");
   const [plNombre, setPlNombre] = useState("");
   const [plCompartir, setPlCompartir] = useState(false);
+  const revisionSesiones = useRef(0);
+  const editorActual = useRef(null);
+  editorActual.current = { trainKey, trainMeta, trainBlocks };
+  const [baja, setBaja] = useState(null);
+  const [diasSinSesion, setDiasSinSesion] = useState([]);
+  const diasSinSesionKey = trainKey + "_sin_sesion";
+  useEffect(() => {
+    setBaja(null);
+    try {
+      const dias = JSON.parse(localStorage.getItem(diasSinSesionKey));
+      setDiasSinSesion(Array.isArray(dias) ? dias : []);
+    } catch { setDiasSinSesion([]); }
+  }, [diasSinSesionKey]);
   const cargarPlantillas = async () => {
+    if (editorActual.current.trainKey !== trainKey) return;
+    const revision = ++revisionSesiones.current;
     if (!session?.team?.rec) {
       /* Sin equipo en la nube no hay plantillas que leer. Y si se viene de
          la demo, las suyas son de ejemplo: no pueden quedarse en la cuenta
@@ -15504,9 +15520,12 @@ export default function App() {
       return;
     }
     const rows = await airPlantillas(session.team.rec, clubInfo.rec);
-    if (rows) setPlantillas(rows);
+    if (rows && revision === revisionSesiones.current && editorActual.current.trainKey === trainKey) setPlantillas(rows);
   };
-  useEffect(() => { cargarPlantillas(); }, [session?.team?.rec, clubInfo.rec, session?.email]); // eslint-disable-line
+  useEffect(() => {
+    if (session?.email !== "demo") setPlantillas([]);
+  }, [trainKey, session?.email]);
+  useEffect(() => { cargarPlantillas(); }, [trainKey, session?.team?.rec, clubInfo.rec, session?.email, refresco]); // eslint-disable-line
   /* `plantillas` trae de Airtable tanto los guiones reutilizables (plantilla:
      true) como las sesiones concretas ya publicadas -guardadas a mano o, ahora,
      aprobadas de una propuesta del segundo- (plantilla:false). Antes el
@@ -15515,15 +15534,9 @@ export default function App() {
      aquí para que cada sitio pinte lo suyo. */
   const guionesReutilizables = plantillas.filter((p) => p.plantilla);
   const sesionesPublicadas = plantillas.filter((p) => !p.plantilla);
-  /* La sesión a enseñar en Inicio y en la pestaña de Entrenamiento: la más
-     próxima en el futuro (incluye hoy); si no hay ninguna por venir, la más
-     reciente de las pasadas, para no dejar el hueco vacío nada más pasar el
-     día. Ya llegan ordenadas por fecha desde el backend. */
-  const proximaSesionPublicada = (() => {
-    if (!sesionesPublicadas.length) return null;
-    const hoy = hoyISO();
-    return sesionesPublicadas.find((s) => s.fecha && s.fecha >= hoy) || sesionesPublicadas[sesionesPublicadas.length - 1];
-  })();
+  // Una sesión pasada no se debe presentar como el próximo entrenamiento.
+  const proximaSesionPublicada = sesionesPublicadas.find(s => s.fecha && s.fecha >= hoyISO());
+  const hayBorradorEntreno = !trainMeta.pubRec && !!(trainBlocks.length || trainMeta.objetivo);
   const guardarPlantilla = async () => {
     if (!plNombre.trim() || !trainBlocks.length) return;
     if (!session?.team?.rec) { setPlMsg(t("se.planNotCloud")); return; }
@@ -15567,7 +15580,7 @@ export default function App() {
       teamRec: session.team.rec, clubRec: clubInfo.rec || undefined,
     });
     if (out?.ok) { cargarPlantillas(); pedirResena("entrenamiento", session); }
-    return { ok: !!out?.ok, msg: out?.ok ? t("tr.sessionSaved").replace("{n}", total) : t("se.planSaveFail") };
+    return { ok: !!out?.ok, rec:out?.rec, msg: out?.ok ? t("tr.sessionSaved").replace("{n}", total) : t("se.planSaveFail") };
   };
   /* La sesión publicada que se está editando (trainMeta.pubRec): al guardar
      se actualiza esa misma en vez de crear otra. Antes «Abrir sesión» de
@@ -15604,7 +15617,7 @@ export default function App() {
     if (!Array.isArray(bloques) || !bloques.length) return false;
     if (trainMeta.pubRec === pub.rec) return true;
     const hayBorrador = trainBlocks.length || trainMeta.objetivo;
-    if (hayBorrador && !trainMeta.pubRec) {
+    if (hayBorrador && !trainMeta.pubRec && !mismaSesion(pub, trainMeta, trainBlocks)) {
       try {
         localStorage.setItem(apartadoKey, JSON.stringify({ meta: trainMeta, blocks: trainBlocks, target: trainTarget }));
         setHayApartado(true);
@@ -15630,13 +15643,72 @@ export default function App() {
     }
     setSesMsg("");
   };
+  const txBaja = textosEliminar(lang);
+  const permiteEliminar = pub => can("editTraining") &&
+    (!pub || (pub.propia && !pub.plantilla && !canProposeChanges()));
+  const eliminarEntreno = async (pub, origen) => {
+    if (sesBusy || baja?.pendiente || !permiteEliminar(pub)) return;
+    const datos = pub || trainMeta;
+    const titulo = [session.team?.name, fechaLegible(datos.fecha, lang), datos.hora, datos.objetivo || datos.nombre].filter(Boolean).join(" · ");
+    if (!window.confirm([titulo, pub ? txBaja.confirmar : txBaja.confirmarBorrador].join("\n\n"))) return;
+    if (pub) {
+      setBaja({origen, pendiente:true});
+      // Esperar confirmación del servidor. Una baja en cola podría ejecutarse
+      // más tarde, incluso si el entrenador ya ha corregido la sesión.
+      const res = await cbFetch(`${AIR}?res=plantillas&id=${encodeURIComponent(pub.rec)}&sesion=1&team=${encodeURIComponent(session.team.rec)}`,
+        {method:"DELETE", cola:false}).catch(() => null);
+      const ok = res?.ok && (await res.json().catch(() => null))?.ok === true;
+      if (editorActual.current.trainKey !== trainKey) return;
+      if (!ok) { setBaja({origen, error:true}); return; }
+      ++revisionSesiones.current;
+      setPlantillas(ps => ps.filter(x => x.rec !== pub.rec));
+      setDup(d => d?.rec === pub.rec ? null : d);
+    }
+    const actual = editorActual.current;
+    if (!pub || mismaSesion(pub, actual.trainMeta, actual.trainBlocks)) {
+      setTrainMeta({fecha:"", hora:"18:30", objetivo:""});
+      setTrainBlocks([]); setTrainTarget(60); setTrainPilar(null);
+      setSesMsg(""); setPlMsg("");
+    }
+    // Solo se omite la sugerencia de Inicio para esta fecha y este equipo.
+    // Una nueva sesión del mismo día tiene prioridad sobre esta excepción.
+    if (datos.fecha && datos.fecha >= hoyISO()) {
+      const dias = [...new Set([...diasSinSesion.filter(d => d >= hoyISO()), datos.fecha])];
+      setDiasSinSesion(dias);
+      try { localStorage.setItem(diasSinSesionKey, JSON.stringify(dias)); } catch { /* solo en memoria */ }
+    }
+    const aviso = {origen: origen === "editor" ? origen : "lista", mensaje:pub ? txBaja.eliminado : txBaja.descartado};
+    setBaja(aviso);
+    setTimeout(() => setBaja(b => b === aviso ? null : b), 5000);
+  };
+  const botonBaja = (pub, origen) => {
+    if (!permiteEliminar(pub)) return null;
+    const activo = baja?.origen === origen;
+    return (
+      <div className={origen === "editor" ? "mt-2 text-right" : "w-full sm:w-auto"}>
+        <button type="button" disabled={sesBusy || baja?.pendiente} onClick={() => eliminarEntreno(pub, origen)}
+          className="inline-flex items-center justify-center gap-2 min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold disabled:opacity-50"
+          style={{borderColor:C.line,color:C.red}}>
+          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/>
+          </svg>
+          {activo && baja.pendiente ? txBaja.pendiente : pub ? txBaja.sesion : txBaja.borrador}
+        </button>
+        {activo && baja.error && <div role="alert" className="mt-1 text-sm" style={{color:C.red}}>{txBaja.fallo}</div>}
+      </div>
+    );
+  };
   const guardarSesion = async () => {
-    if (!trainCompleta || sesBusy) return;
+    if (!trainCompleta || sesBusy || baja?.pendiente) return;
     setSesBusy(true); setSesMsg("");
     const r = sesionEditando && !canProposeChanges()
       ? await actualizarSesion(sesionEditando)
       : await publicarSesion({ meta: trainMeta, blocks: trainBlocks, target: trainTarget });
     setSesBusy(false);
+    if (editorActual.current.trainKey !== trainKey) return;
+    if (r.ok && r.rec && editorActual.current.trainBlocks === trainBlocks) {
+      setTrainMeta(m => m === trainMeta ? {...m, pubRec:r.rec} : m);
+    }
     setSesMsg(r.msg);
     if (r.ok) setTimeout(() => setSesMsg(""), 5000);
   };
@@ -20996,20 +21068,21 @@ export default function App() {
      entrenar, por los días fijos del equipo o por una sesión puesta para esa
      fecha. Solo esos días se pasa lista; el resto Asistencia lo dice claro en
      vez de enseñar la lista vacía como si faltara por pasar. */
-  const queHayElDia = (fecha) => {
+  const queHayElDia = (fecha, inicio = false) => {
     const partidos = fixtures.filter((f) => f.date === fecha && !esAviso(f));
     const publicada = sesionesPublicadas.find((s) => s.fecha === fecha);
-    const borrador = trainMeta.fecha === fecha && (trainBlocks.length || trainMeta.objetivo) ? trainMeta : null;
-    const entreno = trainDays.includes(new Date(`${fecha}T12:00:00`).getDay()) || !!publicada || !!borrador;
+    const borrador = trainMeta.fecha === fecha && hayBorradorEntreno ? trainMeta : null;
+    const habitual = trainDays.includes(new Date(`${fecha}T12:00:00`).getDay());
+    const entreno = !!publicada || !!borrador || (habitual && !(inicio && diasSinSesion.includes(fecha)));
     return { partidos, entreno, hora: publicada?.hora || borrador?.hora || "", toca: partidos.length > 0 || entreno };
   };
   const conLista = (fecha) => Object.keys(asistencia[fecha] || {}).length > 0;
   /* El día con sesión (o con lista ya pasada) más cercano hacia atrás (-1) o
      hacia delante (+1), buscando hasta dos meses. */
-  const diaConSesion = (desde, sentido) => {
+  const diaConSesion = (desde, sentido, inicio = false) => {
     for (let k = 1; k <= 62; k++) {
       const d = sumarDiasISO(desde, k * sentido);
-      if (queHayElDia(d).toca || conLista(d)) return d;
+      if (queHayElDia(d, inicio).toca || conLista(d)) return d;
     }
     return null;
   };
@@ -23358,12 +23431,12 @@ export default function App() {
   const renderHomeEquipo = () => {
     /* Misma agenda que Asistencia, incluidos los entrenos extraordinarios y
        los amistosos del fin de semana. Si coinciden, manda el partido. */
-    const agendaHoy = queHayElDia(todayISO);
+    const agendaHoy = queHayElDia(todayISO, true);
     const partidoHoy = diasProx === 0 ? nextMatchFix : agendaHoy.partidos[0];
     const hayPartidoHoy = !!partidoHoy || (matchInfo.fecha === todayISO && !!matchInfo.rival);
     const focoEntreno = !hayPartidoHoy && agendaHoy.entreno;
     const sesionHoyPub = sesionesPublicadas.find((s) => s.fecha === todayISO);
-    const sesionHoyBorrador = !sesionHoyPub && trainMeta.fecha === todayISO && (trainBlocks.length || trainMeta.objetivo)
+    const sesionHoyBorrador = !sesionHoyPub && trainMeta.fecha === todayISO && hayBorradorEntreno
       ? { ...trainMeta, duracion: trainTotal, borrador: true } : null;
     const foco = hayPartidoHoy ? "partido" : focoEntreno ? "entrenamiento" : "descanso";
     const guiaPendiente = renderTarjetaGuia();
@@ -23748,8 +23821,8 @@ export default function App() {
             if (!marcados) {
               /* Un día sin entreno ni partido no se pide pasar lista: se dice
                  que hoy no toca y cuándo es lo siguiente. */
-              if (!queHayElDia(diaHoy).toca) {
-                const prox = diaConSesion(diaHoy, 1);
+              if (!agendaHoy.toca) {
+                const prox = diaConSesion(diaHoy, 1, true);
                 return (
                   <div className="flex flex-wrap items-center justify-between gap-3 pr-9 sm:pr-0">
                     <div className="text-sm min-w-0" style={{ color: C.dim }}>
@@ -23887,7 +23960,7 @@ export default function App() {
               )}
             </>
           );
-        })() : trainBlocks.length || trainMeta.objetivo || trainMeta.fecha ? (
+        })() : hayBorradorEntreno && (!trainMeta.fecha || trainMeta.fecha >= todayISO) ? (
           <>
             <div className="font-display text-2xl leading-tight" style={{ color: C.chalk }}>
               {trainMeta.objetivo || t("h.noGoal")}
@@ -29131,6 +29204,11 @@ export default function App() {
        tope de la biblioteca del plan gratuito: proponer uno que luego no se
        puede abrir sería enseñar una puerta cerrada. */
     const exDisponibles = isPro ? EXERCISES : EXERCISES.slice(0, FREE_CAPS.exercises);
+    // En versiones anteriores una sesión recién publicada podía seguir
+    // abierta sin pubRec. Si coincide exactamente, ofrecer el borrado real.
+    const coincidentes = hayBorradorEntreno
+      ? sesionesPublicadas.filter(p => p.propia && mismaSesion(p, trainMeta, trainBlocks)) : [];
+    const publicacionAbierta = sesionEditando || (coincidentes.length === 1 ? coincidentes[0] : null);
     const ejerciciosPropuestos = trainPilar
       ? ejerciciosDePilar(trainPilar).filter((e) => exDisponibles.includes(e))
       : [];
@@ -29224,6 +29302,7 @@ export default function App() {
           ve todo el cuerpo técnico, no solo quien las guardó -antes esta
           lista no existía en ningún sitio, aunque la sesión sí llegara a
           Airtable-. La más próxima primero. */}
+      {baja?.origen === "lista" && <div role="status" className="lg:col-span-2 text-sm font-semibold" style={{color:C.green}}>{baja.mensaje}</div>}
       {sesionesPublicadas.length > 0 && (
         <Card title={t("tr.publishedTitle")} className="lg:col-span-2">
           <div className="space-y-1.5">
@@ -29247,6 +29326,7 @@ export default function App() {
                   <button onClick={() => (dup?.rec === p.rec ? setDup(null) : abrirDuplicar(p))} title={t("tr.dup")} aria-label={t("tr.dup")}
                     className="text-xs px-2 py-1.5 rounded-lg border" style={{ borderColor: C.line, color: C.chalk }}>⧉ <span className="hidden sm:inline">{t("tr.dup")}</span></button>
                 )}
+                {botonBaja(p, p.rec)}
                 {panelDuplicar(p)}
               </div>
             ))}
@@ -29276,6 +29356,9 @@ export default function App() {
         <div className="mb-4">
           <div className="text-[11px] font-display uppercase tracking-widest" style={{ color: C.dim }}>{t("tr.objective")}</div>
           <input value={trainMeta.objetivo} onChange={(e) => setTrainMeta((m) => ({ ...m, objetivo: e.target.value }))} placeholder={t("tr.objectivePh")} className="w-full rounded-lg px-3 py-2 text-sm outline-none border" style={{ background: C.panel2, borderColor: C.line, color: C.chalk }} />
+          {(sesionEditando || hayBorradorEntreno || (!trainMeta.pubRec && trainMeta.fecha)) &&
+            botonBaja(publicacionAbierta, "editor")}
+          {baja?.origen === "editor" && baja.mensaje && <div role="status" className="mt-2 text-sm" style={{color:C.green}}>{baja.mensaje}</div>}
         </div>
         {/* Elegir los ejercicios por lo que se quiere trabajar, sin salir de
             aquí ni recorrer la biblioteca entera a mano. La pestaña Ejercicios
@@ -29486,7 +29569,7 @@ export default function App() {
               {t("tr.pendingProposal")}
             </div>
           ) : (
-            <button onClick={guardarSesion} disabled={!trainCompleta || sesBusy}
+            <button onClick={guardarSesion} disabled={!trainCompleta || sesBusy || baja?.pendiente}
               className="w-full font-display uppercase tracking-wider py-2.5 rounded-lg font-semibold disabled:opacity-40"
               style={{ background: AC, color: C.sobre }}>
               {sesBusy ? t("a.sending") : canProposeChanges() ? t("tr.sendProposal") : sesionEditando ? t("tr.updateSession") : t("tr.saveSession")}

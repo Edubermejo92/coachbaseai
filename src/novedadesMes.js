@@ -1,6 +1,12 @@
 // Una entrada por mejora visible. La fecha es la del cambio en la rama de
 // producción. Los textos se conservan al publicar versiones posteriores.
 export const historial = [
+  { fecha: "2026-12-17", version: "3.25.15",
+    es: "Desde Entrenamiento puedes eliminar una sesión para que desaparezca de Inicio. Se conservan las plantillas, la asistencia y el horario semanal.",
+    en: "Delete a session from Training to remove it from Home. Templates, attendance and the weekly schedule are kept.",
+    fr: "Supprimez une séance dans Entraînement pour la retirer de l’accueil. Les modèles, les présences et le planning hebdomadaire sont conservés.",
+    de: "Lösche eine Einheit unter Training, um sie von der Startseite zu entfernen. Vorlagen, Anwesenheit und Wochenplan bleiben erhalten.",
+    pt: "Em Treino, podes eliminar uma sessão para que deixe de aparecer no início. Mantêm-se os modelos, as presenças e o horário semanal." },
   { fecha: "2026-12-17", version: "3.25.14",
     es: "Desde el marcador puedes finalizar la primera parte, empezar la segunda y cerrar el directo. Junto a cada jugador verás sus goles, asistencias y tarjetas.",
     en: "End the first half, start the second half and end live coverage from the scoreboard. See goals, assists and cards next to each player.",

@@ -175,6 +175,14 @@ r = await call(`?res=plantillas&id=${recPropio}`, { method: "PATCH", token: tDir
 dice("el director de otro club no puede editarla", r.status === 403);
 r = await call(`?res=plantillas&id=${recPropio}&usar=1`, { method: "PATCH", token: tDirB });
 dice("contar un uso no cambia el guion y no pide permiso de edición", r.status === 200);
+const borrarEntreno = (id, token, team = "recSEN") =>
+  call(`?res=plantillas&id=${id}&sesion=1&team=${team}`, {method:"DELETE",token});
+dice("un equipo ajeno no puede eliminar el entreno", (await borrarEntreno(recSesion, tDirB)).status === 403);
+dice("el borrado comprueba la categoría elegida", (await borrarEntreno(recSesion, tDir, "recIB")).status === 403);
+dice("el borrado de entrenos protege las plantillas", (await borrarEntreno(recPropio, tEnt)).status === 403);
+dice("se elimina la sesión del equipo", (await borrarEntreno(recSesion, tEnt)).body.ok === true);
+r = await call("?res=plantillas&team=recSEN&club=recCLUBA", {token:tEnt});
+dice("al volver a cargar no aparece el entreno y se conserva la plantilla", !r.body.records.some(x=>x.rec===recSesion) && r.body.records.some(x=>x.rec===recPropio));
 r = await call(`?res=plantillas&id=${recPropio}`, { method: "DELETE", token: tDirB });
 dice("ni borrarla", r.status === 403);
 r = await call(`?res=plantillas&id=${recPropio}`, { method: "DELETE", token: tDir });

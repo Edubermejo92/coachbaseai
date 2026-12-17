@@ -2469,6 +2469,15 @@ const atender = async (req: Request) => {
         const actual = await filaPorId(T_ENTRENAMIENTOS, recId).catch(() => null);
         if (!actual) return false;
         const equipos: string[] = actual.fields?.[EN.equipo] || [];
+        if (req.method === "DELETE") {
+          const plantilla = !!actual.fields?.[EN.plantilla];
+          // Una sesión publicada pertenece al equipo activo. Quien solo
+          // propone cambios no puede retirarla, ni usando la ruta de guiones.
+          if (!plantilla && tieneRol(sesion, "segundo")) return false;
+          if (url.searchParams.get("sesion") === "1") {
+            return !plantilla && !!team && equipos.includes(team) && await puedeEquipo(team);
+          }
+        }
         for (const e of equipos) if (await puedeEquipo(e)) return true;
         const clubDe: string = (actual.fields?.[EN.club] || [])[0] || "";
         return !!clubDe && (esMaster || dirigeClub) && await puedeClub(clubDe);
