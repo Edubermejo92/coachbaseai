@@ -1,3 +1,4 @@
+import PreviaGol, { tituloFotos } from "./PreviaGol.jsx";
 import InicioClub from "./InicioClub.jsx";
 import { categoriasInicio } from "./inicioClubDatos.js";
 import { textoDirecto } from "./directo.js";
@@ -16460,7 +16461,7 @@ export default function App() {
     if (onceInicial) setLineup(onceInicial);
     setEvents([]); setScore({ us: 0, them: 0 }); setTandasUsadas(0); setEnDescanso(false);
     setOnceInicial(null); setActaGuardada(false); setAsistPend(null);
-    if (vivo?.final) setVivo({ ...vivo, final: false });
+    if (vivo?.codigo) setVivo({ ...vivo, final: false, clips:{} });
     ponerReloj(0, false); setHalf(1); setPeriodo("p1");
     setMatchCfg((c) => ({ ...c, added: 0 }));
     avisadoRef.current = "";
@@ -16535,11 +16536,20 @@ export default function App() {
     setEvPick(null);
     /* Gol nuestro con nombre: se ofrece apuntar quién dio el pase. Es
        opcional y el gol ya cuenta; si nadie toca nada, se queda sin asistencia. */
-    if (type === "gol" && player) setAsistPend({ id, pid: player.id });
+    if (type === "gol" && player) setAsistPend({
+      id, pid:player.id, codigo:vivo?.codigo,
+      previa:vivo?.fotos === true && vivo?.nombres !== "dorsal",
+      goleador:player,
+    });
   };
-  const ponerAsistencia = (q) => {
+  const ponerAsistencia = (q, clip = null) => {
     const p = asistPend;
     setAsistPend(null);
+    if (clip && p?.previa && vivo?.codigo && vivo.codigo === p.codigo && vivo.fotos && vivo.nombres !== "dorsal") {
+      // La selección pertenece solo a este enlace y a este gol. Nunca se
+      // deduce una foto a partir de un dorsal ni se incluye en el acta.
+      setVivo({...vivo, clips:{...vivo.clips, [p.id]:clip}});
+    }
     if (!p || !q) return;
     setEvents((es) => es.map((e) => (e.id === p.id ? { ...e, asist: q.n, asistDorsal: q.d ?? null, asistPid: q.id } : e)));
   };
@@ -16571,7 +16581,7 @@ export default function App() {
     try { if (v) localStorage.setItem(vivoKey, JSON.stringify(v)); else localStorage.removeItem(vivoKey); } catch { /* noop */ }
   };
   useEffect(() => {
-    setVivoSync(""); setErrorBaja(false); setVivoAbierto(false); setVivoBusy(false);
+    setAsistPend(null); setVivoSync(""); setErrorBaja(false); setVivoAbierto(false); setVivoBusy(false);
     try { setVivoRaw({equipo:vivoKey, valor:JSON.parse(localStorage.getItem(vivoKey) || "null")}); } catch { setVivoRaw(null); }
   }, [vivoKey]);
   const esDemoVivo = !session?.team?.rec || session?.email === "demo";
@@ -16595,13 +16605,11 @@ export default function App() {
       min: String(e.disp || e.min || ""),
       nombre: e.type === "gol" ? nombreVivo(e.player, e.dorsal) : "",
       asist: e.type === "gol" && e.asist ? nombreVivo(e.asist, e.asistDorsal) : "",
-      /* Para el clip de gol de las familias: la foto guardada en el servidor
-         (no una de este móvil sin subir) y el dorsal. Se puede quitar en el
-         panel ("Foto del goleador"). */
-      ...(e.type === "gol" && fotos ? (() => {
-        const jg = players.find((x) => x.id === e.pid);
-        return { foto: jg?.photo && /^https:\/\//.test(jg.photo) ? jg.photo : "", dorsal: e.dorsal != null ? String(e.dorsal) : "" };
-      })() : {}),
+      // El marcador no espera a la previsualización. El servidor solo
+      // recibe las imágenes concretas que se han confirmado en el diálogo.
+      ...(e.type === "gol" && fotos && vivo.clips?.[e.id]
+        ? { ...vivo.clips[e.id], clipAprobado:true }
+        : { clipPendiente:!!(fotos && asistPend?.previa && asistPend.codigo === vivo?.codigo && asistPend.id === e.id) }),
     }));
     /* Los cambios, con el mismo formato de nombre que los goles: la página
        del directo los enseña con su flecha de entrada y de salida. */
@@ -26820,19 +26828,19 @@ export default function App() {
                 {[["inicial", "vv.nInicial"], ["dorsal", "vv.nDorsal"]].map(([k, clave]) => {
                   const on = (vivo.nombres === "dorsal" ? "dorsal" : "inicial") === k;
                   return (
-                    <button key={k} aria-pressed={on} onClick={() => setVivo({ ...vivo, nombres:k, fotos:k === "dorsal" ? false : vivo.fotos })} className="text-xs px-2 py-2 rounded-lg border"
+                    <button key={k} aria-pressed={on} onClick={() => setVivo({ ...vivo, nombres:k, ...(k === "dorsal" ? {fotos:false,clips:{}} : {}) })} className="text-xs px-2 py-2 rounded-lg border"
                       style={{ borderColor: on ? AC : C.line, background: on ? AC : "transparent", color: on ? C.sobre : C.chalk }}>{t(clave)}</button>
                   );
                 })}
               </div>
-              {/* El clip de gol con la foto del goleador: el enlace es público,
+              {/* El clip de gol con las fotos elegidas: el enlace es público,
                   así que las fotos requieren activación explícita. */}
               {vivo.nombres !== "dorsal" && <div className="flex items-center gap-3 mt-4">
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm" style={{ color: C.chalk }}>{t("vv.fotosLbl")}</div>
+                  <div className="text-sm" style={{ color: C.chalk }}>{tituloFotos(lang)}</div>
                   <div className="text-[11px] leading-snug" style={{ color: C.dim }}>{directo.fotos}</div>
                 </div>
-                <Interruptor AC={AC} on={vivo.fotos === true} onChange={(v) => setVivo({ ...vivo, fotos: v })} label={t("vv.fotosLbl")} />
+                <Interruptor AC={AC} on={vivo.fotos === true} onChange={(v) => setVivo({ ...vivo, fotos:v, clips:{} })} label={tituloFotos(lang)} />
               </div>}
               <button onClick={() => setVivo({ ...vivo, final: !vivo.final })} className={`${btn} border w-full mt-3`}
                 style={{ borderColor: vivo.final ? C.green : C.line, color: vivo.final ? C.green : C.chalk }}>
@@ -27288,8 +27296,15 @@ export default function App() {
         {/* Asistencia del gol que se acaba de apuntar: opcional, el gol ya
             cuenta. Sale en la retransmisión ("Asistencia: …") y en el acta. */}
         {asistPend && (() => {
+          const evento = events.find(e=>e.id===asistPend.id);
+          if (!evento) return null;
           const goleador = players.find((x) => x.id === asistPend.pid);
           const candidatos = players.filter((p) => starters.has(p.id) && p.id !== asistPend.pid);
+          if (asistPend.previa && vivo?.codigo === asistPend.codigo && vivo?.fotos && vivo.nombres !== "dorsal") {
+            return <PreviaGol key={evento.id} lang={lang} t={t} C={C} datos={datosVivo()} evento={evento}
+              goleador={asistPend.goleador} candidatos={candidatos} nombre={nombreVivo}
+              finalizar={ponerAsistencia} demo={esDemoVivo}/>;
+          }
           return (
             <div className="mt-3 p-3 rounded-lg border" style={{ borderColor: AC, background: C.panel2 }}>
               <div className="flex items-center justify-between mb-2 gap-2">

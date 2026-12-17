@@ -41,6 +41,20 @@ const nombrePublico = (valor: unknown) => {
   const [nombre, apellido] = texto.split(/\s+/);
   return apellido ? nombre + " " + apellido[0] + "." : nombre;
 };
+// Una retransmisión con fotos habilitadas no autoriza automáticamente
+// todas las imágenes de la plantilla ni los goles de versiones anteriores.
+function clipPublico(g:any, fotos:boolean) {
+  const pendiente = fotos && g?.lado === "us" && g?.clipPendiente === true;
+  const vacio = { clipPendiente:pendiente, foto:"", fotoAsist:"", dorsal:"", dorsalAsist:"" };
+  if (!fotos || pendiente || g?.lado !== "us" || g?.clipAprobado !== true) return vacio;
+  const url = (v:unknown) => typeof v === "string" && v.length <= 1500 && /^https:\/\/[^\s"'<>]+$/.test(v) ? v : "";
+  const nombre = nombrePublico(g.nombre), asist = nombrePublico(g.asist);
+  if (!nombre || /^Nº /.test(nombre)) return vacio;
+  const foto = url(g.foto), fotoAsist = asist && !/^Nº /.test(asist) ? url(g.fotoAsist) : "";
+  if (!foto && !fotoAsist) return vacio;
+  return { clipAprobado:true, foto, fotoAsist, dorsal:txt(g.dorsal,4), dorsalAsist:asist ? txt(g.dorsalAsist,4) : "",
+    marcador:g.marcador ? {us:num(g.marcador.us,0,99), them:num(g.marcador.them,0,99)} : null };
+}
 export function limpiarDatos(d: any) {
   const ahora = Date.now();
   const r = d?.reloj || {};
@@ -51,11 +65,7 @@ export function limpiarDatos(d: any) {
     min: txt(g?.min, 8),
     nombre: g?.lado === "them" ? "" : nombrePublico(g?.nombre),
     asist: g?.lado === "them" ? "" : nombrePublico(g?.asist),
-    /* La foto del goleador (enlace firmado de Supabase) y su dorsal, para el
-       clip de gol de la página pública. Solo si el entrenador lo deja
-       activado en el panel de retransmitir; nunca del rival. */
-    foto: d?.fotos !== true || g?.lado === "them" ? "" : (/^https:\/\/[^\s"'<>]+$/.test(String(g?.foto || "")) ? String(g.foto).slice(0, 1500) : ""),
-    dorsal: g?.lado === "them" ? "" : txt(g?.dorsal, 4),
+    ...clipPublico(g, d?.fotos === true),
   }));
   return {
     v: 1,

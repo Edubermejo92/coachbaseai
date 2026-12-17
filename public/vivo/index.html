@@ -74,31 +74,10 @@
   .golazo .det { font-size: 17px; font-weight: 600; margin-top: 14px; line-height: 1.45; }
   .golazo .cerrar { font-size: 12px; font-weight: 600; margin-top: 18px; opacity: .75; }
   @keyframes entra { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
-  /* Clip de gol con la foto del goleador: la foto entra con un zum lento, el
-     dorsal grande detrás y el nombre sube desde abajo, como el vídeo de
-     presentación del jugador. 6 segundos, con la música de los vídeos. */
-  .clip { position: relative; width: 100%; max-width: 420px; aspect-ratio: 9 / 14; overflow: hidden; border-radius: 6px; background: var(--oscuro);
-    box-shadow: 0 20px 60px rgba(0,0,0,.5); animation: entra .45s cubic-bezier(.2, 1.4, .4, 1); }
-  .clip .foto { position: absolute; inset: 0; background-size: cover; background-position: center 25%; animation: kb 6s ease-out forwards; }
-  .clip .velo { position: absolute; inset: 0; background: linear-gradient(to top, rgba(5,15,32,.95) 0%, rgba(5,15,32,.35) 45%, rgba(5,15,32,0) 70%); }
-  .clip .num { position: absolute; right: 14px; top: 6px; font-size: 120px; font-weight: 800; line-height: 1; color: var(--verde); opacity: .9;
-    text-shadow: 0 4px 18px rgba(0,0,0,.5); animation: baja .6s .2s both cubic-bezier(.2, 1.3, .4, 1); font-variant-numeric: tabular-nums; }
-  .clip .txt { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 18px 16px; color: #fff; }
-  .clip .g { font-size: 54px; font-weight: 800; line-height: 1; color: var(--verde); animation: sube .5s .35s both; }
-  .clip .n { font-size: 26px; font-weight: 800; margin-top: 8px; animation: sube .5s .55s both; overflow-wrap: anywhere; }
-  .clip .m { font-size: 15px; font-weight: 600; margin-top: 8px; opacity: .85; animation: sube .5s .75s both; }
-  .clip .cerrar { font-size: 12px; margin-top: 12px; opacity: .6; }
-  /* Arriba a la izquierda: el escudo del equipo y el minuto del gol, grande. */
-  .clip .cab { position: absolute; left: 14px; top: 14px; display: flex; align-items: center; gap: 10px; animation: baja .7s .2s both cubic-bezier(.2, 1.3, .4, 1); }
-  .clip .cab .esc { width: 58px; height: 58px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden;
-    box-shadow: 0 4px 14px rgba(0,0,0,.45); }
-  .clip .cab .esc img { width: 84%; height: 84%; object-fit: contain; }
-  .clip .cab .esc .letra { color: var(--oscuro); font-weight: 800; font-size: 22px; }
-  .clip .cab .minuto { font-size: 40px; font-weight: 800; line-height: 1; color: #fff; text-shadow: 0 3px 12px rgba(0,0,0,.6); font-variant-numeric: tabular-nums; }
-  @keyframes kb { from { transform: scale(1.25); } to { transform: scale(1); } }
-  @keyframes sube { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
-  @keyframes baja { from { transform: translateY(-40px); opacity: 0; } to { transform: none; opacity: .9; } }
-  @media (prefers-reduced-motion: reduce) { .clip, .clip * { animation: none !important; } }
+  .capa cb-clip-gol { width:min(100%,440px,78dvh); cursor:pointer }
+  .repetir { display:block; font:inherit; font-size:13px; font-weight:700; color:var(--verde); cursor:pointer;
+    margin-top:7px; padding:9px 13px; border:1px solid #476477; border-radius:12px; background:#123249 }
+  .capa { overflow:auto }
   /* Cambios: en la lista, flecha verde el que entra y roja el que sale. */
   .lado { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 800; min-width: 0; }
   .lado.sale { color: var(--tenue); font-weight: 600; }
@@ -173,7 +152,8 @@
 <main id="app">
   <div class="aviso-pagina" id="cargando">…</div>
 </main>
-<div class="capa" id="capa" hidden></div>
+<div class="capa" id="capa" role="button" tabindex="0" hidden></div>
+<script src="/vivo/clip-gol.js"></script>
 <script>
 (() => {
   const API = "/.netlify/functions/airtable?res=vivo";
@@ -303,7 +283,7 @@
      solo deja sonar después de un toque en la página), y suena 6 segundos
      con un fundido al final. Con "Sonido" apagado no suena. */
   const MUSICA_CLIP = "/musica/coachbase-intro.mp3", DURA_CLIP = 6;
-  let musicaBuf = null, musicaPidiendo = false;
+  let musicaBuf = null, musicaPidiendo = false, musicaActual = null;
   const prepararMusica = async () => {
     if (musicaBuf || musicaPidiendo || !audio) return;
     musicaPidiendo = true;
@@ -314,6 +294,7 @@
     if (!sonido || !audio || !musicaBuf) return false;
     try {
       const src = audio.createBufferSource(), g = audio.createGain(), t0 = audio.currentTime;
+      musicaActual = src;
       src.buffer = musicaBuf;
       g.gain.setValueAtTime(0.0001, t0);
       g.gain.exponentialRampToValueAtTime(0.9, t0 + 0.15);
@@ -333,6 +314,8 @@
     const m = /^(\d+)(?:\s*\+\s*(\d+))?/.exec(e.min);
     return m ? Number(m[1]) * 1000 + Number(m[2] || 0) : -1;
   };
+  const repetir = {es:"Ver clip",en:"Watch clip",fr:"Voir le clip",de:"Clip ansehen",pt:"Ver clipe"}[lang];
+  const conClip = g => g?.lado === "us" && g.clipAprobado && (g.foto || g.fotoAsist) && customElements.get("cb-clip-gol");
   const jugadas = d => {
     const lista = [];
     const agregar = (e, icono, detalle) => lista.push({ min:e.min, icono, detalle });
@@ -341,7 +324,8 @@
       const equipo = propio ? d.nos : d.rival;
       agregar(g, "⚽", `<div class="${propio ? "gol" : ""}">${esc(gol)} · ${esc(equipo?.nombre)}</div>
         ${propio && g.nombre ? esc(g.nombre) : ""}
-        ${propio && g.asist ? `<small>${esc(t("assist",{n:g.asist}))}</small>` : ""}`);
+        ${propio && g.asist ? `<small>${esc(t("assist",{n:g.asist}))}</small>` : ""}
+        ${conClip(g) ? `<button class="repetir" type="button" data-gol="${esc(g.id)}">▶ ${repetir}</button>` : ""}`);
     }
     for (const c of d.tarjetas || []) {
       const [icono,nombre] = c.card === "roja" ? ["🟥",roja] : c.card === "azul" ? ["🟦",azul] : ["🟨",amarilla];
@@ -421,23 +405,23 @@
   setInterval(() => { if (!fallos && datos && $("min") && EN_JUEGO.includes(datos.estado)) $("min").textContent = `${minutoDe(datos)}′`; }, 1000);
 
   const mostrarGol = (g) => {
+    cerrarGol();
     const d = datos, nos = d.nos || {}, riv = d.rival || {};
     const A = d.casa !== false ? nos : riv, B = d.casa !== false ? riv : nos;
     const gA = d.casa !== false ? d.score.us : d.score.them, gB = d.casa !== false ? d.score.them : d.score.us;
     const nuestro = g.lado === "us";
     const capa = $("capa");
-    if (nuestro && g.foto) {
-      capa.innerHTML = `<div class="clip" role="img" aria-label="${esc(t("gooool"))} ${esc(g.nombre || "")}">
-        <div class="foto" style="background-image:url('${esc(g.foto)}')"></div><div class="velo"></div>
-        <div class="cab"><div class="esc">${escudoHTML(nos)}</div>${g.min ? `<div class="minuto">${esc(g.min)}′</div>` : ""}</div>
-        ${g.dorsal ? `<div class="num">${esc(g.dorsal)}</div>` : ""}
-        <div class="txt"><div class="g">${esc(t("gooool"))}</div><div class="n">${esc(g.nombre || nos.nombre)}</div>
-        <div class="m">${esc(`${A.nombre} ${gA}-${gB} ${B.nombre}`)}</div>
-        <div class="cerrar">${esc(t("tapClose"))}</div></div></div>`;
-      arreglarEscudos();
+    capa.setAttribute("aria-label",t("tapClose"));
+    capa.dataset.gol = g.id;
+    if (conClip(g)) {
+      const clip = document.createElement("cb-clip-gol");
+      const score = g.marcador || d.score;
+      clip.dataset.clip = JSON.stringify({ lang, gol:g, escudo:nos.escudo, local:A.nombre, visitante:B.nombre,
+        a:d.casa !== false ? score.us : score.them, b:d.casa !== false ? score.them : score.us });
+      capa.replaceChildren(clip);
       capa.hidden = false;
       clearTimeout(mostrarGol.tm);
-      mostrarGol.tm = setTimeout(() => { capa.hidden = true; }, DURA_CLIP * 1000 + 400);
+      mostrarGol.tm = setTimeout(cerrarGol, DURA_CLIP * 1000 + 400);
       if (!sonarMusica()) bocina();
       return;
     }
@@ -448,10 +432,27 @@
       <div class="cerrar">${esc(t("tapClose"))}</div></div>`;
     capa.hidden = false;
     clearTimeout(mostrarGol.tm);
-    mostrarGol.tm = setTimeout(() => { capa.hidden = true; }, 12000);
+    mostrarGol.tm = setTimeout(cerrarGol, 12000);
     bocina();
   };
-  $("capa").onclick = () => { $("capa").hidden = true; };
+  function cerrarGol() {
+    clearTimeout(mostrarGol.tm);
+    $("capa").hidden = true;
+    $("capa").replaceChildren();
+    if (musicaActual) { musicaActual.stop(); musicaActual = null; }
+  }
+  $("capa").onclick = cerrarGol;
+  document.addEventListener("keydown", e => {
+    if (!$("capa").hidden && (e.key === "Escape" || (e.target === $("capa") && ["Enter"," "].includes(e.key)))) {
+      e.preventDefault(); cerrarGol();
+    }
+  });
+  $("app").addEventListener("click", e => {
+    const boton = e.target.closest("[data-gol]");
+    if (!boton) return;
+    const g = datos?.goles?.find(g=>g.id === boton.dataset.gol);
+    if (conClip(g)) { mostrarGol(g); $("capa").focus(); }
+  });
 
   const mostrarCambio = (c) => {
     document.querySelectorAll(".rotulo").forEach((x) => x.remove());
@@ -468,8 +469,15 @@
   const recibir = (d) => {
     const nuevos = [];
     const mismo = d.partido === partidoVisto;
-    for (const g of d.goles || []) if (!vistos.has(g.id) && mismo && !primera) nuevos.push(g);
-    vistos = new Set((d.goles || []).map((g) => g.id));
+    // El gol ya figura en el marcador durante la revisión. Solo se celebra
+    // al resolverla, sin repetir el aviso ni el clip en cada consulta.
+    const resueltos = (d.goles || []).filter(g => !g.clipPendiente);
+    for (const g of resueltos) if (!vistos.has(g.id) && mismo && !primera) nuevos.push(g);
+    vistos = new Set(resueltos.map(g => g.id));
+    if (!$("capa").hidden) {
+      const actual = resueltos.find(g=>g.id === $("capa").dataset.gol);
+      if (!mismo || !actual || ($("capa").querySelector("cb-clip-gol") && !conClip(actual))) cerrarGol();
+    }
     const cambiosNuevos = (d.cambios || []).filter((c) => !vistosCambios.has(c.id) && mismo && !primera);
     vistosCambios = new Set((d.cambios || []).map((c) => c.id));
     partidoVisto = d.partido;
@@ -494,8 +502,7 @@
   const cerrar = existe => {
     cerrado = true;
     datos = null;
-    $("capa").hidden = true;
-    $("capa").replaceChildren();
+    cerrarGol();
     document.querySelectorAll(".rotulo").forEach(el => el.remove());
     document.title = "CoachBase AI";
     pagina(t(existe ? "gone" : "notFound"), t(existe ? "goneSub" : "notFoundSub"));

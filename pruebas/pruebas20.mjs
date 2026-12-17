@@ -98,12 +98,37 @@ await call("?res=retransmision-datos", { method: "POST", token: tEnt, body: { co
 dice("las tarjetas avisan, y el cambio no se repite", enviados.length === 2 && enviados.every((e) => e.titulo.startsWith("🟨 Tarjeta amarilla")) && enviados[0].titulo.endsWith("Hugo M."), JSON.stringify(enviados.map((e) => e.titulo)));
 r = await call(`?res=vivo&c=${codigo}`);
 dice("el público ve las tarjetas, solo con colores que existen", r.body.datos.tarjetas?.length === 2 && r.body.datos.tarjetas[1].card === "amarilla", JSON.stringify(r.body.datos.tarjetas));
-await call("?res=retransmision-datos", { method: "POST", token: tEnt, body: { codigo, datos: { ...gol1, fotos:true, goles: [{ ...gol1.goles[0], foto: "https://x.supabase.co/storage/v1/object/sign/f/j.jpg?token=t", dorsal: "7" },
-  { id: "gX", lado: "us", min: "50", nombre: "Otro", foto: "javascript:alert(1)" }, { id: "gR", lado: "them", min: "51", foto: "https://x/y.jpg" }] } } });
+await call("?res=retransmision-datos", { method: "POST", token: tEnt, body: { codigo, datos: { ...gol1, fotos:true, goles: [{ ...gol1.goles[0], clipAprobado:true, foto: "https://x.supabase.co/storage/v1/object/sign/f/j.jpg?token=t", dorsal: "7" },
+  { id: "gX", lado: "us", min: "50", nombre: "Otro", clipAprobado:true, foto: "javascript:alert(1)" }, { id: "gR", lado: "them", min: "51", clipAprobado:true, foto: "https://x/y.jpg" }] } } });
 r = await call(`?res=vivo&c=${codigo}`);
 const gs = r.body.datos.goles || [];
 dice("el goleador lleva su foto y dorsal para el clip", gs[0]?.foto?.startsWith("https://") && gs[0]?.dorsal === "7", JSON.stringify(gs[0]));
 dice("una foto que no es https no pasa, y el rival nunca lleva foto", gs[1]?.foto === "" && gs[2]?.foto === "", JSON.stringify(gs.slice(1)));
+
+/* El marcador puede llegar antes que la aprobación, sin una segunda notificación. */
+enviados = [];
+const clip = { ...gol1.goles[0], foto:"https://example.org/gol.jpg", fotoAsist:"https://example.org/asist.jpg",
+  dorsal:"9", dorsalAsist:"7", marcador:{us:1, them:0} };
+async function actualizarClip(cambios, fotos=true) {
+  const datos = {...gol1, fotos, goles:[{...clip, ...cambios}]};
+  await call("?res=retransmision-datos",{method:"POST",token:tEnt,body:{codigo,datos}});
+  return (await call(`?res=vivo&c=${codigo}`)).body.datos.goles[0];
+}
+const pendiente = await actualizarClip({clipPendiente:true});
+dice("durante la revisión se publica el gol sin imágenes", pendiente.clipPendiente && !pendiente.foto && !pendiente.fotoAsist);
+const sinConfirmar = await actualizarClip({});
+dice("activar fotos no basta para publicarlas", !sinConfirmar.foto && !sinConfirmar.fotoAsist);
+const aprobado = await actualizarClip({clipAprobado:true});
+dice("se publican ambas fotos y se conserva el marcador del gol", aprobado.foto===clip.foto && aprobado.fotoAsist===clip.fotoAsist && aprobado.dorsalAsist==="7" && aprobado.marcador.us===1);
+const soloPase = await actualizarClip({clipAprobado:true, foto:""});
+dice("se puede compartir solo la asistencia", !soloPase.foto && soloPase.fotoAsist===clip.fotoAsist);
+const sinPase = await actualizarClip({clipAprobado:true, asist:""});
+dice("si no hubo asistencia no se muestra su foto", !sinPase.fotoAsist && !sinPase.dorsalAsist);
+const sinNombre = await actualizarClip({clipAprobado:true, nombre:"Nº 9"});
+dice("el modo dorsal no admite fotos", !sinNombre.foto && !sinNombre.fotoAsist);
+const apagado = await actualizarClip({clipAprobado:true},false);
+dice("al apagar fotos se retiran ambas imágenes", !apagado.foto && !apagado.fotoAsist);
+dice("revisar el clip no duplica el aviso de gol", enviados.length===0);
 
 /* ---- dentro de la app: el directo del equipo, sin enlace ---- */
 r = await call("?res=retransmision&team=recSEN", { token: tEnt });

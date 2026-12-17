@@ -1,6 +1,12 @@
 // Una entrada por mejora visible. La fecha es la del cambio en la rama de
 // producción. Los textos se conservan al publicar versiones posteriores.
 export const historial = [
+  { fecha: "2026-12-16", version: "3.25.13",
+    es: "Activa las fotos del gol y la asistencia en Retransmitir. Revisa el clip y elige qué fotos compartir. Las familias pueden volver a verlo desde el gol.",
+    en: "Enable photos for goals and assists in live coverage. Preview the clip and choose which photos to share. Families can replay it from the goal.",
+    fr: "Activez les photos du buteur et du passeur dans le direct. Vérifiez le clip et choisissez les photos à partager. Les familles peuvent le revoir depuis le but.",
+    de: "Aktiviere Fotos für Tore und Vorlagen im Liveticker. Prüfe den Clip und wähle die Fotos aus. Familien können ihn beim Tor erneut ansehen.",
+    pt: "Ativa as fotos do golo e da assistência na transmissão. Revê o clipe e escolhe as fotos a partilhar. As famílias podem voltar a vê-lo no lance do golo." },
   { fecha: "2026-12-16", version: "3.25.12",
     es: "En Inicio, la cuenta del club puede elegir una categoría para ver su plantilla, calendario y resultados. Elige «Todo el club» para volver al resumen general.",
     en: "On Home, club accounts can select a team to see its squad, fixtures and results. Choose Whole club to return to the overview.",
