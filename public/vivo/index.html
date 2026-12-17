@@ -322,14 +322,15 @@
     for (const g of d.goles || []) {
       const propio = g.lado === "us";
       const equipo = propio ? d.nos : d.rival;
-      agregar(g, "⚽", `<div class="${propio ? "gol" : ""}">${esc(gol)} · ${esc(equipo?.nombre)}</div>
-        ${propio && g.nombre ? esc(g.nombre) : ""}
-        ${propio && g.asist ? `<small>${esc(t("assist",{n:g.asist}))}</small>` : ""}
+      const autor = propio && g.nombre;
+      agregar(g, "⚽", `<div class="${propio ? "gol" : ""}">${esc(autor || equipo?.nombre)}</div>
+        <small>${esc(gol)}${autor ? " · " + esc(equipo?.nombre) : ""}</small>
+        ${propio && g.asist ? `<small>👟 ${esc(t("assist",{n:g.asist}))}</small>` : ""}
         ${conClip(g) ? `<button class="repetir" type="button" data-gol="${esc(g.id)}">▶ ${repetir}</button>` : ""}`);
     }
     for (const c of d.tarjetas || []) {
       const [icono,nombre] = c.card === "roja" ? ["🟥",roja] : c.card === "azul" ? ["🟦",azul] : ["🟨",amarilla];
-      agregar(c,icono,`${esc(nombre)}<small>${esc(c.nombre)}</small>`);
+      agregar(c,icono,c.nombre ? `${esc(c.nombre)}<small>${esc(nombre)}</small>` : esc(nombre));
     }
     for (const c of d.cambios || []) {
       agregar(c,"⇄",`${esc(t("sub"))}

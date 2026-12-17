@@ -76,8 +76,8 @@ customElements.define("cb-clip-gol", class extends HTMLElement {
       nodo(texto,"small",rol);
       nodo(texto,"strong",nombre || "—");
     }
-    jugador(marca,gol.nombre,gol.foto,gol.dorsal);
-    if (gol.asist) jugador(pase,gol.asist,gol.fotoAsist,gol.dorsalAsist);
+    jugador("⚽ "+marca,gol.nombre,gol.foto,gol.dorsal);
+    if (gol.asist) jugador("👟 "+pase,gol.asist,gol.fotoAsist,gol.dorsalAsist);
     nodo(pie,"span",local);
     nodo(pie,"b",a+" – "+b);
     nodo(pie,"span",visitante);

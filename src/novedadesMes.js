@@ -1,6 +1,12 @@
 // Una entrada por mejora visible. La fecha es la del cambio en la rama de
 // producción. Los textos se conservan al publicar versiones posteriores.
 export const historial = [
+  { fecha: "2026-12-17", version: "3.25.14",
+    es: "Desde el marcador puedes finalizar la primera parte, empezar la segunda y cerrar el directo. Junto a cada jugador verás sus goles, asistencias y tarjetas.",
+    en: "End the first half, start the second half and end live coverage from the scoreboard. See goals, assists and cards next to each player.",
+    fr: "Depuis le tableau de score, terminez la première mi-temps, démarrez la seconde ou terminez le direct. Les buts, passes décisives et cartons figurent à côté de chaque joueur.",
+    de: "Beende die erste Halbzeit, starte die zweite oder beende die Übertragung direkt an der Anzeigetafel. Tore, Vorlagen und Karten stehen neben jedem Spieler.",
+    pt: "No marcador, podes terminar a primeira parte, iniciar a segunda e terminar a transmissão. Vê os golos, as assistências e os cartões junto de cada jogador." },
   { fecha: "2026-12-16", version: "3.25.13",
     es: "Activa las fotos del gol y la asistencia en Retransmitir. Revisa el clip y elige qué fotos compartir. Las familias pueden volver a verlo desde el gol.",
     en: "Enable photos for goals and assists in live coverage. Preview the clip and choose which photos to share. Families can replay it from the goal.",

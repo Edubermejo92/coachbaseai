@@ -7,5 +7,39 @@ const textos = {
 };
 export function textoDirecto(lang) {
   const [sinDatos, enviando, ok, cola, baja, publico, fotos, pausa, error, reintentar] = textos[lang] || textos.es;
-  return { sinDatos, enviando, ok, cola, baja, publico, fotos, pausa, error, reintentar };
+  const [finPrimera, segunda, finalizar, reanudar, confirmarFin, asistencia] = controles[lang] || controles.es;
+  return { finPrimera, segunda, finalizar, reanudar, confirmarFin, asistencia, sinDatos, enviando, ok, cola, baja, publico, fotos, pausa, error, reintentar };
+}
+
+const controles = {
+  es: ["Finalizar primera parte","Empezar segunda parte","Finalizar retransmisión","Reanudar retransmisión","¿Finalizar la retransmisión? Se detendrá el reloj y las familias verán el resultado final. El enlace seguirá disponible.","Asistencia"],
+  en: ["End first half","Start second half","End broadcast","Resume broadcast","End the broadcast? The clock will stop and families will see the final score. The link will stay available.","Assist"],
+  fr: ["Terminer la première mi-temps","Démarrer la seconde mi-temps","Terminer le direct","Reprendre le direct","Terminer le direct ? Le chrono s’arrêtera et les familles verront le score final. Le lien restera disponible.","Passe décisive"],
+  de: ["Erste Halbzeit beenden","Zweite Halbzeit starten","Übertragung beenden","Übertragung fortsetzen","Übertragung beenden? Die Uhr stoppt und die Familien sehen den Endstand. Der Link bleibt verfügbar.","Vorlage"],
+  pt: ["Terminar a primeira parte","Iniciar a segunda parte","Terminar transmissão","Retomar transmissão","Terminar a transmissão? O relógio vai parar e as famílias verão o resultado final. O link continuará disponível.","Assistência"],
+};
+
+// El id numérico depende del orden de la plantilla. Para actas antiguas,
+// solo recuperar la marca si el nombre y el dorsal identifican a una persona.
+export function marcasDelPartido(events, players) {
+  const porJugador = new Map();
+  function sumar(tipo, rec, nombre, dorsal) {
+    const lista = players.filter(p => rec ? p.rec === rec :
+      p.n === nombre && dorsal != null && String(p.d) === String(dorsal));
+    if (lista.length !== 1) return;
+    const id = lista[0].id;
+    if (!porJugador.has(id)) porJugador.set(id, new Map());
+    const marcas = porJugador.get(id);
+    marcas.set(tipo, (marcas.get(tipo) || 0) + 1);
+  }
+  for (const e of events) {
+    if (e.staff) continue;
+    if (e.type === "gol") {
+      sumar("gol", e.jugadorRec, e.player, e.dorsal);
+      if (e.asist) sumar("asist", e.asistRec, e.asist, e.asistDorsal);
+    } else if (e.type === "tarjeta") {
+      sumar(e.card || "amarilla", e.jugadorRec, e.player, e.dorsal);
+    }
+  }
+  return porJugador;
 }

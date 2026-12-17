@@ -1,7 +1,7 @@
 import PreviaGol, { tituloFotos } from "./PreviaGol.jsx";
 import InicioClub from "./InicioClub.jsx";
 import { categoriasInicio } from "./inicioClubDatos.js";
-import { textoDirecto } from "./directo.js";
+import { textoDirecto, marcasDelPartido } from "./directo.js";
 import BalonParado from "./BalonParado.jsx";
 import PartidosBalance, { DesgloseBalance } from "./PartidosBalance.jsx";
 import BarraPizarra from "./BarraPizarra.jsx";
@@ -11849,7 +11849,7 @@ function DirectoEquipo({ teamRec, demo, nombreNos, lang, t }) {
       {ultimo && d.estado !== "previa" && (
         <div className="mt-2 text-xs truncate" style={{ color: "rgba(255,255,255,.8)" }}>
           ⚽ {ultimo.min ? `${ultimo.min}′ ` : ""}
-          {ultimo.lado === "them" ? t("vf.goalOf").replace("{x}", d.rival?.nombre || "") : `${ultimo.nombre || ""}${ultimo.asist ? ` (${t("mt.assistShort")} ${ultimo.asist})` : ""}`}
+          {ultimo.lado === "them" ? t("vf.goalOf").replace("{x}", d.rival?.nombre || "") : `${ultimo.nombre || ""}${ultimo.asist ? ` · 👟 ${t("mt.assistShort")} ${ultimo.asist}` : ""}`}
         </div>
       )}
       <a href={vivo.codigo === "demo" ? `/vivo/?demo=1&lang=${lang}` : `/vivo/?c=${vivo.codigo}&lang=${lang}`} target="_blank" rel="noopener noreferrer"
@@ -16185,7 +16185,10 @@ export default function App() {
     setRunning(!!enMarcha);
     setSecs(n);
   };
-  const alternarReloj = () => (running ? ponerReloj(calcSecs(), false) : ponerReloj(calcSecs(), true));
+  const alternarReloj = () => {
+    if (enDescanso && !running) setEnDescanso(false);
+    ponerReloj(calcSecs(), !running);
+  };
   const [half, setHalf] = useState(1);
   /* Qué parte está en curso -1ª, 2ª, prórroga 1/2 o penaltis-. "half" sigue
      siendo el número de parte cronometrada (1-4) que usan los cálculos del
@@ -16404,7 +16407,7 @@ export default function App() {
     if (k === periodo) return;
     const p = PERIODOS.find((x) => x.k === k);
     setPeriodo(k);
-    if (k === "pen") { ponerReloj(calcSecs(), false); setEvPick(null); }
+    if (k === "pen") { setEnDescanso(false); ponerReloj(calcSecs(), false); setEvPick(null); }
     else { setHalf(p.n); ponerReloj(0, false); setMatchCfg((c) => ({ ...c, added: 0 })); setEvPick(null); setEnDescanso(false); }
     setEvents((e) => [{ min: p.n || minute || 1, disp: p.n ? String((p.n - 1) * (p.n <= 2 ? matchCfg.halfMin : ET_HALF_MIN)) : dispAbs, type: "periodo", player: null, pid: null, dorsal: null, half: p.n || half, periodoNombre: p.name[lang] || p.name.es }, ...e]);
   };
@@ -16461,7 +16464,7 @@ export default function App() {
     if (onceInicial) setLineup(onceInicial);
     setEvents([]); setScore({ us: 0, them: 0 }); setTandasUsadas(0); setEnDescanso(false);
     setOnceInicial(null); setActaGuardada(false); setAsistPend(null);
-    if (vivo?.codigo) setVivo({ ...vivo, final: false, clips:{} });
+    if (vivo?.codigo) setVivo({ ...vivo, final: false, cierre:undefined, clips:{} });
     ponerReloj(0, false); setHalf(1); setPeriodo("p1");
     setMatchCfg((c) => ({ ...c, added: 0 }));
     avisadoRef.current = "";
@@ -16530,7 +16533,7 @@ export default function App() {
   const [asistPend, setAsistPend] = useState(null);
   const addEvent = (type, player, extra = {}) => {
     const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
-    setEvents((e) => [{ id, min: minute || 1, disp: dispAbs, type, player: player?.n || null, pid: player?.id ?? null, dorsal: player?.d ?? null, half, ...extra }, ...e]);
+    setEvents((e) => [{ id, min: minute || 1, disp: dispAbs, type, player: player?.n || null, pid: player?.id ?? null, jugadorRec: player?.rec, dorsal: player?.d ?? null, half, ...extra }, ...e]);
     if (type === "gol") setScore((s) => ({ ...s, us: s.us + 1 }));
     if (type === "golRival") setScore((s) => ({ ...s, them: s.them + 1 }));
     setEvPick(null);
@@ -16538,7 +16541,7 @@ export default function App() {
        opcional y el gol ya cuenta; si nadie toca nada, se queda sin asistencia. */
     if (type === "gol" && player) setAsistPend({
       id, pid:player.id, codigo:vivo?.codigo,
-      previa:vivo?.fotos === true && vivo?.nombres !== "dorsal",
+      previa:!vivo?.final && vivo?.fotos === true && vivo?.nombres !== "dorsal",
       goleador:player,
     });
   };
@@ -16551,7 +16554,7 @@ export default function App() {
       setVivo({...vivo, clips:{...vivo.clips, [p.id]:clip}});
     }
     if (!p || !q) return;
-    setEvents((es) => es.map((e) => (e.id === p.id ? { ...e, asist: q.n, asistDorsal: q.d ?? null, asistPid: q.id } : e)));
+    setEvents((es) => es.map((e) => (e.id === p.id ? { ...e, asist: q.n, asistDorsal: q.d ?? null, asistPid: q.id, asistRec: q.rec } : e)));
   };
 
   /* ================= RETRANSMISIÓN EN DIRECTO =================
@@ -16574,6 +16577,25 @@ export default function App() {
   const [reenvio, setReenvio] = useState(0);
   const [errorBaja, setErrorBaja] = useState(false);
   const directo = textoDirecto(lang);
+  const marcas = useMemo(() => marcasDelPartido(events, players), [events, players]);
+  const iconosJugador = (p, campo = false) => {
+    const lista = marcas.get(p.id);
+    if (!lista) return null;
+    return (
+      <span className={campo
+        ? "absolute top-full left-1/2 -translate-x-1/2 -mt-1 flex items-center justify-center rounded-full bg-slate-950 text-white text-[10px] px-1 py-0.5 gap-0.5 pointer-events-none"
+        : "inline-flex items-center gap-1 flex-wrap text-sm"}
+        style={{lineHeight:1.15}}>
+        {Array.from(lista, ([tipo, n]) => {
+          const [icono, texto] = tipo === "gol" ? ["⚽", nombreEvento("gol", lang)]
+            : tipo === "asist" ? ["👟", directo.asistencia]
+            : [CARD_TIPOS.find(c=>c.k===tipo)?.icon || "🟦", cardNombre(tipo, lang) || nombreEvento("tarjeta", lang)];
+          const etiqueta = n > 1 ? texto + " ×" + n : texto;
+          return <span key={tipo} role="img" aria-label={etiqueta} title={etiqueta} className="whitespace-nowrap font-bold">{icono}{n > 1 && n}</span>;
+        })}
+      </span>
+    );
+  };
   const envioVivo = useRef(Promise.resolve());
   const setVivo = (v) => {
     if (equipoActivo.current !== vivoKey) return;
@@ -16588,23 +16610,23 @@ export default function App() {
   /* urlPublica: en la app nativa el origen es capacitor://localhost, que no
      abre nadie; el enlace que se comparte tiene que ser el de la web. */
   const urlVivo = vivo?.codigo ? urlPublica(`/vivo/?${vivo.codigo === "demo" ? "demo=1" : `c=${vivo.codigo}`}`) : "";
-  const nombreVivo = (n, d) => {
-    const modo = vivo?.nombres || "inicial";
+  const nombreVivo = (n, d, modo = vivo?.nombres) => {
     if (modo === "dorsal") return d != null && d !== "" ? `Nº ${d}` : "";
     const txt = String(n || "").trim();
     if (!txt) return "";
     const [nom, ...resto] = txt.split(/\s+/);
     return resto.length ? `${nom} ${resto[0].charAt(0)}.` : nom;
   };
-  const datosVivo = () => {
+  const datosVivo = (modo = vivo?.nombres, cerrar = false) => {
     const r = relojRef.current;
-    const fotos = vivo?.fotos === true && vivo?.nombres !== "dorsal";
+    const fotos = vivo?.fotos === true && modo !== "dorsal" && !cerrar;
+    const nombre = (n,d) => nombreVivo(n,d,modo);
     const goles = [...events].reverse().filter((e) => e.type === "gol" || e.type === "golRival").map((e, i) => ({
       id: e.id || `${e.half}-${e.disp}-${i}`,
       lado: e.type === "gol" ? "us" : "them",
       min: String(e.disp || e.min || ""),
-      nombre: e.type === "gol" ? nombreVivo(e.player, e.dorsal) : "",
-      asist: e.type === "gol" && e.asist ? nombreVivo(e.asist, e.asistDorsal) : "",
+      nombre: e.type === "gol" ? nombre(e.player, e.dorsal) : "",
+      asist: e.type === "gol" && e.asist ? nombre(e.asist, e.asistDorsal) : "",
       // El marcador no espera a la previsualización. El servidor solo
       // recibe las imágenes concretas que se han confirmado en el diálogo.
       ...(e.type === "gol" && fotos && vivo.clips?.[e.id]
@@ -16616,13 +16638,13 @@ export default function App() {
     const cambios = [...events].reverse().filter((e) => e.type === "cambio").map((e, i) => ({
       id: e.id || `c${e.half}-${e.disp}-${i}`,
       min: String(e.disp || e.min || ""),
-      entra: nombreVivo(e.player, e.dorsal),
-      sale: e.sale ? nombreVivo(e.sale, e.saleDorsal) : "",
+      entra: nombre(e.player, e.dorsal),
+      sale: e.sale ? nombre(e.sale, e.saleDorsal) : "",
     }));
     const tarjetas = [...events].reverse().filter((e) => e.type === "tarjeta").map((e, i) => ({
       id: e.id || `t${e.half}-${e.disp}-${i}`,
       min: String(e.disp || e.min || ""),
-      nombre: e.staff ? String(e.player || "") : nombreVivo(e.player, e.dorsal),
+      nombre: e.staff ? String(e.player || "") : nombre(e.player, e.dorsal),
       card: e.card === "roja" || e.card === "doble" ? "roja" : e.card === "azul" ? "azul" : "amarilla",
     }));
     const empezado = running || secs > 0 || events.length > 0;
@@ -16678,7 +16700,32 @@ export default function App() {
     document.addEventListener("visibilitychange", cambio);
     return () => document.removeEventListener("visibilitychange", cambio);
   }, [notisOk]);
-  const vivoFirma = vivo?.codigo && vivo.codigo !== "demo" ? JSON.stringify(datosVivo()) : "";
+  // El resultado final se conserva aunque se siga editando el acta local.
+  // Los clips quedan fuera de la copia para poder retirar las fotos después.
+  const finalizarDirecto = () => {
+    const base = calcSecs();
+    ponerReloj(base, false);
+    const guardar = modo => {
+      const d = datosVivo(modo, true);
+      return {...d, estado:"final", reloj:{...d.reloj, base, desde:null}};
+    };
+    setVivo({...vivo, final:true, cierre:{
+      dorsal:guardar("dorsal"),
+      inicial:vivo.nombres !== "dorsal" ? guardar("inicial") : undefined,
+    }});
+  };
+  const alternarDirecto = () => {
+    if (vivo.final) setVivo({...vivo, final:false, cierre:undefined});
+    else if (window.confirm(directo.confirmarFin)) finalizarDirecto();
+  };
+  const datosParaEnviar = () => {
+    if (!vivo.final || !vivo.cierre) return datosVivo();
+    const d = vivo.cierre[vivo.nombres || "inicial"] || vivo.cierre.dorsal;
+    if (!vivo.fotos || d === vivo.cierre.dorsal) return d;
+    return {...d, fotos:true, goles:d.goles.map(g => vivo.clips?.[g.id]
+      ? {...g, ...vivo.clips[g.id], clipAprobado:true} : g)};
+  };
+  const vivoFirma = vivo?.codigo && vivo.codigo !== "demo" ? JSON.stringify(datosParaEnviar()) : "";
   useEffect(() => {
     if (!vivoFirma || !vivo?.codigo) return;
     // Enviar en orden para que una respuesta lenta no sobrescriba el último gol.
@@ -26842,7 +26889,7 @@ export default function App() {
                 </div>
                 <Interruptor AC={AC} on={vivo.fotos === true} onChange={(v) => setVivo({ ...vivo, fotos:v, clips:{} })} label={tituloFotos(lang)} />
               </div>}
-              <button onClick={() => setVivo({ ...vivo, final: !vivo.final })} className={`${btn} border w-full mt-3`}
+              <button onClick={alternarDirecto} className={`${btn} border w-full mt-3`}
                 style={{ borderColor: vivo.final ? C.green : C.line, color: vivo.final ? C.green : C.chalk }}>
                 {vivo.final ? t("vv.finalOn") : t("vv.final")}
               </button>
@@ -26901,12 +26948,13 @@ export default function App() {
           <button onClick={() => { setVivoMsg(""); setVivoAbierto(true); }}
             className="w-full -mt-1 mb-3 flex items-center gap-3 rounded-lg px-3 py-2.5 text-left border"
             style={vivo?.codigo
-              ? { borderColor: C.green, background: C.green, color: "#fff" }
+              ? { borderColor: vivo.final ? C.line : C.green, background: vivo.final ? "#334155" : C.green, color: "#fff" }
               : { borderColor: AC, background: `${AC}12`, color: C.chalk }}>
-            {vivo?.codigo && <span className="w-2.5 h-2.5 rounded-full animate-pulse shrink-0" style={{ background: "#fff" }} />}
+            {vivo?.codigo && !vivo.final && <span className="w-2.5 h-2.5 rounded-full animate-pulse shrink-0" style={{ background: "#fff" }} />}
             <span className="flex-1 min-w-0">
               <span className="block font-display uppercase tracking-wide text-sm font-semibold" style={{ color: vivo?.codigo ? "#fff" : AC }}>
-                {vivo?.codigo ? vivo.final ? t("vf.final") : esDemoVivo || vivoSync === "ok" ? t("vv.liveBig") : directo[vivoSync] || directo.enviando : t("vv.btnBig")}
+                {!vivo?.codigo ? t("vv.btnBig") : !esDemoVivo && vivoSync !== "ok"
+                  ? directo[vivoSync] || directo.enviando : vivo.final ? t("vf.final") : t("vv.liveBig")}
                 {vivo?.codigo && (vivoSync === "error" || vivoSync === "cola") ? " · ⚠" : ""}
               </span>
               <span className="block text-[11px] truncate" style={{ color: vivo?.codigo ? "rgba(255,255,255,.85)" : C.dim }}>
@@ -27014,15 +27062,11 @@ export default function App() {
                   className="px-2 py-1 rounded-lg border text-xs font-display tabular-nums" style={{ borderColor: C.line, color: C.dim }}>−1′</button>
               </div>
             )}
-            <button onClick={alternarReloj} className="font-display uppercase tracking-wider px-6 py-2.5 rounded-lg font-semibold" style={{ background: running ? C.red : AC, color: C.sobre }}>{running ? "❚❚" : "▶"}</button>
-            {/* Descanso: para el reloj y lo deja anotado. Cambiar de parte es
-                otra cosa -se hace al salir del vestuario, con el selector-. */}
-            {can("events") && (
-              <button onClick={alternarDescanso}
-                className="font-display uppercase tracking-wider px-4 py-2.5 rounded-lg border text-sm"
-                style={{ borderColor: enDescanso ? C.warn : C.line, background: enDescanso ? `${C.warn}1A` : "transparent", color: enDescanso ? C.warn : C.chalk }}>
-                {enDescanso ? t("mt.breakOn") : t("mt.break")}
-              </button>
+            {enDescanso && periodo === "p1" && can("events") ? (
+              <button onClick={alternarDescanso} className="px-3 py-2.5 rounded-lg border font-semibold text-sm"
+                style={{borderColor:C.warn,color:C.warn}}>{t("vf.half")} ✕</button>
+            ) : (
+              <button onClick={alternarReloj} className="font-display uppercase tracking-wider px-6 py-2.5 rounded-lg font-semibold" style={{ background: running ? C.red : AC, color: C.sobre }}>{running ? "❚❚" : "▶"}</button>
             )}
             {/* En el banquillo se corrige sobre la pizarra en mitad del partido.
                 El reloj y los eventos siguen vivos al cambiar de pestaña, así
@@ -27045,6 +27089,29 @@ export default function App() {
           </div>
         )}
 
+        {(can("events") || esDemo) && (
+          <div className="flex flex-wrap justify-center gap-2 mt-3">
+            {can("events") && periodo !== "pen" && !vivo?.final && (
+              <button onClick={() => {
+                if (periodo === "p1" && enDescanso) { irAPeriodo("p2"); ponerReloj(0,true); }
+                else alternarDescanso();
+              }} className="flex-1 min-w-32 max-w-xs min-h-12 px-2 py-2 rounded-xl border text-sm leading-tight font-semibold"
+                style={{borderColor:enDescanso ? AC : C.line, background:enDescanso ? AC : C.panel2, color:enDescanso ? C.sobre : C.chalk}}>
+                {periodo === "p1" ? <>
+                  <span aria-hidden="true" style={{color:enDescanso ? C.sobre : C.warn}}>{enDescanso ? "▶ " : "Ⅱ "}</span>
+                  {enDescanso ? directo.segunda : directo.finPrimera}
+                </> : enDescanso ? t("mt.breakOn") : t("mt.break")}
+              </button>
+            )}
+            {vivo?.codigo && (
+              <button onClick={alternarDirecto} className="flex-1 min-w-32 max-w-xs min-h-12 px-2 py-2 rounded-xl border text-sm leading-tight font-semibold"
+                style={{borderColor:vivo.final ? AC : C.red, background:vivo.final ? C.panel2 : C.panel, color:C.chalk}}>
+                <span aria-hidden="true" style={{color:vivo.final ? AC : C.red}}>{vivo.final ? "▶ " : "■ "}</span>
+                {vivo.final ? directo.reanudar : directo.finalizar}
+              </button>
+            )}
+          </div>
+        )}
         {can("events") && periodo !== "pen" && (
           <div className="mt-3 text-center text-[11px] leading-relaxed" style={{ color: C.dim }}>{t("mt.bgHint")}</div>
         )}
@@ -27102,7 +27169,9 @@ export default function App() {
                 <button onClick={() => setJugadorAccion(abierto ? null : p.id)}
                   className="w-full flex items-center gap-2 px-2.5 py-2 text-left min-h-11">
                   <span className="font-display text-sm tabular-nums w-6 shrink-0" style={{ color: AC }}>{p.d}</span>
-                  <span className="flex-1 min-w-0 truncate text-sm" style={{ color: grupo === "fuera" ? C.dim : C.chalk }}>{p.n}</span>
+                  <span className="flex-1 min-w-0 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm" style={{ color: grupo === "fuera" ? C.dim : C.chalk }}>
+                    <span className="truncate">{p.n}</span>{iconosJugador(p)}
+                  </span>
                   {/* Quién ha entrado y quién ha salido, con el minuto, todo
                       el partido. */}
                   {entro.has(p.id) && (
@@ -27539,6 +27608,7 @@ export default function App() {
                               }}
                               title={p ? `${p.d} ${p.n} · ${s.label}${entro.has(p.id) ? ` · ↑ ${entro.get(p.id)}′` : ""}` : s.label}>
                               {p ? p.d : "+"}
+                              {p && iconosJugador(p, true)}
                               {/* Quien ha entrado en el partido lleva su flecha
                                   todo el rato, no solo durante la animación. */}
                               {p && entro.has(p.id) && (
@@ -27672,7 +27742,8 @@ export default function App() {
           {events.map((e, i) => (
             <div key={i} className="flex items-center gap-2 text-sm border-b pb-2 last:border-0" style={{ borderColor: C.line, color: C.chalk }}>
               <span className="font-display text-lg w-16 shrink-0" style={{ color: AC }}>{e.disp || e.min}'</span>
-              <span className="flex-1 min-w-0">{descEvento(e, lang)}</span>
+              <span className="flex-1 min-w-0">{e.type === "gol" ? <>⚽ {nombreEvento("gol", lang)}{e.player && " · " + e.player}
+                {e.asist && <span className="block text-xs mt-1">👟 {directo.asistencia} · {e.asist}</span>}</> : descEvento(e, lang)}</span>
               {/* Lo mal apuntado se quita de aquí: en un partido se toca el
                   botón que no era, y hasta ahora no había forma de deshacerlo. */}
               {can("events") && (
@@ -27688,7 +27759,7 @@ export default function App() {
         {/* Cerrar el acta se hacía solo desde Análisis, y el partido se acaba
             aquí. Sin esto había que acordarse de cambiar de pantalla, y lo que
             no se guarda no aparece luego en Estadísticas. */}
-        <button onClick={() => { guardarEnHistorico(); setActaGuardada(true); if (vivo?.codigo && !vivo.final) setVivo({ ...vivo, final: true }); pedirResena("partido", session); }} disabled={events.length === 0}
+        <button onClick={() => { guardarEnHistorico(); setActaGuardada(true); if (vivo?.codigo && !vivo.final) finalizarDirecto(); pedirResena("partido", session); }} disabled={events.length === 0}
           className="w-full min-h-12 rounded-lg font-display uppercase tracking-wide font-semibold disabled:opacity-40"
           style={{ background: actaGuardada ? C.panel2 : AC, color: actaGuardada ? C.dim : C.sobre, border: `1px solid ${actaGuardada ? C.line : AC}` }}>
           {actaGuardada ? t("mt.closeActaSaved") : t("mt.closeActaBtn")}
