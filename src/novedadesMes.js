@@ -1,6 +1,12 @@
 // Una entrada por mejora visible. La fecha es la del cambio en la rama de
 // producción. Los textos se conservan al publicar versiones posteriores.
 export const historial = [
+  { fecha: "2026-12-18", version: "3.25.18",
+    es: "Marca sesiones y plantillas con la estrella. En Entrenamiento, abre Favoritos para ver los ejercicios y los tiempos sin cambiar tu borrador.",
+    en: "Star sessions and templates. Open Favourites in Training to see drills and timings without changing your draft.",
+    fr: "Marquez vos séances et modèles avec l’étoile. Dans Entraînement, ouvrez Favoris pour consulter les exercices et les durées sans modifier votre brouillon.",
+    de: "Markiere Einheiten und Vorlagen mit dem Stern. Unter Training findest du in den Favoriten Übungen und Zeiten, ohne deinen Entwurf zu ändern.",
+    pt: "Marca sessões e modelos com a estrela. Em Treino, abre Favoritos para veres os exercícios e os tempos sem alterares o rascunho." },
   { fecha: "2026-12-18", version: "3.25.17",
     es: "Desde Mi cuenta puedes descargar tus datos en PDF y elegir si incluyes la información deportiva disponible para tu perfil.",
     en: "Download your data as a PDF from My account and choose whether to include the sports records available to your profile.",

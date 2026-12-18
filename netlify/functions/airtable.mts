@@ -1,3 +1,4 @@
+import { favoritosEntreno, marcarEntreno, limpiarFavoritosEntreno } from "../lib/favoritos-entreno.mts";
 import { opcionesRffm, vinculoRffm, sincronizarRffm } from "../lib/rffm.mts";
 import { conCors } from "../lib/cors.mts";
 import { anotarCuentaBorrada, cuentaBorrada } from "../lib/cuentas-borradas.mts";
@@ -2458,6 +2459,34 @@ const atender = async (req: Request) => {
       return j(out, out.ok ? 200 : 400);
     }
 
+    if (res === "favoritos-entreno") {
+      const equipo = url.searchParams.get("team") || "";
+      if (!sesion?.id || esSoloLecturaSesion || !ES_REC.test(equipo) || !(await puedeEquipo(equipo))) {
+        return j({error:"no_autorizado"},403);
+      }
+      const usuario = String(sesion.id);
+      try {
+        if (req.method === "GET") return j({ids:await favoritosEntreno(usuario,equipo)});
+        if (req.method !== "POST") return j({error:"metodo"},405);
+        const b = await req.json().catch(()=>null);
+        if (typeof b?.rec !== "string" || !ES_REC.test(b.rec) || typeof b.marcado !== "boolean") {
+          return j({error:"datos"},400);
+        }
+        // Quitar una marca es posible incluso si ya no existe el entrenamiento.
+        if (b.marcado) {
+          const fila = await filaPorId(T_ENTRENAMIENTOS,b.rec);
+          const f = fila?.fields;
+          const propia = f?.[EN.equipo]?.includes(equipo);
+          if (!propia) {
+            const club = f?.[EN.compartida] && await clubDeEquipo(equipo);
+            if (!club || !f[EN.club]?.includes(club)) return j({error:"no_disponible"},404);
+          }
+        }
+        await marcarEntreno(usuario,equipo,b.rec,b.marcado);
+        return j({ok:true});
+      } catch { return j({error:"no_disponible"},503); }
+    }
+
     if (res === "plantillas") {
       const team = url.searchParams.get("team") || "";
       const club = url.searchParams.get("club") || "";
@@ -3299,7 +3328,7 @@ const atender = async (req: Request) => {
         if (rolKey(sesion.rol) === "master") return j({ ok: false, reason: "master" }, 403);
         if (b.confirmar !== true) return j({ ok: false, reason: "sin_confirmar" }, 400);
         const r0 = await fetch(`${table(T_USUARIOS)}/${sesion.id}?returnFieldsByFieldId=true`, { headers: H });
-        if (r0.status === 404) { await anotarCuentaBorrada(String(sesion.id)); return j({ ok: true, yaBorrada: true }); }
+        if (r0.status === 404) { await anotarCuentaBorrada(String(sesion.id)); await limpiarFavoritosEntreno(String(sesion.id)).catch(()=>{}); return j({ ok: true, yaBorrada: true }); }
         if (!r0.ok) return j({ ok: false, reason: "service_unavailable" });
         const yo: any = await r0.json();
         const emailYo = norm(yo?.fields?.[U.email]);
@@ -3307,7 +3336,7 @@ const atender = async (req: Request) => {
         const apple = await revocarApple(String(b.appleCodigo || ""));
         const rd = await fetch(`${table(T_USUARIOS)}/${sesion.id}`, { method: "DELETE", headers: H });
         if (!rd.ok && rd.status !== 404) return j({ ok: false, reason: "error" }, 400);
-        await anotarCuentaBorrada(String(sesion.id));
+        await anotarCuentaBorrada(String(sesion.id)); await limpiarFavoritosEntreno(String(sesion.id)).catch(()=>{});
         console.log(`[borrarCuenta] ${sesion.id} borrada · stripe ${stripe} · apple ${apple}`);
         return j({ ok: true, stripe, apple });
       }

@@ -35,7 +35,7 @@ function Campo() {
 
 export default function InicioEquipo({
   t, lang, C, Icono, escudo, equipo, fecha, partido, sesion, disponibles, pocos,
-  foco, acciones, pizarra, ir, enJuego, puedeIniciar, editable,
+  foco, acciones, pizarra, ir, enJuego, puedeIniciar, editable, estrella,
 }) {
   const tx = TEXTOS[lang] || TEXTOS.es;
   const esPartido = foco === "partido";
@@ -77,6 +77,7 @@ export default function InicioEquipo({
               </span>
               <span className="text-xs text-[#d3e6dc]">{fecha}</span>
             </div>
+            {estrella}
             {pizarra && (
               <button onClick={() => ir("pizarra")} className="shrink-0 flex items-center gap-1.5 min-h-11 px-2.5 rounded-xl border border-white/25 bg-[#143e36] hover:bg-[#22574b] text-xs font-semibold focus-visible:outline-white">
                 <Icono n="pizarra" s={18} /> {t("nav.pizarra")}

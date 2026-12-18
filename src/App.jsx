@@ -1,3 +1,5 @@
+import FavoritosEntreno, { MarcarEntreno, Estrella } from "./FavoritosEntreno.jsx";
+import { useFavoritosEntreno, textosFavoritos, claveFavoritos } from "./favoritosEntreno.js";
 import MisDatos from "./MisDatos.jsx";
 import { ET_HALF_MIN, inicioParte, tiempoPartido } from "./relojPartido.js";
 import MarcadorPartido, { PanelJugada, textosPartido } from "./MarcadorPartido.jsx";
@@ -5854,6 +5856,15 @@ const airDrop = (res, rec) => {
    Guarda un guion de sesión sin fecha para volver a cargarlo. Si se marca como
    compartida, la ven todos los equipos del club. El backend las devuelve ya
    ordenadas por número de usos. */
+const airFavoritosEntreno = async (equipo,cambio) => {
+  const r = await cbFetch(AIR + "?res=favoritos-entreno&team=" + encodeURIComponent(equipo), cambio ? {
+    method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(cambio), cola:false
+  } : {cache:"no-store"});
+  if (cambio && r.status === 404) return false;
+  const d = await r.json();
+  if (!r.ok || (cambio ? !d?.ok : !Array.isArray(d?.ids))) throw new Error("favoritos-entreno");
+  return cambio ? true : d.ids;
+};
 const airPlantillas = async (teamRec, clubRec) => {
   try {
     const r = await cbFetch(`${AIR}?res=plantillas&team=${encodeURIComponent(teamRec || "")}&club=${encodeURIComponent(clubRec || "")}`);
@@ -15490,6 +15501,8 @@ export default function App() {
   const [clubInfo, setClubInfo] = useState({ rec: "", crest: null, campo: "", direccion: "", maps: "" });
   /* ---- Plantillas de entrenamiento (reutilizar y compartir) ---- */
   const [plantillas, setPlantillas] = useState([]);
+  const favoritosEntreno = useFavoritosEntreno(session, !!session && verApartado("editTraining"), airFavoritosEntreno);
+  const estrellaEntreno = (p, opciones) => <MarcarEntreno p={p} favoritos={favoritosEntreno} lang={lang} C={C} {...opciones}/>;
   const [plBusy, setPlBusy] = useState(false);
   const [plMsg, setPlMsg] = useState("");
   const [plNombre, setPlNombre] = useState("");
@@ -15659,6 +15672,7 @@ export default function App() {
       if (editorActual.current.trainKey !== trainKey) return;
       if (!ok) { setBaja({origen, error:true}); return; }
       ++revisionSesiones.current;
+      favoritosEntreno.marcar(pub.rec,false);
       setPlantillas(ps => ps.filter(x => x.rec !== pub.rec));
       setDup(d => d?.rec === pub.rec ? null : d);
     }
@@ -15696,7 +15710,7 @@ export default function App() {
       </div>
     );
   };
-  const guardarSesion = async () => {
+  const guardarSesion = async (favorita = false) => {
     if (!trainCompleta || sesBusy || baja?.pendiente) return;
     setSesBusy(true); setSesMsg("");
     const r = sesionEditando && !canProposeChanges()
@@ -15704,6 +15718,7 @@ export default function App() {
       : await publicarSesion({ meta: trainMeta, blocks: trainBlocks, target: trainTarget });
     setSesBusy(false);
     if (editorActual.current.trainKey !== trainKey) return;
+    if (r.ok && r.rec && favorita) favoritosEntreno.marcar(r.rec,true);
     if (r.ok && r.rec && editorActual.current.trainBlocks === trainBlocks) {
       setTrainMeta(m => m === trainMeta ? {...m, pubRec:r.rec} : m);
     }
@@ -15858,7 +15873,7 @@ export default function App() {
     /* Un guion reutilizable no trae fecha ni hora -por eso el aviso pide
        ajustarlas-, pero una sesión ya publicada (p.plantilla === false) sí
        las tiene de verdad: se cargan tal cual, no hay que pedir nada. */
-    setTrainMeta((m) => ({ ...m, ...(p.objetivo ? { objetivo: p.objetivo } : {}), ...(p.fecha ? { fecha: p.fecha } : {}), ...(p.hora ? { hora: p.hora } : {}), pubRec: p.plantilla === false ? p.rec : "" }));
+    setTrainMeta((m) => ({ ...m, objetivo:p.objetivo || "", ...(p.plantilla === false ? {fecha:p.fecha || "",hora:p.hora || ""} : {}), pubRec: p.plantilla === false ? p.rec : "" }));
     setPlMsg(p.plantilla === false ? t("tr.loadedSession").replace("{x}", p.fecha || p.nombre) : t("tr.loadedTemplate").replace("{name}", p.nombre));
     airPlantillaUsar(p.rec);
     setPlantillas((ps) => ps.map((x) => (x.rec === p.rec ? { ...x, usos: x.usos + 1 } : x)));
@@ -15869,7 +15884,8 @@ export default function App() {
   };
   const borrarPlantilla = async (p) => {
     setPlantillas((ps) => ps.filter((x) => x.rec !== p.rec));
-    await airPlantillaBorrar(p.rec);
+    const r = await airPlantillaBorrar(p.rec);
+    if (r?.ok) favoritosEntreno.marcar(p.rec,false);
   };
   /* Un bloque con animación (de la biblioteca o de una jugada 3D) como
      ejercicio para la pizarra animada o para abrirlo en la Pizarra. */
@@ -23537,6 +23553,7 @@ export default function App() {
           escudo={<Crest src={clubInfo.crest || crest || escudoDe(session.club)} name={session.club} size={38} />}
           fecha={fechaCorta(todayISO, lang)} partido={partido} foco={foco}
           sesion={focoEntreno ? sesionHoyPub || sesionHoyBorrador : null}
+          estrella={focoEntreno && permite("entrenamiento") && sesionHoyPub && estrellaEntreno(sesionHoyPub,{inicio:true})}
           disponibles={avail} pocos={avail < (session.team?.f7 ? 7 : 11)}
           acciones={acciones} pizarra={permite("pizarra")} ir={ir}
           editable={!!sesionHoyPub && can("editTraining") && !canProposeChanges()}
@@ -28647,7 +28664,7 @@ export default function App() {
     const sobran = Math.max(0, ctTotal - ct.target);
     const colorBarra = sobran > 0 ? C.red : ctCompleto ? C.green : AC;
     const dias = ctProximosDias();
-    const guardados = guionesReutilizables.slice(0, 6);
+    const guardados = [...guionesReutilizables].sort((a,b)=>Number(favoritosEntreno.tiene(b.rec))-Number(favoritosEntreno.tiene(a.rec))).slice(0,6);
     const durLabel = (m) => (m % 60 === 0 ? `${m / 60} h` : `${Math.floor(m / 60)} h ${m % 60}′`);
     return (
       <Card title={t("ct.title")}>
@@ -28775,10 +28792,13 @@ export default function App() {
             <div className="text-[11px] font-display uppercase tracking-widest mb-1.5" style={{ color: C.dim }}>{t("ct.savedList")}</div>
             <div className="flex flex-wrap gap-1.5">
               {guardados.map((p) => (
-                <button key={p.rec} onClick={() => ctCargar(p)} title={t("ct.load")}
+                <div key={p.rec} className="flex items-center gap-1">
+                {estrellaEntreno(p)}
+                <button onClick={() => ctCargar(p)} title={t("ct.load")}
                   className="text-xs px-2.5 py-1.5 rounded-lg border text-left" style={{ borderColor: C.line, color: C.chalk }}>
                   {p.nombre} <span style={{ color: C.dim }}>· {p.duracion} min</span>
                 </button>
+                </div>
               ))}
             </div>
           </div>
@@ -29162,6 +29182,16 @@ export default function App() {
       : [];
     return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <FavoritosEntreno key={claveFavoritos(session)} sesiones={plantillas} favoritos={favoritosEntreno}
+        lang={lang} t={t} C={C} fecha={fechaCorta} partes={PARTES_SESION}
+        tablero={b=>(b.board || b.exId) && <div className="w-16 sm:w-24 shrink-0">
+          <ExerciseBoard ex={exDisponibles.find(e=>e.id===b.exId)} board={b.board}/>
+        </div>}
+        abrir={p=>{
+          if ((trainBlocks.length || trainMeta.objetivo) && !window.confirm(textosFavoritos(lang).reemplazar)) return;
+          usarPlantilla(p);
+          requestAnimationFrame(()=>[...document.querySelectorAll("#cb-main [data-sec]")].find(el=>el.dataset.sec===t("tr.title"))?.scrollIntoView({block:"start"}));
+        }}/>
       {/* Plantillas: guardar la sesión actual como guion reutilizable, cargar
           una guardada, y compartirla con el resto de equipos del club. */}
       {/* Mientras no hay plantillas, esta tarjeta va al final: arriba del
@@ -29205,6 +29235,7 @@ export default function App() {
                     {p.duracion} min · {t("pl.uses")}: {p.usos}{p.objetivo ? ` · ${p.objetivo}` : ""}
                   </div>
                 </div>
+                {estrellaEntreno(p)}
                 <button onClick={() => usarPlantilla(p)} className="text-xs px-2.5 py-1.5 rounded-lg border font-display uppercase tracking-wide"
                   style={{ borderColor: AC, color: AC }}>{t("pl.use")}</button>
                 {can("editTraining") && (
@@ -29268,6 +29299,7 @@ export default function App() {
                     {p.duracion} min{p.objetivo ? ` · ${p.objetivo}` : ""}
                   </div>
                 </div>
+                {estrellaEntreno(p)}
                 <button onClick={() => usarPlantilla(p)} className="text-xs px-2.5 py-1.5 rounded-lg border font-display uppercase tracking-wide"
                   style={{ borderColor: AC, color: AC }}>{t("tr.load")}</button>
                 {can("editTraining") && (
@@ -29283,6 +29315,7 @@ export default function App() {
       )}
 
       <Card title={t("tr.title")}>
+        {publicacionAbierta && <div className="mb-3">{estrellaEntreno(publicacionAbierta,{etiqueta:true})}</div>}
         <div className="text-xs mb-3" style={{ color: C.dim }}>{t("tr.hint")}</div>
         <div className="grid grid-cols-2 gap-2 mb-3">
           <div>
@@ -29517,10 +29550,17 @@ export default function App() {
               {t("tr.pendingProposal")}
             </div>
           ) : (
-            <button onClick={guardarSesion} disabled={!trainCompleta || sesBusy || baja?.pendiente}
+            <button onClick={()=>guardarSesion()} disabled={!trainCompleta || sesBusy || baja?.pendiente}
               className="w-full font-display uppercase tracking-wider py-2.5 rounded-lg font-semibold disabled:opacity-40"
               style={{ background: AC, color: C.sobre }}>
               {sesBusy ? t("a.sending") : canProposeChanges() ? t("tr.sendProposal") : sesionEditando ? t("tr.updateSession") : t("tr.saveSession")}
+            </button>
+          )}
+          {trainCompleta && !publicacionAbierta && !canProposeChanges() && can("editTraining") && session?.team?.rec && (
+            <button type="button" onClick={()=>guardarSesion(true)} disabled={sesBusy || baja?.pendiente}
+              className="cb-guardar-favorito flex items-center justify-center gap-2 w-full min-h-11 mt-2 p-2 rounded-lg border text-sm font-semibold active:scale-[.98] disabled:opacity-50"
+              style={{background:C.panel2,color:C.chalk,borderColor:C.line}}>
+              <Estrella llena={false}/>{textosFavoritos(lang).guardar}
             </button>
           )}
           {!trainCompleta && !miPropuestaPendiente("training") && (
