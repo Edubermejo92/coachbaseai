@@ -1,3 +1,4 @@
+import MisDatos from "./MisDatos.jsx";
 import { ET_HALF_MIN, inicioParte, tiempoPartido } from "./relojPartido.js";
 import MarcadorPartido, { PanelJugada, textosPartido } from "./MarcadorPartido.jsx";
 import { mismaSesion, textosEliminar } from "./eliminarEntreno.js";
@@ -5689,7 +5690,7 @@ const airYo = async () => {
 const airTeams = async () => { try { const r = await cbFetch(AIR + "?res=equipos"); if (!r.ok) return null; const d = await r.json(); return d.records || null; } catch { return null; } };
 /* Portal de familias: la ficha de un único jugador -su hijo/a-, nunca la
    plantilla entera. */
-const airHijo = async () => { try { const r = await cbFetch(AIR + "?res=hijo"); if (!r.ok) return null; return await r.json().catch(() => null); } catch { return null; } };
+const airHijo = async (pdf = false) => { try { const r = await cbFetch(AIR + "?res=hijo" + (pdf ? "&pdf=1" : "")); if (!r.ok) return null; return await r.json().catch(() => null); } catch { return null; } };
 /* Padres/tutores y acceso del propio jugador, vinculados desde la ficha del
    club -no autorregistro-: leer quién ya está vinculado, invitar uno nuevo
    (nace Pendiente y sin contraseña, la reclama con "Es mi primera vez") y
@@ -17878,6 +17879,22 @@ export default function App() {
       : "No se pudo eliminar. Inténtalo más tarde.");
   };
 
+  const cargarDatosPdf = async (opciones) => {
+    // Mismo control de acceso que las pantallas. No reutilizar el estado del
+    // equipo anterior ni leer el historial local compartido por dispositivo.
+    const bloques = await Promise.all(opciones.map(async k => {
+      if (k === "linked") {
+        const d = await airHijo(true);
+        if (!d?.ok) throw new Error("hijo");
+        return [k,d];
+      }
+      const filas = await airList(k === "calendar" ? "partidos" : "entrenamientos",teamRec);
+      if (!Array.isArray(filas)) throw new Error(k);
+      return [k,filas];
+    }));
+    return Object.fromEntries(bloques);
+  };
+
   const renderAccount = () => accountOpen && (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(10,14,12,0.8)" }} onClick={cerrarCuenta}>
       <div className="w-full max-w-sm rounded-lg border p-5 max-h-[92vh] overflow-y-auto" style={{ background: C.panel, borderColor: AC }} onClick={(e) => e.stopPropagation()}>
@@ -17895,6 +17912,11 @@ export default function App() {
 
         <AjustesNovedades lang={lang} C={C} version={APP_VERSION}
           verUltima={() => setVerNovedades(true)} cerrar={t("p.close")} />
+
+        <MisDatos key={JSON.stringify([session.userId,session.email,session.role,teamRec,lang])}
+          perfil={{s:session,lang,t,tema,avisos:notisOk,pro:isPro,rol:k=>rLabel(lang,k),
+            atajos:modeloNav.personalizado ? modeloNav.fijos.map(navLabel) : [],asistencia:e=>asistLabel(e,t)}}
+          visibles={visibleTabs.filter(k=>!bloqueada(k))} cargar={cargarDatosPdf} C={C} AC={AC} />
 
         {/* ---- MI EQUIPO ----
             Cambiarse de equipo es cosa de cada uno: la gente cambia a mitad de

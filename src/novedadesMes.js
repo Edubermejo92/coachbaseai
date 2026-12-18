@@ -1,6 +1,12 @@
 // Una entrada por mejora visible. La fecha es la del cambio en la rama de
 // producción. Los textos se conservan al publicar versiones posteriores.
 export const historial = [
+  { fecha: "2026-12-18", version: "3.25.17",
+    es: "Desde Mi cuenta puedes descargar tus datos en PDF y elegir si incluyes la información deportiva disponible para tu perfil.",
+    en: "Download your data as a PDF from My account and choose whether to include the sports records available to your profile.",
+    fr: "Dans Mon compte, téléchargez vos données en PDF et choisissez d’y inclure les données sportives accessibles à votre profil.",
+    de: "Unter Mein Konto kannst du deine Daten als PDF herunterladen und die für dein Profil verfügbaren Sportdaten hinzufügen.",
+    pt: "Em A minha conta, transfere os teus dados em PDF e escolhe se queres incluir os dados desportivos disponíveis para o teu perfil." },
   { fecha: "2026-12-17", version: "3.25.16",
     es: "Finalizar partido detiene el reloj, guarda el acta y cierra el directo si está activo. También puedes guardar un 0–0 sin jugadas.",
     en: "End match stops the clock, saves the report and ends any active broadcast. You can also save a 0–0 with no events.",

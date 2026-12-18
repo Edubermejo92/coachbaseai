@@ -2201,6 +2201,8 @@ const atender = async (req: Request) => {
       let asistencia: { pct: number; dias: number } | null = null;
       /* Y el día a día, para poder decirle a qué entrenos faltó y por qué.
          Solo SU casilla de cada día, nunca la de un compañero. */
+      // El PDF incluye todas las marcas propias y conserva los valores desconocidos.
+      const paraPdf = url.searchParams.get("pdf") === "1";
       let asistDias: { d: string; e: string }[] = [];
       let pidHijo = "";
       const equipoHijo = (jg.fields.Equipo || [])[0] || null;
@@ -2237,7 +2239,8 @@ const atender = async (req: Request) => {
                 .filter(([dia, d]: any) => /^\d{4}-\d{2}-\d{2}$/.test(dia) && d && Object.keys(d).length > 0)
                 .map(([dia, d]: any) => ({ d: String(dia), e: String(marca(d)) }))
                 .sort((a, b) => b.d.localeCompare(a.d))
-                .slice(0, 40);
+                .filter(dia => !paraPdf || dia.e)
+                .slice(0, paraPdf ? undefined : 40);
             } catch { /* json roto en Airtable: se ignora */ }
           }
         }
@@ -2268,12 +2271,18 @@ const atender = async (req: Request) => {
             : 0;
           return {
             fecha: m.fecha || r.fields?.Fecha || "", rival: m.rival || r.fields?.Rival || "",
-            casa: !!m.casa, us: Number(m.us) || 0, them: Number(m.them) || 0,
-            convocado: !!yo, titular: !!yo?.titular, minutos: Number(yo?.minutos) || 0,
+            casa: !!m.casa, us: paraPdf ? m.us ?? null : Number(m.us) || 0,
+            them: paraPdf ? m.them ?? null : Number(m.them) || 0,
+            convocado: !!yo, titular: !!yo?.titular,
+            minutos: paraPdf ? yo?.minutos ?? null : Number(yo?.minutos) || 0,
             goles: Number(yo?.goles) || 0, tarjetas: Number(yo?.tarjetas) || 0,
             asistencias,
           };
         }).filter(Boolean).sort((a: any, b: any) => String(b.fecha).localeCompare(String(a.fecha)));
+      }
+      if (paraPdf) {
+        const { Nombre, Dorsal } = jg.fields;
+        return j({ ok: true, pendiente: false, hijo: { Nombre, Dorsal }, asistencia, asistDias, partidos });
       }
       /* ---- La próxima convocatoria ----
          Lo que de verdad pregunta un chaval el viernes: cuándo se juega,

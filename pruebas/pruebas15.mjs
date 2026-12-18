@@ -114,5 +114,25 @@ dice("los días sin lista no cuentan", !dias.some((x) => x.d === "2026-10-10"), 
 dice("y no se cuela lo de su compañero", !dias.some((x) => x.e === "injustificada"), JSON.stringify(dias));
 dice("el porcentaje sigue cuadrando", r.body.asistencia?.pct === 67 && r.body.asistencia?.dias === 3, JSON.stringify(r.body.asistencia));
 
+/* La descarga debe conservar la temporada y distinguir cero de desconocido. */
+const temporada = Object.fromEntries(Array.from({length:45}, (_,i) => [
+  new Date(Date.UTC(2026,8,i+1)).toISOString().slice(0,10), {recJ4:"presente",recJ5:"lesion"}
+]));
+temporada["2026-11-01"] = {recJ5:"injustificada"};
+await call("?res=asistencia&team=recSEN", {method:"POST",token:tEnt,body:{asistencia:JSON.stringify(temporada)}});
+const sinReloj = {fecha:"2026-10-19",rival:"Otro FC",jugadores:[{rec:"recJ4",minutos:null}]};
+await call("?res=actas",{method:"POST",token:tEnt,body:{fields:{
+  Referencia:"Otro FC",Fecha:sinReloj.fecha, Equipo:["recSEN"],Datos:JSON.stringify(sinReloj)
+}}});
+r = await call("?res=hijo", {token:tFam});
+dice("la vista habitual conserva 40 días",r.body.asistDias?.length === 40);
+r = await call("?res=hijo&pdf=1", {token:tFam});
+dice("la descarga solo trae marcas propias y supera los 40 días",r.body.asistDias?.length === 45 && r.body.asistDias.every(d=>d.e==="presente"));
+dice("la ficha para PDF no contiene el resto de columnas",r.body.hijo?.Nombre === "Jugador 5" && Object.keys(r.body.hijo).every(k=>["Nombre","Dorsal"].includes(k)));
+const sinDatos = r.body.partidos?.find(p=>p.rival==="Otro FC");
+dice("no se completa con ceros un registro sin minutos ni resultado",sinDatos?.minutos===null && sinDatos.us===null && sinDatos.them===null);
+dice("el PDF conserva los minutos registrados",r.body.partidos?.find(p=>p.rival==="Rival FC")?.minutos===70);
+dice("el entrenador no puede pedir la ficha de familia", (await call("?res=hijo&pdf=1",{token:tEnt})).status===403);
+
 console.log(`\n${ok} correctas · ${mal} fallos`);
 process.exit(mal ? 1 : 0);
