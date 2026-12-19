@@ -1,6 +1,12 @@
 // Una entrada por mejora visible. La fecha es la del cambio en la rama de
 // producción. Los textos se conservan al publicar versiones posteriores.
 export const historial = [
+  { fecha: "2026-12-19", version: "3.25.19",
+    es: "Pulsa + para añadir jugadores, preparar un entreno, registrar una lesión o pasar lista. Las acciones dependen de tus permisos.",
+    en: "Tap + to add players, plan training, record an injury or take attendance. Actions depend on your permissions.",
+    fr: "Touchez + pour ajouter des joueurs, préparer une séance, signaler une blessure ou faire l’appel selon vos droits.",
+    de: "Tippe auf +, um Spieler hinzuzufügen, Training zu planen, Verletzungen zu erfassen oder die Anwesenheit zu prüfen. Die Aktionen hängen von deinen Berechtigungen ab.",
+    pt: "Toca em + para adicionar jogadores, preparar um treino, registar uma lesão ou marcar presenças, de acordo com as tuas permissões." },
   { fecha: "2026-12-18", version: "3.25.18",
     es: "Marca sesiones y plantillas con la estrella. En Entrenamiento, abre Favoritos para ver los ejercicios y los tiempos sin cambiar tu borrador.",
     en: "Star sessions and templates. Open Favourites in Training to see drills and timings without changing your draft.",

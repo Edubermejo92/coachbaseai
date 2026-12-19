@@ -100,7 +100,7 @@ button.w-full:enabled:active { scale:.985 }
 
 /* Botón del asistente IA: encima de la barra de abajo y de la pestaña de
    accesibilidad en el móvil; abajo a la derecha en el ordenador. */
-.cb-chat-ia-boton { --cb-chat-abajo: 136px; }
-@media (min-width: 640px) { .cb-chat-ia-boton { --cb-chat-abajo: 92px; } }
-@media (min-width: 1024px) { .cb-chat-ia-boton { --cb-chat-abajo: 24px; } }
+.cb-chat-ia-boton, .cb-rapido { --cb-chat-abajo: 136px; }
+@media (min-width: 640px) { .cb-chat-ia-boton, .cb-rapido { --cb-chat-abajo: 92px; } }
+@media (min-width: 1024px) { .cb-chat-ia-boton, .cb-rapido { --cb-chat-abajo: 24px; } }
 @media print { .cb-chat-ia-boton { display: none !important; } }

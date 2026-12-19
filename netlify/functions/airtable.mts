@@ -1,3 +1,4 @@
+import { estadoPlanClub } from "../lib/planesClub.js";
 import { favoritosEntreno, marcarEntreno, limpiarFavoritosEntreno } from "../lib/favoritos-entreno.mts";
 import { opcionesRffm, vinculoRffm, sincronizarRffm } from "../lib/rffm.mts";
 import { conCors } from "../lib/cors.mts";
@@ -3849,7 +3850,7 @@ const atender = async (req: Request) => {
           allUsers(), list(T_SUSCRIPCIONES),
         ]);
         const delClub = usuarios.filter((u) => (u.fields[U.club] || []).includes(clubRec));
-        const emailsClub = new Set(delClub.map((u) => norm(u.fields[U.email])));
+        const emailsClub = new Set(delClub.map((u) => norm(u.fields[U.email])).filter(Boolean));
         /* La suscripción vigente más relevante entre los emails del club: activa
            primero, y si hay varias, la de fecha "Periodo fin" más lejana. */
         const candidatas = subs.filter((s) => emailsClub.has(norm(s.fields[SUS.email])));
@@ -3860,6 +3861,9 @@ const atender = async (req: Request) => {
         const mejor = candidatas[0];
         return j({
           ok: true,
+          planClub: club?.id ? estadoPlanClub(candidatas.map(s => ({
+            estado:norm(s.fields[SUS.estado]), precio:s.fields[SUS.precio],
+          }))) : "desconocido",
           limite: Number(club?.fields?.[CL.limite]) || 0,
           ocupadas: delClub.length,
           activos: delClub.filter((u) => norm(u.fields[U.estado]) === "activo").length,

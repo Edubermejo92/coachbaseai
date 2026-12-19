@@ -1,3 +1,5 @@
+import AccionesRapidas from "./AccionesRapidas.jsx";
+import {accionesDisponibles, etiquetasRapidas} from "./accionesRapidas.js";
 import FavoritosEntreno, { MarcarEntreno, Estrella } from "./FavoritosEntreno.jsx";
 import { useFavoritosEntreno, textosFavoritos, claveFavoritos } from "./favoritosEntreno.js";
 import MisDatos from "./MisDatos.jsx";
@@ -17075,12 +17077,22 @@ export default function App() {
      nube desaparece solo con el próximo guardado, porque ya no hay ficha a
      la que apuntar. */
   const [borrarJugadorBusy, setBorrarJugadorBusy] = useState(false);
-  const eliminarJugador = async (p) => {
+  const eliminarJugador = async (p,identificacion) => {
     if (borrarJugadorBusy || !can("editSquad")) return;
-    if (!confirm(t("pf.deleteConfirm").replace("{name}", p.n || ""))) return;
+    if (!confirm(t("pf.deleteConfirm").replace("{name}", identificacion || p.n || ""))) return "cancelado";
     setBorrarJugadorBusy(true);
-    if (p.rec) await airDrop("jugadores", p.rec);
-    else SINCRO.cancelarAlta("jugadores", p.id);
+    if (p.rec) {
+      // Una baja irreversible no debe quedarse esperando en la cola sin red.
+      const r = await cbFetch(AIR+"?res=jugadores&id="+encodeURIComponent(p.rec),{method:"DELETE",cola:false}).catch(()=>null);
+      const ok = r?.ok && (await r.json().catch(()=>null))?.ok;
+      if (!ok || equipoActivo.current !== vivoKey) {
+        setBorrarJugadorBusy(false);
+        if (!ok) setFichaMsg(t("lz.saveFail"));
+        return false;
+      }
+    } else SINCRO.cancelarAlta("jugadores", p.id);
+    setCalled(cs=>new Set([...cs].filter(id=>id!==p.id)));
+    setDescartes(d=>{const out={...d};delete out[p.id];return out;});
     const sinPuesto = (l) => {
       const next = { ...l };
       Object.keys(next).forEach((k) => { if (next[k] === p.id) delete next[k]; });
@@ -17091,6 +17103,7 @@ export default function App() {
     setPlayers((ps) => ps.filter((x) => x.id !== p.id));
     setBorrarJugadorBusy(false);
     setProfileId(null);
+    return true;
   };
 
   /* El estado de un jugador se toca desde tres sitios -Jugadores, Lesiones y
@@ -17108,19 +17121,11 @@ export default function App() {
        fuera será por otra cosa, y la decide el entrenador. */
     /* La regla vive en src/convocatoria.js y se prueba allí; aquí se aplica
        a las dos piezas de estado, cada una con lo suyo. */
-    const venia = p.st;
-    setCalled((cs) => new Set(trasCambiarEstado(p.id, nuevo, [...cs], {}, venia).convocados));
-    setDescartes((d) => trasCambiarEstado(p.id, nuevo, [], d, venia).descartes);
-    /* El segundo entrenador propone, no cambia: igual que con el resto de la
-       plantilla. Su propuesta se guarda al aprobarla. */
     if (canProposeChanges()) {
-      updateSquadWithProposal((ps) => ps.map((x) => (x.id === p.id ? { ...x, st: nuevo } : x)));
-      /* La propuesta no cambia nada todavía, así que sin este aviso el
-         segundo entrenador marca "lesionado", ve que la casilla no se
-         queda marcada y cree que está roto. */
-      setLesionesMsg(t("st.proposed"));
-      setTimeout(() => setLesionesMsg(""), 4000);
-      return;
+      const ok = await proposeChange("squad",players.map(x=>x.id===p.id ? {...x,st:nuevo} : x));
+      setLesionesMsg(t(ok ? "st.proposed" : "lz.saveFail"));
+      setTimeout(()=>setLesionesMsg(""),4000);
+      return ok ? "propuesta" : false;
     }
     const anterior = p.st;
     const histAntes = p.histLesiones || [];
@@ -17129,20 +17134,24 @@ export default function App() {
     const histNuevo = entra ? [...histAntes, { f: hoyISO(), e: "lesionado", c: contextoLesionHoy() }]
       : sale ? [...histAntes, { f: hoyISO(), e: "disponible" }]
       : histAntes;
-    setPlayers((ps) => ps.map((x) => (x.id === p.id ? { ...x, st: nuevo, histLesiones: histNuevo.slice(-200) } : x)));
-    if (!p.rec) return;   /* todavía sin ficha en la nube: se queda en local, como el resto de la plantilla sin guardar */
-    const r = await airEdit("jugadores", p.rec, {
-      Estado: estadoAAirtable(nuevo),
-      ...(histNuevo === histAntes ? null : { "Historial lesiones": JSON.stringify(histNuevo.slice(-200)) }),
-    });
-    const d = await r?.json?.().catch(() => null);
-    if (d && d.ok === false) {
-      setPlayers((ps) => ps.map((x) => (x.id === p.id ? { ...x, st: anterior, histLesiones: histAntes } : x)));
-      setLesionesMsg(t("lz.saveFail"));
-    } else {
-      setLesionesMsg(`✓ ${t("lz.saved")}`);
-      setTimeout(() => setLesionesMsg(""), 3000);
+    let resultado = "local";
+    if (p.rec) {
+      const r = await airEdit("jugadores", p.rec, {
+        Estado: estadoAAirtable(nuevo),
+        ...(histNuevo === histAntes ? null : { "Historial lesiones": JSON.stringify(histNuevo.slice(-200)) }),
+      });
+      const d = await r?.json?.().catch(() => null);
+      if (equipoActivo.current !== vivoKey) return false;
+      if (!r?.ok || !d?.ok) { setLesionesMsg(t("lz.saveFail")); return false; }
+      resultado = d.queued ? "cola" : "guardado";
     }
+    // Solo se modifica la convocatoria al aceptar la operación.
+    setCalled(cs=>new Set(trasCambiarEstado(p.id,nuevo,[...cs],{},anterior).convocados));
+    setDescartes(d=>trasCambiarEstado(p.id,nuevo,[],d,anterior).descartes);
+    setPlayers(ps=>ps.map(x=>x.id===p.id ? {...x,st:nuevo,histLesiones:histNuevo.slice(-200)} : x));
+    setLesionesMsg(resultado==="guardado" ? "✓ "+t("lz.saved") : etiquetasRapidas(lang)[resultado]);
+    setTimeout(()=>setLesionesMsg(""),3000);
+    return resultado;
   };
   /* Los minutos, goles y asistencias que se ponen a mano. Se guardan en el
      momento -como el estado- y no al pulsar "Guardar plantilla": quien los
@@ -21535,9 +21544,10 @@ export default function App() {
   const proposeChange = async (type, data) => {
     if (!canProposeChanges()) return;
     if (esSesionRealConEquipo) {
-      await airProposalCreate(session.team.rec, type, data);
+      const enviada = await airProposalCreate(session.team.rec,type,data);
+      if (!enviada?.ok) return false;
       await refreshProposals();
-      return;
+      return true;
     }
     const proposal = {
       id: `prop_${Date.now()}`,
@@ -21550,6 +21560,7 @@ export default function App() {
       date: new Date().toISOString(),
     };
     setProposals((ps) => [...ps, proposal]);
+    return true;
   };
 
   const approveProposal = async (proposalId, approveData = null) => {
@@ -30258,6 +30269,76 @@ export default function App() {
     window.scrollTo?.(0, 0);
   };
 
+  const rapidas = accionesDisponibles({session,visibles:visibleTabs,can,bloqueada,
+    propuesta:canProposeChanges(),limite:lim.players,total:players.length});
+  const txRapidas = etiquetasRapidas(lang);
+  const ejecutarRapida = async (accion,datos,jugador,continuar) => {
+    const actual = rapidas.find(a=>a.id===accion.id);
+    if (!actual) return;
+    const {id,destino} = actual;
+    if (actual.pro) {
+      if (bloqueada(destino)) irDesdeMenu(destino);
+      else proAlert("jugadores");
+      return {cerrar:true};
+    }
+    if (id==="lista") {
+      setAsistFecha(hoyISO()); setAsistPick(null);
+      irDesdeMenu(destino);
+      return {cerrar:true};
+    }
+    if (id==="entreno") {
+      if (!continuar) {
+        setTrainMeta({fecha:datos.fecha,hora:datos.hora,objetivo:datos.objetivo?.trim() || "",pubRec:""});
+        setTrainBlocks([]); setTrainTarget(60); setTrainPilar(null); setSesMsg(""); setPlMsg("");
+      }
+      irDesdeMenu(destino);
+      requestAnimationFrame(()=>requestAnimationFrame(()=>
+        [...document.querySelectorAll("#cb-main [data-sec]")].find(el=>el.dataset.sec===t("tr.title"))?.scrollIntoView({block:"start"})
+      ));
+      return {cerrar:true};
+    }
+    if (id==="club") {
+      if (!datos.nombre?.trim()) return;
+      const out = await airCrearClub(datos.nombre.trim(),datos.comunidad?.trim() || "");
+      if (!out?.ok) return;
+      loadTeams();
+      return {mensaje:t(out.reutilizado ? "tm.clubExists" : "tm.clubCreated"),club:{rec:out.rec,name:datos.nombre.trim()}};
+    }
+    if (teamRec && plantillaDeRef.current !== teamRec) return;
+    if (id==="alta") {
+      if (!datos.nombre?.trim()) return;
+      const nuevo = {id:Math.max(0,...players.map(p=>p.id))+1,n:datos.nombre.trim(),d:Number(datos.dorsal)||0,st:"disponible"};
+      if (canProposeChanges()) {
+        return await proposeChange("squad",[...players,nuevo]) ? {mensaje:t("st.proposed")} : null;
+      }
+      let mensaje = txRapidas.local;
+      if (teamRec) {
+        const r = await cbFetch(AIR+"?res=jugadores",{method:"POST",headers:{"content-type":"application/json"},
+          body:JSON.stringify({fields:jugToAir(nuevo,teamRec)}),cola:{alta:nuevo.id}});
+        const d = await r.json();
+        if (!r.ok || (!d.rec && !d.queued) || equipoActivo.current!==vivoKey) return;
+        if (d.rec) nuevo.rec=d.rec;
+        mensaje = d.queued ? txRapidas.cola : t("pf.saved");
+      }
+      setPlayers(ps=>{
+        if (nuevo.rec && ps.some(p=>p.rec===nuevo.rec)) return ps;
+        const id = ps.some(p=>p.id===nuevo.id) ? Math.max(...ps.map(p=>p.id))+1 : nuevo.id;
+        return [...ps,{...nuevo,id}];
+      });
+      return {mensaje};
+    }
+    if (!jugador || !players.includes(jugador)) return;
+    if (id==="baja") {
+      const resultado = await eliminarJugador(jugador,datos.identificacion);
+      return resultado==="cancelado" ? {cancelado:true} : resultado ? {mensaje:txRapidas.eliminado} : null;
+    }
+    if (id==="lesion") {
+      const estado = await marcarLesion(jugador,true);
+      if (!estado) return;
+      return {mensaje:estado==="propuesta" ? t("st.proposed") : estado==="guardado" ? t("lz.saved") : txRapidas[estado]};
+    }
+  };
+
   /* ---- Guía: qué pasos le tocan y cuáles ya ha hecho ----
      Dirección = la cuenta del club, o director/master que no entrena (mismo
      criterio que el texto de los avisos en Mi cuenta). Lo que la app puede
@@ -30893,6 +30974,18 @@ export default function App() {
         puedeMostrar={["inicio", "mihijo"].includes(tab) && !running && !accountOpen && !profile && !guia && !proModal && !trialWarn && !sincroOpen && !accOpen && !hayVersion}
         probar={() => { setAccountOpen(false); probarMenu.current?.(); }}
         rffm={!!mostrarRffm()} grupos={modeloNav.grupos.length > 1} busqueda={modeloNav.opciones.length > 4} accesos={modeloNav.opciones.length > 1} />
+      {rapidas.length>0 && !["partido","pizarra"].includes(tab) && !accountOpen && !profile && !guia && !proModal && !trialWarn && !sincroOpen && !accOpen && !eqMenu && (
+        <AccionesRapidas key={JSON.stringify([session.userId || session.email,teamRec,tab])}
+          acciones={rapidas} equipo={session.team?.name} jugadores={teamRec && plantillaDeRef.current!==teamRec ? [] : players}
+          clubes={session.role==="master" ? clubsAll : []} lang={lang} t={t} C={C} Icono={Icono}
+          propuesta={canProposeChanges()} hoy={hoyISO()} haySesion={!!(trainMeta.pubRec || trainMeta.objetivo || trainBlocks.length)}
+          ejecutar={ejecutarRapida} consultar={async club=>{
+            if (session.role!=="master" || !can("master")) return;
+            const d = await airClubAdmin(club.rec);
+            if (d?.planClub==="sin" && esClubChamartinVergara(club.name)) return "especial";
+            return d?.ok && d.planClub;
+          }}/>
+      )}
       {/* Asistente IA: cuerpo técnico y dirección, nunca familia ni jugador.
           Se esconde en Modo partido para no tapar el reloj ni los cambios.
           Si es PRO, si le quedan consultas y si el equipo es suyo lo decide

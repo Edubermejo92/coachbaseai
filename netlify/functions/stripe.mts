@@ -1,3 +1,4 @@
+import { PLANES } from "../lib/planesClub.js";
 import { conCors } from "../lib/cors.mts";
 import { contarLlamadas } from "../lib/uso-airtable.mts";
 import { instalarSupabase, supabaseActivo } from "../lib/supabase-airtable.mts";
@@ -64,14 +65,6 @@ async function leerSesion(req: Request): Promise<any | null> {
 
 const KEY = () => Netlify.env.get("STRIPE_SECRET_KEY");
 const PRICE = () => Netlify.env.get("STRIPE_PRICE_ID") || "price_1TxatlHuBVT1cFkv7MVZ5Zjv";
-/* Catalogo de planes (Stripe live, cuenta EBLDigital) */
-const PLANES: Record<string, string> = {
-  mensual:   "price_1TxatlHuBVT1cFkv7MVZ5Zjv",
-  temporada: "price_1TxtqeHuBVT1cFkvF1XzDMcP",
-  club_s:    "price_1TxtqkHuBVT1cFkv2X2R9Q69",
-  club_m:    "price_1TxtqsHuBVT1cFkvSnpwAwgY",
-  club_l:    "price_1TxtqxHuBVT1cFkvTeJDrEkK",
-};
 const precioDe = (plan?: string) => (plan ? PLANES[plan] : PLANES.mensual) || PRICE();
 const APP = () => Netlify.env.get("APP_URL") || "https://coachbase-ai.netlify.app";
 const BASE = () => Netlify.env.get("AIRTABLE_BASE") || "appDVtUWdtfzkV1sA";
