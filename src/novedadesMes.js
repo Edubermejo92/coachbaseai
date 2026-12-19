@@ -1,6 +1,12 @@
 // Una entrada por mejora visible. La fecha es la del cambio en la rama de
 // producción. Los textos se conservan al publicar versiones posteriores.
 export const historial = [
+  { fecha: "2026-12-19", version: "3.25.20",
+    es: "Planifica por objetivos. Revisa las sesiones de pretemporada y los indicadores mensuales antes de guardar. Con PRO puedes pedir una propuesta a la IA.",
+    en: "Plan by goals. Review pre-season sessions and monthly indicators before saving. PRO includes AI drafts.",
+    fr: "Planifiez par objectifs. Vérifiez les séances de présaison et les indicateurs mensuels avant d’enregistrer. Avec PRO, demandez une proposition à l’IA.",
+    de: "Plane nach Zielen. Prüfe Vorbereitungseinheiten und monatliche Indikatoren vor dem Speichern. Mit PRO kannst du KI-Entwürfe erstellen.",
+    pt: "Planeia por objetivos. Revê os treinos de pré-época e os indicadores mensais antes de guardar. Com PRO podes pedir uma proposta à IA." },
   { fecha: "2026-12-19", version: "3.25.19",
     es: "Pulsa + para añadir jugadores, preparar un entreno, registrar una lesión o pasar lista. Las acciones dependen de tus permisos.",
     en: "Tap + to add players, plan training, record an injury or take attendance. Actions depend on your permissions.",

@@ -191,6 +191,11 @@ const atender = async (req: Request): Promise<Response> => {
     const pregunta = String(b?.pregunta || "").replace(/\s+$/g, "").trim();
     if (!pregunta) return j({ ok: false, motivo: "pregunta" }, 400);
     if (pregunta.length > MAX_PREGUNTA) return j({ ok: false, motivo: "larga", max: MAX_PREGUNTA }, 400);
+    const plan = b?.planificacion;
+    if (plan !== undefined && (!plan || typeof plan.pre !== "boolean" || !Number.isInteger(plan.total)
+      || (plan.pre ? plan.total < 1 || plan.total > 12 : plan.total !== 10))) {
+      return j({ok:false,motivo:"planificacion"},400);
+    }
     const conversacion = String(b?.conversacion || "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 40);
     const eq = await equipoPermitido(s, perfil, String(b?.equipo || s.equipo || ""));
     if (!eq) return j({ ok: false, motivo: "equipo" }, 403);
@@ -218,6 +223,43 @@ const atender = async (req: Request): Promise<Response> => {
     } }).then((x: any) => Number(x)).catch(() => (ok ? n : n - 1));
 
     try {
+      // Una propuesta estructurada sin memoria ni permisos para ejecutar acciones.
+      if (plan) {
+        const jugadores = await rest(`jugadores?select=id,nombre,dorsal&equipo=cs.${enc(`{${eq.id}}`)}&limit=500`);
+        const seud = crearSeudonimos(jugadores.map((x:any)=>({rec:x.id,nombre:x.nombre,dorsal:x.dorsal})));
+        const campos = ["objetivo","indicador","tarea"];
+        const client = new Anthropic({apiKey:config().clave,maxRetries:0,timeout:50000});
+        const resp = await client.messages.create({
+          model:MODELO,max_tokens:3500,
+          system:`Eres especialista en planificación de fútbol. Redacta en el idioma ${idiomaDe(b.idioma)}.
+Propón exactamente ${plan.total} ${plan.pre?"semanas de pretemporada":"meses de temporada de septiembre a junio"} en orden.
+Categoría y formato: ${seud.seudonimizar(String(eq.categoria||"").slice(0,40)+" "+String(eq.formato||"").slice(0,30))}.
+El dato PJ indica el número de partidos programados. Respeta las prioridades, progresión, objetivo colectivo y calendario de cada periodo. Adapta el esfuerzo a la edad y la recuperación, en especial cerca de partidos.
+Para cada periodo define una conducta observable (objetivo), un indicador medible con criterio de éxito (indicador) y un ejercicio breve aplicable (tarea).
+Varía las tareas y aumenta gradualmente la dificultad. Sin nombres, información personal, diagnósticos ni resultados inventados.
+Texto plano. Máximo 75 caracteres para tarea y 150 para cada otro campo.`,
+          messages:[{role:"user",content:seud.seudonimizar(pregunta)}],
+          tool_choice:{type:"tool",name:"proponer_plan"},
+          tools:[{name:"proponer_plan",description:"Propuesta para revisión del entrenador",input_schema:{
+            type:"object",required:["periodos"],properties:{periodos:{type:"array",items:{
+              type:"object",required:campos,properties:Object.fromEntries(campos.map(k=>[k,{type:"string"}]))
+            }}}
+          }}],
+        });
+        const datos:any = resp.content.find(x=>x.type==="tool_use" && x.name==="proponer_plan");
+        const ps = datos?.input?.periodos;
+        if (resp.stop_reason!=="tool_use" || !Array.isArray(ps) || ps.length!==plan.total ||
+            !ps.every(p=>campos.every(k=>typeof p?.[k]==="string" && p[k].trim() && p[k].length<=(k==="tarea"?80:220)))) {
+          const usadas = await cerrar(false,resp.usage);
+          return j({ok:false,motivo:"formato",uso:estadoUso(usadas,limite)},502);
+        }
+        const periodos = ps.map(p=>({objetivo:p.objetivo.trim(),indicador:p.indicador.trim(),tarea:p.tarea.trim()}));
+        const respuesta = periodos.map((p,i)=>(i+1)+". "+p.objetivo+" · "+p.tarea+" · "+p.indicador).join("\n");
+        const usadas = await cerrar(true,resp.usage);
+        await rest("chat_ia_mensajes",{method:"POST",body:[{usuario:s.id,equipo:eq.id,conversacion,pregunta:seud.seudonimizar(pregunta),respuesta,
+          tokens_entrada:resp.usage.input_tokens,tokens_salida:resp.usage.output_tokens}]}).catch(()=>null);
+        return j({ok:true,periodos,uso:estadoUso(usadas,limite)});
+      }
       const datos = await datosDelEquipo(eq, perfil.clubId);
       const seud = crearSeudonimos((datos.jugadores || []).map((x: any) => ({ rec: x.id, nombre: x.nombre, dorsal: x.dorsal })));
       const recs = new Set<string>((datos.jugadores || []).map((x: any) => String(x.id)));

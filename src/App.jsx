@@ -1,3 +1,5 @@
+import Planificador, {etiquetasPlan} from "./Planificador.jsx";
+import usePlanEquipo from "./usePlanEquipo.js";
 import AccionesRapidas from "./AccionesRapidas.jsx";
 import {accionesDisponibles, etiquetasRapidas} from "./accionesRapidas.js";
 import FavoritosEntreno, { MarcarEntreno, Estrella } from "./FavoritosEntreno.jsx";
@@ -7211,6 +7213,7 @@ function PanelAvisos({ t, lang, AC, session, esDemo, misRoles, dirige }) {
    taxonomía académica: son las cuatro cosas que un entrenador de base decide
    cuánto peso llevan en cada mes de la temporada. */
 const PILARES = [
+  { k: "tecnico", icon: "◎", color: "#537788", name: { es:"Técnico", en:"Technical", fr:"Technique", de:"Technik", pt:"Técnico" } },
   { k: "fisico", icon: "◈", color: "#36454F", name: { es: "Físico", en: "Physical", fr: "Physique", de: "Athletik", pt: "Físico" },
     desc: { es: "Resistencia, velocidad, fuerza y prevención de lesiones.", en: "Endurance, speed, strength and injury prevention." } },
   { k: "tactico", icon: "⬡", color: "#5A6B75", name: { es: "Táctico", en: "Tactical", fr: "Tactique", de: "Taktik", pt: "Tático" },
@@ -7225,6 +7228,7 @@ const PILARES = [
    "físico" la app proponga trabajo de verdad en vez de dejar la casilla marcada
    y ya. Las claves son las categorías reales de EXERCISES. */
 const PILAR_CATS = {
+  tecnico: ["rondo","finish","cross","duel"],
   fisico: ["fitness", "warmup", "duel"],
   tactico: ["buildup", "press", "defense", "rondo", "cross", "finish"],
   mental: ["duel", "rondo", "infantil"],
@@ -7313,11 +7317,11 @@ const nuevoIdPt = () => `pt${Date.now().toString(36)}${Math.random().toString(36
 const normalizarPretemporada = (doc) => {
   let n = 0;
   return (Array.isArray(doc?.semanas) ? doc.semanas : []).map((w, i) => ({
-    id: w.id || `w${i}`, n: i + 1, fase: String(w.nombre || ""), desde: w.desde || "", hasta: w.hasta || "", idea: String(w.idea || ""),
+    indicador:w.indicador, id: w.id || `w${i}`, n: i + 1, fase: String(w.nombre || ""), desde: w.desde || "", hasta: w.hasta || "", idea: String(w.idea || ""),
     sesiones: (Array.isArray(w.sesiones) ? w.sesiones : []).map((x, k) => {
       const durMin = Math.max(0, Math.round(Number(x.durMin) || 0));
       return {
-        id: x.id || `s${i}-${k}`, n: ++n, nombre: String(x.nombre || ""), durMin, dur: durMin ? String(durMin) : "–",
+        fecha:x.fecha, id: x.id || `s${i}-${k}`, n: ++n, nombre: String(x.nombre || ""), durMin, dur: durMin ? String(durMin) : "–",
         rpe: String(x.rpe || ""), prioridad: String(x.prioridad || ""), carga: String(x.carga || ""), objetivo: String(x.objetivo || ""),
         bloques: (Array.isArray(x.bloques) ? x.bloques : []).filter((b) => Array.isArray(b) && String(b[0] || "").trim())
           .map(([nm, d]) => [String(nm), Math.max(0, Math.round(Number(d) || 0))]),
@@ -14177,12 +14181,12 @@ export default function App() {
       catch { return null; }
     })();
     if (enNube) { setTrainDays(enNube); return; }
-    try { const raw = localStorage.getItem(trainDaysKey); if (raw) setTrainDays(JSON.parse(raw)); } catch { /* noop */ }
+    try { const days = JSON.parse(localStorage.getItem(trainDaysKey)); setTrainDays(Array.isArray(days) ? days : [2,4]); } catch { setTrainDays([2,4]); }
   }, [trainDaysKey, session?.team?.dias]); // eslint-disable-line
   useEffect(() => {
     if (!session) return;
     try { localStorage.setItem(trainDaysKey, JSON.stringify(trainDays)); } catch { /* noop */ }
-  }, [trainDays, trainDaysKey]); // eslint-disable-line
+  }, [trainDays]); // eslint-disable-line
   /* Al cambiar los días de entreno se suben al equipo, para que el club los
      vea. Solo lo intenta quien puede editar el calendario y solo si de verdad
      han cambiado respecto a lo guardado: si no, cada montaje del componente
@@ -27822,19 +27826,8 @@ export default function App() {
   };
 
   /* ================= PLANIFICACIÓN DE TEMPORADA ================= */
-  const planKey = `cb_plan_${session?.team?.id || "demo"}`;
-  const [plan, setPlan] = useState({});
-  useEffect(() => {
-    if (!session) return;
-    try { const raw = localStorage.getItem(planKey); setPlan(raw ? JSON.parse(raw) || {} : {}); } catch { setPlan({}); }
-  }, [planKey]); // eslint-disable-line
-  useEffect(() => {
-    if (!session) return;
-    try { localStorage.setItem(planKey, JSON.stringify(plan)); } catch { /* noop */ }
-  }, [plan, planKey]); // eslint-disable-line
-  /* Al entrar, la de Airtable manda sobre la del dispositivo: si tu segundo
-     la cambió desde su móvil, quieres ver la suya, no la tuya de hace un mes.
-     Si no hay nada guardado en la nube todavía, se respeta la local. */
+  const [plan, setPlan, planKey] = usePlanEquipo(session,"plan",airPlanLeer,refresco);
+  const lp = etiquetasPlan(lang);
   /* Mes cuyas recomendaciones están desplegadas. */
   const [mesAbierto, setMesAbierto] = useState(null);
   /* Un rival se reconoce por el nombre del equipo, por el del club, o por los
@@ -28068,37 +28061,24 @@ export default function App() {
   };
   const [planBusy, setPlanBusy] = useState(false);
   const [planMsg, setPlanMsg] = useState("");
-  useEffect(() => {
-    const rec = session?.team?.rec;
-    if (!rec || session?.email === "demo") return;
-    let vivo = true;
-    (async () => {
-      const d = await airPlanLeer(rec);
-      if (!vivo || !d?.plan) return;
-      try {
-        const remoto = JSON.parse(d.plan);
-        if (remoto && typeof remoto === "object") setPlan(remoto);
-      } catch { /* JSON corrupto en Airtable: se queda la local */ }
-    })();
-    return () => { vivo = false; };
-  }, [session?.team?.rec, refresco]); // eslint-disable-line
-  const guardarPlan = async () => {
-    if (planBusy) return;
-    if (!session?.team?.rec) { setPlanMsg(t("se.planNotCloud")); return; }
+  const guardarPlan = async (doc = plan) => {
+    if (planBusy || !can("editTraining")) return false;
+    if (!teamRec || esDemo) { setPlan(doc); setPlanMsg(t("se.planNotCloud")); return true; }
     setPlanBusy(true); setPlanMsg("");
-    const out = await airPlanGuardar(session.team.rec, plan);
+    const out = await airPlanGuardar(teamRec, doc);
+    if (equipoActivo.current!==vivoKey) return false;
     setPlanBusy(false);
     setPlanMsg(out?.queued ? t("sy.queued") : out?.ok ? t("se.saved") : out?.reason === "no_autorizado"
-      ? t("se.planNoRole")
-      : t("se.planSaveFail"));
-    if (out?.ok) setTimeout(() => setPlanMsg(""), 4000);
+      ? t("se.planNoRole") : t("se.planSaveFail"));
+    if (!out?.ok && !out?.queued) return false;
+    setPlan(doc, !!out.queued);
+    return true;
   };
   const togglePilar = (mes, k) => setPlan((p) => {
     const m = p[mes] || { pilares: [], objetivo: "" };
     const tiene = m.pilares.includes(k);
     return { ...p, [mes]: { ...m, pilares: tiene ? m.pilares.filter((x) => x !== k) : [...m.pilares, k] } };
   });
-  const setObjetivoMes = (mes, v) => setPlan((p) => ({ ...p, [mes]: { ...(p[mes] || { pilares: [] }), objetivo: v } }));
   /* Cuántos meses lleva marcado cada pilar. Sirve para ver de un vistazo si la
      temporada se está yendo toda en táctico y no se toca el ABP en diez meses,
      que es el desequilibrio típico. */
@@ -28114,15 +28094,19 @@ export default function App() {
      de septiembre a junio, así que enero del año que viene sigue siendo
      "esta temporada"), y se cruza con fixtures para enseñar en cada mes
      los partidos reales que caen dentro. */
-  const seasonStartYear = (() => {
+  const actualPlan = (() => {
     const hoy = new Date();
     const mesHoy = hoy.getMonth() + 1;
     return mesHoy >= 7 ? hoy.getFullYear() : hoy.getFullYear() - 1;
   })();
+  const seasonStartYear = plan._inicio || actualPlan;
   const anioDelMes = (m) => (m >= 7 ? seasonStartYear : seasonStartYear + 1);
+  // El calendario de demostración nunca entra en una propuesta.
+  const partidosPlan = () => esDemo ? [] : fixtures.filter(f=>f.date && !esAviso(f) &&
+    !CAL_DEMO.some(e=>e.id===f.id && e.date===f.date && e.home===f.home && e.away===f.away && !f.rec));
   const partidosDelMes = (m) => {
     const prefijo = `${anioDelMes(m)}-${String(m).padStart(2, "0")}`;
-    return fixtures.filter((f) => (f.date || "").startsWith(prefijo)).sort((a, b) => (a.date < b.date ? -1 : 1));
+    return partidosPlan().filter(f=>f.date.startsWith(prefijo)).sort((a, b) => (a.date < b.date ? -1 : 1));
   };
 
 
@@ -28135,12 +28119,12 @@ export default function App() {
   const cargasKey = `cb_cargas_${session?.team?.id || "demo"}`;
   useEffect(() => {
     if (!session) return;
-    try { const raw = localStorage.getItem(cargasKey); if (raw) setCargas(JSON.parse(raw) || {}); } catch { /* noop */ }
+    try { setCargas(JSON.parse(localStorage.getItem(cargasKey)) || {}); } catch { setCargas({}); }
   }, [cargasKey]); // eslint-disable-line
   useEffect(() => {
     if (!session) return;
     try { localStorage.setItem(cargasKey, JSON.stringify(cargas)); } catch { /* noop */ }
-  }, [cargas, cargasKey]); // eslint-disable-line
+  }, [cargas]); // eslint-disable-line
   useEffect(() => {
     const rec = session?.team?.rec;
     if (!rec || session?.email === "demo") return;
@@ -28157,44 +28141,29 @@ export default function App() {
      al entrar y se guarda entera al pulsar Guardar; en el dispositivo queda una
      copia para verla sin conexión. Se edita sobre un borrador para poder
      cancelar sin tocar lo guardado. */
-  const ptKey = `cb_pretemporada_${session?.team?.id || "demo"}`;
-  const [ptDoc, setPtDoc] = useState({ semanas: [] });
-  const [ptBorrador, setPtBorrador] = useState(null);
+  const [ptDoc, setPtDoc] = usePlanEquipo(session,"pretemporada",airPretemporadaLeer,refresco);
+  const [edicionPt, cambiarEdicionPt] = useState(null);
+  const ptBorrador = edicionPt?.clave===planKey ? edicionPt.doc : null;
+  const setPtBorrador = valor=>cambiarEdicionPt(prev=>valor===null ? null : {
+    clave:planKey,doc:typeof valor==="function"?valor(prev?.clave===planKey?prev.doc:null):valor,
+  });
   const [ptBusy, setPtBusy] = useState(false);
   const [ptGuardadoMsg, setPtGuardadoMsg] = useState("");
-  useEffect(() => {
-    if (!session) return;
-    setPtBorrador(null);
-    try { const raw = localStorage.getItem(ptKey); const d = raw ? JSON.parse(raw) : null; setPtDoc(d && Array.isArray(d.semanas) ? d : { semanas: [] }); }
-    catch { setPtDoc({ semanas: [] }); }
-  }, [ptKey]); // eslint-disable-line
-  useEffect(() => {
-    if (!session) return;
-    try { localStorage.setItem(ptKey, JSON.stringify(ptDoc)); } catch { /* noop */ }
-  }, [ptDoc]); // eslint-disable-line
-  useEffect(() => {
-    const rec = session?.team?.rec;
-    if (!rec || session?.email === "demo") return;
-    let vivo = true;
-    (async () => {
-      const d = await airPretemporadaLeer(rec);
-      if (!vivo || !d || typeof d.pretemporada !== "string") return;
-      try {
-        const remoto = d.pretemporada ? JSON.parse(d.pretemporada) : { semanas: [] };
-        if (remoto && Array.isArray(remoto.semanas)) setPtDoc(remoto);
-      } catch { /* json roto: se ignora */ }
-    })();
-    return () => { vivo = false; };
-  }, [session?.team?.rec, refresco]); // eslint-disable-line
+  useEffect(()=>{
+    setPtBorrador(null); setPtBusy(false); setPlanBusy(false);
+    setPtGuardadoMsg(""); setPlanMsg(""); setPtAbierta(null); setPtMsg(""); setMesAbierto(null);
+  },[planKey]);
   const pretemporada = normalizarPretemporada(ptDoc);
   const guardarPretemporada = async (doc) => {
-    setPtDoc(doc);
+    if (ptBusy || !can("editTraining")) return false;
     const avisar = (m) => { setPtGuardadoMsg(m); setTimeout(() => setPtGuardadoMsg(""), 5000); };
     const rec = session?.team?.rec;
-    if (!rec || session?.email === "demo") { avisar(t(session?.email === "demo" ? "mh.demoNote" : "pf.savedLocal")); return true; }
+    if (!rec || session?.email === "demo") { setPtDoc(doc); avisar(t(session?.email === "demo" ? "mh.demoNote" : "pf.savedLocal")); return true; }
     setPtBusy(true);
     const out = await airPretemporadaGuardar(rec, doc);
+    if (equipoActivo.current!==vivoKey) return false;
     setPtBusy(false);
+    if (out?.ok || out?.queued) { setPtDoc(doc, !!out.queued); setPtAbierta(null); }
     avisar(out?.queued ? t("sy.queued") : out?.ok ? t("pt.saved") : out?.reason === "no_autorizado" ? t("cf.noRole") : t("pt.saveFail"));
     return !!(out?.ok || out?.queued);
   };
@@ -28218,22 +28187,15 @@ export default function App() {
   const [ptAbierta, setPtAbierta] = useState(null);
   const [ptMsg, setPtMsg] = useState("");
 
-  /* ---- El plan puesto sobre el calendario real ----
-     El plan dice "semana 2, tres sesiones", pero quien lo ejecuta necesita
-     saber qué día cae cada una. Se calcula cruzando el rango de fechas de la
-     semana con los días de entreno configurados del equipo, en orden. No se
-     guarda nada: si se cambian los días de entreno, las fechas se recalculan
-     solas y no queda ninguna copia vieja por ahí contradiciendo al calendario.
-
-     Si la semana tiene menos días de entreno que sesiones, las que sobran se
-     quedan sin fecha y se dice, en vez de inventar un día. */
+  // Los planes generados conservan los días elegidos y las fechas sin partido.
+  // Los manuales siguen usando el horario del equipo.
   const diasDeEntrenoEntre = (desde, hasta) => {
     const out = [];
     const d = new Date(desde + "T12:00:00");
     const fin = new Date(hasta + "T12:00:00");
     /* tope por si una semana se escribe con fechas de un año a otro */
     for (let k = 0; d <= fin && k < 400; k++) {
-      if (trainDays.includes(d.getDay())) {
+      if ((ptDoc.dias || trainDays).includes(d.getDay())) {
         out.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
       }
       d.setDate(d.getDate() + 1);
@@ -28247,8 +28209,10 @@ export default function App() {
     const porFecha = {};
     for (const sem of pretemporada) {
       const dias = diasDeEntrenoEntre(sem.desde, sem.hasta);
-      sem.sesiones.forEach((ses, i) => {
-        const f = dias[i] || null;
+      const reservados = new Set(sem.sesiones.map(s=>s.fecha).filter(f=>dias.includes(f)));
+      const libres = dias.filter(f=>!reservados.has(f));
+      sem.sesiones.forEach((ses) => {
+        const f = reservados.has(ses.fecha) ? ses.fecha : libres.shift() || null;
         porSesion[ses.n] = f;
         if (f) porFecha[f] = ses;
       });
@@ -28263,9 +28227,10 @@ export default function App() {
      semanas que trabajan presión. */
   const cargarSesionPlan = (s) => {
     setTrainBlocks([]);
-    s.bloques.forEach(([name, dur]) => addTrainBlock({ name, dur, materials: [] }));
+    s.bloques.forEach(([name, dur],i) => addTrainBlock({ name, dur, materials: [],
+      fase: s.fecha && s.bloques.length===4 ? PARTES_SESION[i===0?0:i===3?2:1] : "principal" }));
     if (s.durMin > 0) setTrainTarget(s.durMin);
-    setTrainMeta((m) => ({ ...m, fecha: m.fecha || hoyISO(), objetivo: [`S${s.n} · ${s.nombre}`, s.objetivo].filter(Boolean).join(" — "), pubRec: "" }));
+    setTrainMeta((m) => ({ ...m, fecha: fechasDelPlan.porSesion[s.n] || m.fecha || hoyISO(), objetivo: [`S${s.n} · ${s.nombre}`, s.objetivo].filter(Boolean).join(" — "), pubRec: "" }));
     setCargas((c) => ({ ...c, _sesion: { ...SESION_DEFECTO, ...(c._sesion || {}), ...(s.durMin > 0 ? { min: s.durMin } : {}), plan: s.n } }));
     setPtMsg(`${t("pt.loaded")} ${t("pt.session")} ${s.n}`);
     setTimeout(() => setPtMsg(""), 5000);
@@ -28297,7 +28262,7 @@ export default function App() {
   const ptGuardarBorrador = async () => {
     if (!ptBorrador || ptBusy) return;
     const limpio = {
-      v: 1,
+      ...ptBorrador, v: 1,
       semanas: ptBorrador.semanas.map((w) => ({
         ...w, nombre: String(w.nombre || "").trim().slice(0, 60), idea: String(w.idea || "").trim().slice(0, 400),
         sesiones: w.sesiones.map((x) => ({
@@ -28325,12 +28290,14 @@ export default function App() {
     const valor = (fn) => (e) => { const v = e.target.value; ptCambiar((x) => fn(x, v)); };
     return (
       <Card title={`✎ ${t("pt.title")}`}>
+        <label>{lp.meta}<input className={inp+" mb-2"} style={st} maxLength={220} value={d._objetivo||""} onChange={valor((x,v)=>{x._objetivo=v;})}/></label>
         <div className="text-xs mb-3 leading-relaxed" style={{ color: C.dim }}>{t("pt.editHint")}</div>
         <div className="space-y-3">
           {d.semanas.map((w, wi) => {
             const base = d.semanas.slice(0, wi).reduce((n, x) => n + x.sesiones.length, 0);
             return (
-              <div key={w.id} className="rounded-lg border p-3" style={{ borderColor: C.line, background: C.panel2 }}>
+              <details key={w.id} open={wi===0} className="rounded-lg border p-3" style={{ borderColor: C.line, background: C.panel2 }}>
+                <summary className="cursor-pointer py-2 font-semibold">{t("pt.week")} {wi+1} · {w.nombre || w.desde}</summary>
                 <div className="flex items-center gap-1.5 mb-2">
                   <span className="font-display uppercase tracking-wide text-sm shrink-0" style={{ color: AC }}>{t("pt.week")} {wi + 1}</span>
                   <input value={w.nombre} onChange={valor((x, v) => { x.semanas[wi].nombre = v; })} placeholder={t("pt.phasePh")} className={inpBase + " flex-1 min-w-0"} style={st} />
@@ -28346,6 +28313,7 @@ export default function App() {
                     <input type="date" value={w.hasta || ""} onChange={valor((x, v) => { x.semanas[wi].hasta = v; })} className={inp} style={st} /></label>
                 </div>
                 <textarea value={w.idea} onChange={valor((x, v) => { x.semanas[wi].idea = v; })} placeholder={t("pt.ideaPh")} rows={2} className={inp} style={st} />
+                <label>{lp.indicador}<input value={w.indicador||""} onChange={valor((x,v)=>{x.semanas[wi].indicador=v;})} className={inp} style={st}/></label>
                 <div className="space-y-2 mt-2">
                   {w.sesiones.map((s, si) => {
                     const total = (s.bloques || []).reduce((a, [, m]) => a + (Number(m) || 0), 0);
@@ -28404,7 +28372,7 @@ export default function App() {
                     )}
                   </div>
                 </div>
-              </div>
+              </details>
             );
           })}
           <button onClick={ptNuevaSemana} disabled={d.semanas.length >= 20}
@@ -28426,23 +28394,22 @@ export default function App() {
   };
 
   const renderPretemporada = () => {
-    if (ptBorrador) return renderPretemporadaEditor();
+    if (ptBorrador && can("editTraining")) return renderPretemporadaEditor();
     const puedeEditar = can("editTraining");
     /* La sesión que toca: la siguiente a la última que se cargó en
        Entrenamiento. Sin histórico de sesiones hechas no se puede saber más. */
     const totalSes = pretemporada.reduce((n, w) => n + w.sesiones.length, 0);
     const ultima = Number(cargas._sesion?.plan) || 0;
-    const siguiente = totalSes ? Math.min(ultima + 1, totalSes) : 0;
+    const siguiente = ptDoc.dias ? Object.entries(fechasDelPlan.porFecha).sort(([a],[b])=>a.localeCompare(b)).find(([f])=>f>=hoyISO())?.[1].n
+      : totalSes ? Math.min(ultima + 1, totalSes) : 0;
     if (!pretemporada.length) {
+      if (puedeEditar) return <button className="w-full text-sm p-3 rounded-xl border" style={{borderColor:C.line,color:C.chalk}}
+        onClick={()=>{setPtBorrador({semanas:[]});ptNuevaSemana();}}>+ {lp.manual}</button>;
       return (
         <Card title={`📋 ${t("pt.title")}`}>
           <div className="text-center py-4">
             <div className="text-sm mb-1 font-semibold" style={{ color: C.chalk }}>{t("pt.emptyTitle")}</div>
-            <div className="text-xs mb-4 leading-relaxed max-w-md mx-auto" style={{ color: C.dim }}>{t(puedeEditar ? "pt.emptyHint" : "pt.emptyNoPerm")}</div>
-            {puedeEditar && (
-              <button onClick={() => { setPtBorrador({ semanas: [] }); ptNuevaSemana(); }}
-                className="text-sm px-4 py-2.5 rounded-lg font-display uppercase tracking-wide font-semibold" style={{ background: AC, color: C.sobre }}>+ {t("pt.create")}</button>
-            )}
+            <div className="text-xs mb-4 leading-relaxed max-w-md mx-auto" style={{ color: C.dim }}>{t("pt.emptyNoPerm")}</div>
           </div>
           {ptGuardadoMsg && <div className="text-xs mt-1 text-center" style={{ color: ptGuardadoMsg.startsWith("✓") ? C.green : C.dim }}>{ptGuardadoMsg}</div>}
         </Card>
@@ -28457,6 +28424,7 @@ export default function App() {
           )}
         </div>
         <div className="space-y-3">
+          {ptDoc._objetivo && <p className="font-semibold">{ptDoc._objetivo}</p>}
           {pretemporada.map((sem) => (
             <div key={sem.id} className="rounded-lg border p-3" style={{ borderColor: C.line, background: C.panel2 }}>
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 mb-1">
@@ -28467,7 +28435,8 @@ export default function App() {
                   {[sem.desde && fechaCorta(sem.desde, lang), sem.hasta && fechaCorta(sem.hasta, lang)].filter(Boolean).join(" – ")}
                 </span>
               </div>
-              {sem.idea && <div className="text-[11px] mb-2 leading-snug" style={{ color: C.dim }}>{sem.idea}</div>}
+              {sem.indicador && <div className="text-sm mb-1">{lp.indicador} · {sem.indicador}</div>}
+              {sem.idea && <div className="text-sm mb-2 leading-snug" style={{ color: C.dim }}>{sem.idea}</div>}
               <div className="space-y-1.5">
                 {sem.sesiones.map((s) => {
                   const abierta = ptAbierta === s.n;
@@ -28545,49 +28514,41 @@ export default function App() {
             </div>
           );
         })()}
-        <div className="text-[11px] mt-3 leading-relaxed" style={{ color: C.dim }}>{t("pt.foot")}</div>
+        {ptDoc.dias && <div className="text-sm mt-3 leading-relaxed" style={{ color: C.dim }}>{lp.nota}</div>}
       </Card>
     );
   };
 
   const renderSeason = () => (
     <div className="space-y-4">
-      <Card title={t("se.title")}>
-        <div className="text-xs mb-4" style={{ color: C.dim }}>{t("se.hint")}</div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-          {repartoPilares.map((pl) => (
-            <div key={pl.k} className="rounded-lg border p-3" style={{ borderColor: C.line, background: C.panel2 }}>
-              <div className="flex items-center gap-2 font-display uppercase tracking-wide text-sm" style={{ color: pl.color }}>
-                <span>{pl.icon}</span>{pl.name[lang] || pl.name.es}
-              </div>
-              <div className="text-[11px] mt-1 leading-snug" style={{ color: C.dim }}>{pl.desc[lang] || pl.desc.es}</div>
-              <div className="mt-2 font-display text-2xl tabular-nums" style={{ color: pl.meses ? C.chalk : C.dim }}>
-                {pl.meses}<span className="text-sm" style={{ color: C.dim }}> / {MESES_TEMP.length} {t("se.months")}</span>
-              </div>
-              <div className="h-1.5 rounded-full overflow-hidden mt-1.5" style={{ background: C.bg }}>
-                <div className="h-full rounded-full" style={{ width: `${(pl.meses / MESES_TEMP.length) * 100}%`, background: pl.color }} />
-              </div>
-            </div>
-          ))}
+      <Card title={t("se.calendar")+" · "+seasonStartYear+" / "+(seasonStartYear+1)}>
+        <label className="text-sm">{lp.meta}
+          <input className="w-full border bg-transparent rounded-lg p-2 text-base mb-3" style={{borderColor:C.line}}
+            disabled={planBusy||!can("editTraining")} maxLength={220} value={plan._objetivo||""}
+            onChange={e=>{const v=e.target.value;setPlan(p=>({...p,_objetivo:v}));}}/>
+        </label>
+        <div className="flex flex-wrap gap-2 text-sm mb-3">
+          {repartoPilares.filter(pl=>pl.meses).map(pl=><span key={pl.k} className="rounded-lg px-2 py-1" style={{background:C.panel2}}>{pl.name[lang]} · {pl.meses}/{MESES_TEMP.length}</span>)}
         </div>
-      </Card>
-
-      <Card title={t("se.calendar")}>
         <div className="space-y-2">
           {MESES_TEMP.map((m) => {
             const d = plan[m.k] || { pilares: [], objetivo: "" };
             const nombreMes = mesLargo(anioDelMes(m.k), m.k - 1, lang);
             const partidos = partidosDelMes(m.k);
             return (
-              <div key={m.k} className="rounded-lg border p-3" style={{ borderColor: d.pilares.length ? C.line : "rgba(54,69,79,0.07)", background: C.panel2 }}>
-                <div className="flex flex-wrap items-center gap-2 mb-1">
-                  <span className="font-display uppercase tracking-wide text-sm w-28 shrink-0" style={{ color: C.chalk }}>{nombreMes}</span>
+              <details key={m.k} className="rounded-lg border p-3" style={{ borderColor:C.line,background:C.panel2 }}>
+                <summary className="cursor-pointer py-1">
+                  <strong>{nombreMes}{d.fase ? " · "+d.fase : ""}</strong>
+                  {d.objetivo && <div className="text-sm mt-1" style={{color:C.dim}}>{d.objetivo}</div>}
+                </summary>
+                <fieldset disabled={planBusy||!can("editTraining")}>
+                <div className="flex flex-wrap items-center gap-2 my-2">
                   {PILARES.map((pl) => {
                     const on = d.pilares.includes(pl.k);
                     return (
                       <button key={pl.k} onClick={() => togglePilar(m.k, pl.k)} aria-pressed={on}
                         className="flex items-center gap-1.5 text-xs font-display uppercase tracking-wide px-2.5 py-1.5 rounded-full border"
-                        style={{ borderColor: on ? pl.color : C.line, color: on ? pl.color : C.dim, background: on ? `${pl.color}1A` : "transparent" }}>
+                        style={{ borderColor: on ? AC : C.line, color: on ? C.sobre : C.chalk, background: on ? AC : "transparent" }}>
                         <span>{pl.icon}</span>{pl.name[lang] || pl.name.es}
                       </button>
                     );
@@ -28601,10 +28562,12 @@ export default function App() {
                     ? `📅 ${partidos.length} ${partidos.length === 1 ? t("se.match") : t("se.matches")}: ${partidos.map((f) => f.date.slice(8, 10) + "/" + f.date.slice(5, 7)).join(", ")}`
                     : `📅 ${t("se.noMatches")}`}
                 </div>
-                <input value={d.objetivo} onChange={(e) => setObjetivoMes(m.k, e.target.value)}
-                  placeholder={t("se.goalPh")} aria-label={`${t("se.goal")} ${nombreMes}`}
-                  className="w-full rounded-lg px-3 py-2 text-sm outline-none border bg-transparent"
-                  style={{ borderColor: C.line, color: C.chalk }} />
+                {[["objetivo",t("se.goal")],["tarea",lp.tarea],["indicador",lp.indicador]].map(([k,label])=>
+                  <label key={k} className="block text-xs mt-2">{label}
+                    <textarea rows={2} className="w-full rounded-lg p-2 text-base border bg-transparent" style={{borderColor:C.line,color:C.chalk}}
+                      value={d[k]||""} onChange={e=>{const valor=e.target.value;setPlan(p=>({...p,[m.k]:{...d,[k]:valor}}));}}/>
+                  </label>)}
+                </fieldset>
                 {/* Lo que toca entrenar ese mes según lo que hayas marcado.
                     Se toca uno y se abre en la pizarra, montado. */}
                 {d.pilares.length > 0 && (() => {
@@ -28645,12 +28608,12 @@ export default function App() {
                     </div>
                   );
                 })()}
-              </div>
+              </details>
             );
           })}
         </div>
         <div className="mt-4 pt-3 border-t flex flex-wrap items-center gap-3" style={{ borderColor: C.line }}>
-          <button onClick={guardarPlan} disabled={planBusy}
+          <button onClick={()=>guardarPlan()} disabled={planBusy||!can("editTraining")}
             className="font-display uppercase tracking-wide text-sm px-4 py-2.5 rounded-lg font-semibold disabled:opacity-50"
             style={{ background: AC, color: C.sobre }}>
             {planBusy ? t("a.sending") : t("se.share")}
@@ -30921,15 +30884,22 @@ export default function App() {
              permiso y ya no hace falta el conmutador de tres vías. */}
           {tab === "temporada" && verApartado("editTraining") && (
             <div className="space-y-4">
-              <div className="flex gap-1 p-1 rounded-lg border overflow-x-auto" style={{ borderColor: C.line, background: C.panel2 }}>
+              <div className="grid grid-cols-2 gap-1 p-1 rounded-lg border" style={{ borderColor: C.line, background: C.panel2 }}>
                 {[["pre", t("se.tabPre")], ["temp", t("se.tabSeason")]].map(([k, lbl]) => (
                   <button key={k} onClick={() => setTempSub(k)} aria-pressed={tempSub === k}
-                    className="shrink-0 whitespace-nowrap font-display uppercase tracking-wide text-sm px-4 py-2 rounded-md"
+                    className="font-display text-sm px-1 py-2 rounded-md"
                     style={tempSub === k
                       ? { background: AC, color: C.sobre, fontWeight: 600 }
                       : { background: "transparent", color: C.dim }}>{lbl}</button>
                 ))}
               </div>
+              {can("editTraining") && session.team && (tempSub==="temp" || !ptBorrador) &&
+                <Planificador key={JSON.stringify([planKey,session.userId,tempSub,lang])} pre={tempSub==="pre"}
+                  lang={lang} t={t} C={C} AC={AC} equipo={session.team} pilares={PILARES} hoy={hoyISO()} actual={actualPlan}
+                  diasEquipo={trainDays} fechas={partidosPlan().map(f=>f.date)}
+                  existe={tempSub==="pre"?!!pretemporada.length:!!plan._objetivo||MESES_TEMP.some(m=>plan[m.k])}
+                  guardar={tempSub==="pre"?guardarPretemporada:guardarPlan} ocupado={tempSub==="pre"?ptBusy:planBusy}
+                  mensaje={tempSub==="pre"?ptGuardadoMsg:planMsg} cbFetch={cbFetch} pro={isPro}/>}
               {tempSub === "temp" ? renderSeason() : renderPretemporada()}
             </div>
           )}

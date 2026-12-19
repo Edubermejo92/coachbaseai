@@ -394,6 +394,22 @@ respuestaIA = () => {
 r = await call("action=preguntar", { token: tk.cv, method: "POST", body: { equipo: "recOTRO", pregunta: "Crea un entrenamiento de 60 minutos", permisos: permisosTodos } });
 dice("herramientas rechazadas → misma pregunta sin ellas, sin error para el entrenador", r.d?.ok && r.d.respuesta === "Sesión en texto." && veces === 2 && !enviados.at(-1).body.tools, JSON.stringify(r.d));
 
+const propuestaPlan = total=>call("action=preguntar",{token:tk.cv,method:"POST",body:{
+  equipo:"recOTRO",pregunta:"Presión tras pérdida",idioma:"fr",planificacion:{pre:true,total},permisos:permisosTodos
+}});
+const antesPlan = enviados.length;
+r=await propuestaPlan(13);
+dice("el plan fuera de rango no consume IA", !r.d.ok && enviados.length===antesPlan);
+respuestaIA = ()=>msgIA([{type:"tool_use",id:"p1",name:"proponer_plan",input:{
+  periodos:[{objetivo:"Presser",indicador:"5 sur 10",tarea:"Rondo",otro:"descartar"}]}}]);
+r=await propuestaPlan(2);
+dice("el plan incompleto se rechaza",!r.d.ok && r.d.motivo==="formato");
+r=await propuestaPlan(1);
+const reqPlan=enviados.at(-1).body;
+dice("plan sin acciones ni contexto del chat", r.d.ok && !r.d.acciones && r.d.periodos?.[0]?.tarea==="Rondo" &&
+  !r.d.periodos[0].otro && reqPlan.tools.length===1 && reqPlan.tool_choice.name==="proponer_plan" &&
+  reqPlan.messages.length===1 && reqPlan.system.includes("idioma fr") && !JSON.stringify(reqPlan).includes("Chamartín"),JSON.stringify(r.d));
+
 /* El visor del panel: nunca asteriscos a la vista */
 execSync(`npx esbuild ${tmp("../src/ChatIA.jsx")} --bundle --format=esm --platform=node --target=node20 --jsx=automatic --external:react --external:react-dom --outfile=${tmp("chatui.tmp.mjs")}`, { stdio: "pipe" });
 const UI = await import(tmp("chatui.tmp.mjs"));
