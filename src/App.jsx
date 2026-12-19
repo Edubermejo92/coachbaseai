@@ -10125,8 +10125,15 @@ function Whiteboard({ AC, lang, destinoChat, teamId, teamRec, isF7, pendingExId,
           undo={undo} redo={redo} canUndo={hist.length>0} canRedo={fut.length>0} full={full}
           snapGrid={snapGrid} setSnapGrid={setSnapGrid} palette={PALETTE} color={color}
           setColor={setColor} width={width} setWidth={setWidth} addBall={addBall}
-          empty={!tokens.length && !shapes.length}
-          clear={()=>{ snap(); setTokens([]); setShapes([]); setDraft(null); jugada3dLibRef.current=null; }} />
+          empty={!tokens.length && !shapes.length && !steps.length}
+          clear={()=>{
+            // Una sola acción reversible. La copia guardada queda intacta.
+            snap(true);
+            cancelAnimationFrame(tweenRef.current);
+            clearSteps();
+            setTokens([]); setShapes([]); setDraft(null);
+            setPlayAbierta(null); jugada3dLibRef.current=null;
+          }} />
       )}
       <div className={full ? "wb-fila" : "wb-fila lg:hidden"}>
         {full ? selectorABP : (

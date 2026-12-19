@@ -1,6 +1,12 @@
 // Una entrada por mejora visible. La fecha es la del cambio en la rama de
 // producción. Los textos se conservan al publicar versiones posteriores.
 export const historial = [
+  { fecha: "2026-12-19", version: "3.25.21",
+    es: "En Pizarra, pulsa Eliminar y luego Borrar todo para vaciar el campo. Deshacer recupera también los pasos de la jugada.",
+    en: "On the board, tap Delete and then Clear all to clear the pitch. Undo also restores the steps of the play.",
+    fr: "Sur le tableau, touchez Supprimer puis Tout effacer pour vider le terrain. Annuler rétablit aussi les étapes de la séquence.",
+    de: "Tippe auf der Tafel auf Löschen und dann auf Alles löschen. Rückgängig stellt auch die Schritte des Spielzugs wieder her.",
+    pt: "No quadro, toca em Eliminar e depois em Apagar tudo para limpar o campo. Desfazer recupera também os passos da jogada." },
   { fecha: "2026-12-19", version: "3.25.20",
     es: "Planifica por objetivos. Revisa las sesiones de pretemporada y los indicadores mensuales antes de guardar. Con PRO puedes pedir una propuesta a la IA.",
     en: "Plan by goals. Review pre-season sessions and monthly indicators before saving. PRO includes AI drafts.",

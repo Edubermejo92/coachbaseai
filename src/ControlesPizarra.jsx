@@ -3,11 +3,11 @@ import { createPortal } from "react-dom";
 import "./controlesPizarra.css";
 
 const textos = {
-  es: ["Herramientas","Eliminar","Toca la ficha o el trazo que quieras eliminar.","Arrastra una ficha para moverla.","Arrastra sobre el campo para dibujar.","Toca el campo para colocar el elemento.","Toca una ficha para cambiar su dorsal.","Toca una portería, escalera o valla para girarla.","Fichas y material","Dibujar","Color y grosor","Borrar todo","¿Vaciar la pizarra? Se quitarán todas las fichas y los dibujos. Puedes deshacerlo.","Añade o centra el balón","Balón parado"],
-  en: ["Tools","Delete","Tap a token or drawing to delete it.","Drag a token to move it.","Drag on the pitch to draw.","Tap the pitch to place an item.","Tap a player to change their number.","Tap a goal, ladder or hurdle to rotate it.","Players and equipment","Draw","Colour and width","Clear all","Clear all tokens and drawings? You can undo this.","Add or centre the ball","Set pieces"],
-  fr: ["Outils","Supprimer","Touchez un pion ou un tracé à supprimer.","Faites glisser un pion pour le déplacer.","Faites glisser pour dessiner.","Touchez le terrain pour placer un élément.","Touchez un joueur pour changer son numéro.","Touchez un but, une échelle ou une haie pour pivoter.","Joueurs et matériel","Dessiner","Couleur et épaisseur","Tout effacer","Effacer tous les pions et dessins ? Vous pourrez annuler.","Ajouter ou centrer le ballon","Coups de pied arrêtés"],
-  pt: ["Ferramentas","Eliminar","Toque na peça ou no traço a eliminar.","Arraste uma peça para a mover.","Arraste para desenhar no campo.","Toque no campo para colocar um elemento.","Toque num jogador para alterar o número.","Toque na baliza, escada ou barreira para rodar.","Jogadores e material","Desenhar","Cor e espessura","Apagar tudo","Apagar todas as peças e desenhos? Pode desfazer.","Adicionar ou centrar a bola","Bola parada"],
-  de: ["Werkzeuge","Löschen","Figur oder Linie zum Löschen antippen.","Figur zum Verschieben ziehen.","Zum Zeichnen über das Feld ziehen.","Zum Platzieren aufs Feld tippen.","Spieler zum Ändern der Nummer antippen.","Tor, Leiter oder Hürde zum Drehen antippen.","Spieler und Material","Zeichnen","Farbe und Stärke","Alles löschen","Alle Figuren und Zeichnungen löschen? Dies lässt sich rückgängig machen.","Ball hinzufügen oder zentrieren","Standards"],
+  es: ["Herramientas","Eliminar","Toca la ficha o el trazo que quieras eliminar.","Arrastra una ficha para moverla.","Arrastra sobre el campo para dibujar.","Toca el campo para colocar el elemento.","Toca una ficha para cambiar su dorsal.","Toca una portería, escalera o valla para girarla.","Fichas y material","Dibujar","Color y grosor","Borrar todo","¿Borrar todas las fichas, dibujos y pasos de esta pizarra? Las jugadas guardadas se conservan. Puedes deshacerlo.","Añade o centra el balón","Balón parado"],
+  en: ["Tools","Delete","Tap a token or drawing to delete it.","Drag a token to move it.","Drag on the pitch to draw.","Tap the pitch to place an item.","Tap a player to change their number.","Tap a goal, ladder or hurdle to rotate it.","Players and equipment","Draw","Colour and width","Clear all","Clear all tokens, drawings and steps on this board? Saved plays are kept. You can undo this.","Add or centre the ball","Set pieces"],
+  fr: ["Outils","Supprimer","Touchez un pion ou un tracé à supprimer.","Faites glisser un pion pour le déplacer.","Faites glisser pour dessiner.","Touchez le terrain pour placer un élément.","Touchez un joueur pour changer son numéro.","Touchez un but, une échelle ou une haie pour pivoter.","Joueurs et matériel","Dessiner","Couleur et épaisseur","Tout effacer","Effacer tous les pions, dessins et étapes du tableau ? Les séquences enregistrées sont conservées. Vous pourrez annuler.","Ajouter ou centrer le ballon","Coups de pied arrêtés"],
+  pt: ["Ferramentas","Eliminar","Toque na peça ou no traço a eliminar.","Arraste uma peça para a mover.","Arraste para desenhar no campo.","Toque no campo para colocar um elemento.","Toque num jogador para alterar o número.","Toque na baliza, escada ou barreira para rodar.","Jogadores e material","Desenhar","Cor e espessura","Apagar tudo","Apagar todas as peças, desenhos e passos do quadro? As jogadas guardadas são mantidas. Pode desfazer.","Adicionar ou centrar a bola","Bola parada"],
+  de: ["Werkzeuge","Löschen","Figur oder Linie zum Löschen antippen.","Figur zum Verschieben ziehen.","Zum Zeichnen über das Feld ziehen.","Zum Platzieren aufs Feld tippen.","Spieler zum Ändern der Nummer antippen.","Tor, Leiter oder Hürde zum Drehen antippen.","Spieler und Material","Zeichnen","Farbe und Stärke","Alles löschen","Alle Figuren, Zeichnungen und Schritte auf der Tafel löschen? Gespeicherte Spielzüge bleiben erhalten. Dies lässt sich rückgängig machen.","Ball hinzufügen oder zentrieren","Standards"],
 };
 export const balonParado = lang => (textos[lang] || textos.es)[14];
 
@@ -37,6 +37,12 @@ export default function ControlesPizarra({ C, t, lang, tools, tool, setTool, und
     "--wb-danger":C.red,"--wb-active":C.mando,"--wb-on":C.sobre};
   const cerrar=()=>dialogo.current.close();
   const elegir=id=>{setTool(id); cerrar();};
+  const botonVaciar = <button type="button" className="wb-borrar wb-vaciar" disabled={empty || bloqueada}
+    onClick={()=>{
+      if (!window.confirm(confirmar)) return;
+      clear();
+      elegir("move");
+    }}><Icono accion="erase"/>{vaciar}</button>;
   const retroceder=()=>{
     if(tool==="erase") setTool("move");
     undo();
@@ -72,10 +78,13 @@ export default function ControlesPizarra({ C, t, lang, tools, tool, setTool, und
           title={borrar} onClick={()=>setTool(tool==="erase"?"move":"erase")}><Icono accion="erase"/>{eliminar}</button>
       </div>
       <div className="wb-rapidas" lang={lang}>
-        {tools.filter(([id])=>["move","arrow","pass"].includes(id)).map(herramienta)}
-        {pelota}
-        <button type="button" className="wb-abrir" aria-haspopup="dialog"
-          onClick={()=>{dialogo.current.showModal();dialogo.current.scrollTop=0;}}>{titulo}<span aria-hidden="true">▾</span></button>
+        {tools.filter(([id])=>id==="move").map(herramienta)}
+        {tool==="erase" ? botonVaciar : <>
+          {tools.filter(([id])=>["arrow","pass"].includes(id)).map(herramienta)}
+          {pelota}
+          <button type="button" className="wb-abrir" aria-haspopup="dialog"
+            onClick={()=>{dialogo.current.showModal();dialogo.current.scrollTop=0;}}>{titulo}<span aria-hidden="true">▾</span></button>
+        </>}
       </div>
       <p className={full && ["move","arrow","erase"].includes(tool) ? "sr-only" : "wb-ayuda"} role="status" style={{color:tool==="erase"?C.red:C.dim}}>
         <strong>{actual}</strong> · {indicacion}
@@ -100,8 +109,7 @@ export default function ControlesPizarra({ C, t, lang, tools, tool, setTool, und
         {[3,5,8].map(w=><button type="button" key={w} aria-pressed={width===w} onClick={()=>setWidth(w)}>
           <span style={{height:w}}/>{t("w.width")} {w}</button>)}
       </div>
-      <button type="button" className="wb-borrar wb-vaciar" disabled={empty}
-        onClick={()=>{if(window.confirm(confirmar)){clear();elegir("move");}}}><Icono accion="erase"/>{vaciar}</button>
+      {botonVaciar}
     </dialog>,document.body)}
   </>;
 }

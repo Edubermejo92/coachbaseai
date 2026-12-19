@@ -35,7 +35,9 @@
 .wb-editar [aria-pressed=true],.wb-caja [aria-pressed=true] {
   background:var(--wb-active); color:var(--wb-on); border-color:var(--wb-active);
 }
-.wb-editar .wb-borrar,.wb-caja .wb-borrar:not(:disabled) {
+.wb-rapidas .wb-vaciar { font-weight:700; min-height:36px }
+.wb-rapidas .wb-vaciar svg { width:16px; height:16px }
+.wb-editar .wb-borrar:not(:disabled),.wb-caja .wb-borrar:not(:disabled) {
   border-color:var(--wb-danger); color:var(--wb-danger);
   background:color-mix(in srgb,var(--wb-danger) 7%,var(--wb-bg));
 }
