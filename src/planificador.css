@@ -18,11 +18,16 @@
 .cb-plan p{color:var(--p-sub);margin:5px 0}
 @media(min-width:580px){.cb-plan .cp-dates{grid-template-columns:2fr 1fr 1fr}.cb-plan .cp-dates label:first-child{grid-column:auto}.cb-plan fieldset{gap:18px}}
 .cb-plan button.cp-main,.cb-plan button[aria-pressed=true]{background:var(--p-main);color:var(--p-text)}
-.cb-plan .cp-chips button{flex:1 1 27%}
-.cb-plan .cp-chips button:last-child{flex-basis:40%}
+.cb-plan .cp-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:10px}
+.cb-plan .cp-chips button{padding:8px 4px;line-height:1.3}
+.cb-plan .cp-settings{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;line-height:1.5;padding:11px 12px}
+.cb-plan .cp-settings span{font-size:13px;font-weight:500}
+.cb-plan .cp-settings b{color:var(--p-main);font-size:13px;flex-shrink:0}
+@media(max-width:480px){.cb-plan .cp-chips{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:360px){.cb-plan .cp-settings{flex-wrap:wrap}}
 .cb-plan .cp-head small,.cb-plan .cp-preview small{color:var(--p-main)}
 .cb-plan .cp-preview details>div{border-color:var(--p-main)}
-@media(min-width:730px){.cb-plan .cp-chips button,.cb-plan .cp-chips button:last-child{flex:1 1 auto}}
+
 .cb-plan .cp-actions{scroll-margin-bottom:110px}
 .cb-plan .cp-preview details[open] summary{margin-bottom:6px}
 .cb-plan .cp-preview details>div{border-left:2px solid var(--p-main);margin-top:12px;padding-left:10px}

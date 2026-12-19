@@ -14,9 +14,19 @@ export function etiquetasPlan(lang) {
   return {titulo,inicio,semanas,minutos,dias,prioridades,meta,crear,ia,coste,previa,ajustar,guardar,sustituir,indicador,error,pro,limite,nota,sinSesiones,elegir,tarea,otro,manual};
 }
 
+const opciones = {
+  es:["Equilibrado","¿Qué quieres trabajar?","Personalizar","Balón parado"],
+  en:["Balanced","What do you want to work on?","Customise","Set pieces"],
+  fr:["Équilibré","Que souhaitez-vous travailler ?","Personnaliser","Coups arrêtés"],
+  de:["Ausgewogen","Was möchtest du trainieren?","Anpassen","Standards"],
+  pt:["Equilibrado","O que queres trabalhar?","Personalizar","Bolas paradas"]
+};
+const diasSemana = [1,2,3,4,5,6,0];
 const alternar = (a,v)=>a.includes(v) ? a.filter(x=>x!==v) : [...a,v];
 export default function Planificador({pre,lang,t,C,AC,equipo,pilares,hoy,actual,diasEquipo,fechas,existe,guardar,ocupado,mensaje,cbFetch,pro}) {
   const l = etiquetasPlan(lang);
+  const [equilibrado,preguntaFoco,personalizar,balonParado] = opciones[lang];
+  const [ajustes,mostrarAjustes] = useState(false);
   const [abierto,abrir] = useState(!existe);
   const [inicio,setInicio] = useState(hoy);
   const [anio,setAnio] = useState(actual);
@@ -28,15 +38,21 @@ export default function Planificador({pre,lang,t,C,AC,equipo,pilares,hoy,actual,
   const [vista,setVista] = useState(null);
   const [espera,setEspera] = useState(false);
   const [error,setError] = useState("");
-  const op = {nombres:Object.fromEntries(pilares.map(p=>[p.k,p.name[lang]])),pre,lang,inicio,anio,semanas,min,dias:dias??diasEquipo,areas,objetivo:objetivo.trim(),fechas};
+  const op = {nombres:Object.fromEntries(pilares.map(p=>[p.k,p.name[lang]])),pre,lang,inicio,anio,semanas,min,dias:dias??diasEquipo,areas:areas.length ? areas : pilares.map(p=>p.k),objetivo:objetivo.trim(),fechas};
   const formatear = (fecha,opts) => new Date(fecha+"T12:00:00").toLocaleDateString(lang,opts);
   const nombre = k => pilares.find(x=>x.k===k).name[lang];
+  const diaBreve = d=>new Date(2023,0,d+1).toLocaleDateString(lang,{weekday:"short"}).replace(".","");
+  const resumen = pre ? [
+    inicio && formatear(inicio,{day:"numeric",month:"short",year:"numeric"}),
+    semanas+" "+(semanas===1?t("pt.week"):l.semanas).toLocaleLowerCase(lang), min+" min",
+    diasSemana.filter(d=>op.dias.includes(d)).map(diaBreve).join(", ")
+  ].filter(Boolean).join(" · ") : anio+" / "+(anio+1);
+  const revisarDias = ()=>{mostrarAjustes(true);setError(l.sinSesiones);};
   const generar = async (ia) => {
     if (espera || ocupado) return;
-    if (!areas.length) return setError(l.elegir);
-    if (pre && (!inicio || inicio<"2000-01-01" || inicio>"2099-12-31" || !op.dias.length)) return setError(l.sinSesiones);
+    if (pre && (!inicio || inicio<"2000-01-01" || inicio>"2099-12-31" || !op.dias.length)) return revisarDias();
     const periodos = periodosPlan(op);
-    if (pre && !periodos.some(p=>p.entrenos.length)) return setError(l.sinSesiones);
+    if (pre && !periodos.some(p=>p.entrenos.length)) return revisarDias();
     setError("");
     setEspera(true);
     try {
@@ -65,26 +81,44 @@ export default function Planificador({pre,lang,t,C,AC,equipo,pilares,hoy,actual,
       <span><small>{equipo.name}</small>{vista?l.previa:existe?l.otro:l.titulo}</span><span aria-hidden>{abierto?"−":"+"}</span>
     </button>
     {abierto && (!vista ? <fieldset disabled={espera||ocupado}>
+      <div role="group" aria-label={preguntaFoco}>
+        <strong>{preguntaFoco}</strong>
+        <div className="cp-chips">
+          <button aria-pressed={!areas.length} onClick={()=>setAreas([])}>{!areas.length?"✓ ":""}{equilibrado}</button>
+          {pilares.map(({k})=><button key={k} aria-pressed={areas.includes(k)}
+            onClick={()=>setAreas(alternar(areas,k))}>{areas.includes(k)?"✓ ":""}{k==="abp"?balonParado:nombre(k)}</button>)}
+        </div>
+      </div>
+      <button className="cp-settings" aria-expanded={ajustes} onClick={()=>mostrarAjustes(!ajustes)}>
+        <span>{resumen}</span><b>{personalizar} {ajustes?"▴":"▾"}</b>
+      </button>
+      {ajustes && <>
       {pre ? <>
         <div className="cp-dates">
           <label>{l.inicio}<input type="date" min="2000-01-01" max="2099-12-31" value={inicio} onChange={e=>setInicio(e.target.value)}/></label>
           {selector(l.semanas,semanas,setSemanas,Array.from({length:12},(_,i)=>i+1))}
           {selector(l.minutos,min,setMin,Array.from({length:19},(_,i)=>30+5*i))}
         </div>
-        <div>{l.dias}<div className="cp-days">{[1,2,3,4,5,6,0].map(d=>{
+        <div>{l.dias}<div className="cp-days">{diasSemana.map(d=>{
           const dia = new Date(2023,0,d+1);
           return <button key={d} aria-label={dia.toLocaleDateString(lang,{weekday:"long"})} aria-pressed={op.dias.includes(d)}
-            onClick={()=>setDias(alternar(op.dias,d))}>{dia.toLocaleDateString(lang,{weekday:"short"}).replace(".","").slice(0,2)}</button>;
+            onClick={()=>setDias(alternar(op.dias,d))}>{diaBreve(d).slice(0,2)}</button>;
         })}</div></div>
       </> : selector(t("se.tabSeason"),anio,setAnio,[actual,actual+1,actual+2],a=>a+" / "+(a+1))}
-      <div>{l.prioridades}<div className="cp-chips">{pilares.map(({k})=><button key={k} aria-pressed={areas.includes(k)} onClick={()=>{setAreas(alternar(areas,k));setError("");}}>{areas.includes(k)?"✓ ":""}{nombre(k)}</button>)}</div></div>
-      <label>{l.meta}<textarea rows="1" maxLength="220" value={objetivo} onChange={e=>setObjetivo(e.target.value)}/></label>
+      <label>{l.meta}<textarea rows="2" maxLength="220" value={objetivo} onChange={e=>setObjetivo(e.target.value)}/></label>
+      </>}
       <div className="cp-actions">
         <button className="cp-main" onClick={()=>generar(false)}>{l.crear}</button>
         <button disabled={!pro || !equipo.rec} onClick={()=>generar(true)}>{espera?t("a.sending"):"✧ "+l.ia}<small>{pro?l.coste:"PRO"}</small></button>
       </div>
       {error && <p role="alert">{error}</p>}
     </fieldset> : <div className="cp-preview">
+      <strong>{resumen}</strong>
+      <div className="cp-actions">
+        <button disabled={ocupado} onClick={()=>setVista(null)}>{l.ajustar}</button>
+        <button className="cp-main" disabled={ocupado} onClick={aceptar}>{ocupado?t("a.sending"):l.guardar}</button>
+      </div>
+      {mensaje && <p role="status">{mensaje}</p>}
       {objetivo && <b>{objetivo}</b>}
       {pre && <p>{l.nota}</p>}
       {vista.periodos.map((p,i)=>{
@@ -102,11 +136,6 @@ export default function Planificador({pre,lang,t,C,AC,equipo,pilares,hoy,actual,
           </div>))}
         </details>;
       })}
-      <div className="cp-actions">
-        <button disabled={ocupado} onClick={()=>setVista(null)}>{l.ajustar}</button>
-        <button className="cp-main" disabled={ocupado} onClick={aceptar}>{ocupado?t("a.sending"):l.guardar}</button>
-      </div>
-      {mensaje && <p role="status">{mensaje}</p>}
     </div>)}
   </section>;
 }

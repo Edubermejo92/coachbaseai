@@ -28519,6 +28519,7 @@ export default function App() {
     );
   };
 
+  const hayTemporada = !!plan._objetivo || MESES_TEMP.some(m=>plan[m.k]);
   const renderSeason = () => (
     <div className="space-y-4">
       <Card title={t("se.calendar")+" · "+seasonStartYear+" / "+(seasonStartYear+1)}>
@@ -30897,10 +30898,14 @@ export default function App() {
                 <Planificador key={JSON.stringify([planKey,session.userId,tempSub,lang])} pre={tempSub==="pre"}
                   lang={lang} t={t} C={C} AC={AC} equipo={session.team} pilares={PILARES} hoy={hoyISO()} actual={actualPlan}
                   diasEquipo={trainDays} fechas={partidosPlan().map(f=>f.date)}
-                  existe={tempSub==="pre"?!!pretemporada.length:!!plan._objetivo||MESES_TEMP.some(m=>plan[m.k])}
+                  existe={tempSub==="pre"?!!pretemporada.length:hayTemporada}
                   guardar={tempSub==="pre"?guardarPretemporada:guardarPlan} ocupado={tempSub==="pre"?ptBusy:planBusy}
                   mensaje={tempSub==="pre"?ptGuardadoMsg:planMsg} cbFetch={cbFetch} pro={isPro}/>}
-              {tempSub === "temp" ? renderSeason() : renderPretemporada()}
+              {tempSub === "pre" ? renderPretemporada() :
+                <details key={planKey} open={hayTemporada || !can("editTraining")} className={hayTemporada ? "" : "rounded-xl border"} style={{borderColor:C.line}}>
+                  <summary hidden={hayTemporada || !can("editTraining")} className="cursor-pointer p-3 text-center text-sm">{lp.manual}</summary>
+                  {renderSeason()}
+                </details>}
             </div>
           )}
           {tab === "entrenamiento" && verApartado("editTraining") && renderTraining()}
